@@ -18,10 +18,6 @@ def rounds : Nat := 24
 def rate : Nat := 32
 def domainXof : UInt8 := 0x1F
 
-/-- `rot x a`: cell `j` of the result is cell `(j + a) mod 64` of `x`. -/
-def rot (x : Word) (a : Int) : Word :=
-  x.rotateRight (a % 64).toNat
-
 /-! ## The rule κ -/
 
 /-- κ on a ring of `n` cells held in a `BitVec n`:
@@ -30,47 +26,13 @@ def kappa {n : Nat} (x : BitVec n) : BitVec n :=
   let n1 := ~~~ x.rotateRight 1
   x ^^^ (n1 &&& x.rotateRight 2) ^^^ (n1 &&& ~~~ x.rotateRight 3 &&& x.rotateRight 4)
 
-/-- κ along a row (a ring of 64 cells). -/
-def kappaRow (x : Word) : Word := kappa x
-
 /-- κ across the rows: column `j` is a ring of 8 cells, one from each row. -/
 def kappaColumns (s : State) : State :=
   Vector.ofFn fun i =>
     let n1 := ~~~ s.get (i + 1)
     s.get i ^^^ (n1 &&& s.get (i + 2)) ^^^ (n1 &&& ~~~ s.get (i + 3) &&& s.get (i + 4))
 
-/-! ## Leak and spread (the first design, v0)
-
-The permutation no longer uses these; they stay because `Proofs.lean` and
-`Exercises.lean` reason about them. -/
-
-def leakOffsets : Vector (Int × Int) 8 :=
-  #v[(1, -3), (3, -7), (7, -15), (15, -2), (2, -5), (5, -11), (11, -23), (23, -1)]
-
-def spreadOffsets : Vector (Int × Int) 8 :=
-  #v[(1, 4), (2, 11), (5, 19), (7, 30), (9, 23), (13, 41), (17, 50), (3, 29)]
-
-/-- Leak step `k`: row `k + 1` (mod 8) takes in row `k` at two offsets. -/
-def leakStep (k : Fin 8) (s : State) : State :=
-  let (a, b) := leakOffsets.get k
-  Vector.ofFn fun j =>
-    if j = k + 1 then s.get j ^^^ rot (s.get k) a ^^^ rot (s.get k) b else s.get j
-
-/-- Leak: steps `0` to `7` in order. -/
-def leak (s : State) : State :=
-  s |> leakStep 0 |> leakStep 1 |> leakStep 2 |> leakStep 3
-    |> leakStep 4 |> leakStep 5 |> leakStep 6 |> leakStep 7
-
-/-- Spread one row with offsets `(a, b)`. -/
-def spreadWord (a b : Int) (x : Word) : Word :=
-  x ^^^ rot x a ^^^ rot x b
-
-def spread (s : State) : State :=
-  Vector.ofFn fun i =>
-    let (a, b) := spreadOffsets.get i
-    spreadWord a b (s.get i)
-
-/-! ## Shift and mix (the wide-trail linear layer)
+/-! ## Shift and mix
 
 Column `j` is read as a byte whose bit `r` is the cell in row `r`. The 64
 columns form 8 groups of 8: column `8 g + i` is entry `i` of group `g`. -/
@@ -90,6 +52,12 @@ def gmul (a b : UInt8) : UInt8 := Id.run do
 
 /-- First row of the circulant mixing matrix. -/
 def mixCoeffs : List UInt8 := [1, 1, 4, 1, 8, 5, 2, 9]
+
+/-- First row of its inverse (also circulant). -/
+def mixInvCoeffs : List UInt8 := [4, 175, 14, 164, 194, 194, 203, 62]
+
+/-- Entry `(i, k)` of the circulant matrix with first row `c`. -/
+def circ (c : List UInt8) (i k : Nat) : UInt8 := c.getD ((k + 8 - i) % 8) 0
 
 /-- Column `j` as a byte. -/
 def column (s : State) (j : Nat) : UInt8 :=
@@ -111,14 +79,24 @@ def shiftColumns (c : Array UInt8) : Array UInt8 :=
     let i := j % 8
     c.getD (8 * ((h + 8 - i) % 8) + i) 0
 
-/-- Mix: entry `i` of each group becomes the sum over `k` of
-`mixCoeffs[(k - i) mod 8] * entry k`. -/
-def mixColumns (c : Array UInt8) : Array UInt8 :=
+/-- Inverse of `shiftColumns`: new column `8 h + i` is old column
+`8 ((h + i) mod 8) + i`. -/
+def shiftColumnsInv (c : Array UInt8) : Array UInt8 :=
+  (Array.range 64).map fun j =>
+    let h := j / 8
+    let i := j % 8
+    c.getD (8 * ((h + i) % 8) + i) 0
+
+/-- Multiply each group by the circulant matrix with first row `coeffs`:
+entry `i` becomes the sum over `k` of `circ coeffs i k * entry k`. -/
+def mixColumnsWith (coeffs : List UInt8) (c : Array UInt8) : Array UInt8 :=
   (Array.range 64).map fun j =>
     let g := j / 8
     let i := j % 8
-    (List.range 8).foldl
-      (fun acc k => acc ^^^ gmul (mixCoeffs.getD ((k + 8 - i) % 8) 0) (c.getD (8 * g + k) 0)) 0
+    (List.range 8).foldl (fun acc k => acc ^^^ gmul (circ coeffs i k) (c.getD (8 * g + k) 0)) 0
+
+/-- Mix: multiply each group by the circulant matrix of `mixCoeffs`. -/
+def mixColumns (c : Array UInt8) : Array UInt8 := mixColumnsWith mixCoeffs c
 
 /-! ## Round constants -/
 

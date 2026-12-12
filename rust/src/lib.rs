@@ -3,7 +3,7 @@
 //! The permutation is a wide-trail design on an 8 by 64 grid of bits, held
 //! as eight 64-bit rows: the degree-3 cellular automaton rule κ (kappa) runs
 //! across each 8-cell column as an S-box, then a column shift and an MDS mix
-//! over GF(2^8) spread differences between columns. A SHAKE-style sponge
+//! over GF(2^8) carry differences between columns. A SHAKE-style sponge
 //! turns it into an XOF. See `draft-steele-pherohash.md` at the repository
 //! root for the specification.
 //!
@@ -54,12 +54,6 @@ pub const RC_SEED: u64 = 0x6A09_E667_F3BC_C908;
 /// Feedback taps of the round-constant shift register: x^64 + x^4 + x^3 + x + 1.
 pub const RC_POLY: u64 = 0x1B;
 
-/// `rot(x, a)`: cell `j` of the result is cell `(j + a) mod 64` of `x`.
-#[inline(always)]
-pub const fn rot(x: u64, a: i32) -> u64 {
-    x.rotate_right(a.rem_euclid(64) as u32)
-}
-
 /// Multiply the shift-register state by x modulo `RC_POLY`.
 const fn lfsr_step(s: u64) -> u64 {
     (s << 1) ^ if s >> 63 == 1 { RC_POLY } else { 0 }
@@ -87,13 +81,6 @@ const fn make_round_constants() -> [[u64; ROWS]; ROUNDS] {
 
 /// Round constants: `RC[r][i]` is XORed into row `i` in round `r`.
 pub const RC: [[u64; ROWS]; ROUNDS] = make_round_constants();
-
-/// κ along a 64-cell row (not used by the permutation; kept for experiments): `y_j = x_j + (1+x_{j+1}) x_{j+2} + (1+x_{j+1})(1+x_{j+3}) x_{j+4}`.
-#[inline(always)]
-pub const fn kappa_row(x: u64) -> u64 {
-    let n1 = !rot(x, 1);
-    x ^ (n1 & rot(x, 2)) ^ (n1 & !rot(x, 3) & rot(x, 4))
-}
 
 /// κ across the 8 rows of every column at once (a ring of 8 cells per column).
 #[inline(always)]

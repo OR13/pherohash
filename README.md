@@ -14,8 +14,7 @@ security.
 | [`draft-steele-pherohash.md`](draft-steele-pherohash.md) | The specification, as an Internet-Draft (kramdown-rfc) |
 | [`rust/`](rust) | Rust implementation, CLI and known-answer tests |
 | [`lean/`](lean) | Lean 4 reference model, proofs and exercises |
-| [`PLAN.md`](PLAN.md), [`hillclimb/`](hillclimb) | Road map, design experiments and their journal |
-| [`archive/v0/`](archive/v0) | The first design (κ in two directions, leak and spread) |
+| [`PLAN.md`](PLAN.md) | What is proven, what is not, and the next steps |
 
 The Rust tests, the Lean `Vectors.lean` checks and the draft's appendix share
 the same test vectors, so the three must agree.
@@ -43,6 +42,8 @@ into `lib/`. Pushing to `main` updates the editor's copy on GitHub Pages
 cd rust
 cargo test --release
 cargo run --release --example vectors
+cargo run --release --example report          # proven bounds, diffusion, trail search
+cargo run --release --example bound -- 2      # SAT check of the 2-round bound
 echo -n abc | cargo run --release -q            # PheroHash-256
 cargo run --release -q -- -l 64 some-file       # 64 bytes of XOF output
 ```

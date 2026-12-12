@@ -1,5 +1,5 @@
-//! A wide-trail linear layer for the columns-only design (experimental, not
-//! the spec).
+//! The spec's linear layer (shift and mix) as a byte-level reference and as
+//! GF(2) matrices, and the trail bounds the wide-trail theorem proves for it.
 //!
 //! The 64 columns are the cells of an S-box layer (κ on 8 cells, one byte
 //! each: bit r of byte j is row r, column j). Group them as 8 groups of 8:

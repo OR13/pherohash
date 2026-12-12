@@ -9,23 +9,28 @@ They follow the milestones in the design doc, roughly easiest first.
 
 namespace PheroHash
 
-/-- 1. Each leak step undoes itself. Hint: `Vector.ext`, then split on `j = k + 1`;
-you will need `k + 1 ≠ k` in `Fin 8`. -/
-theorem leakStep_involutive (k : Fin 8) (s : State) : leakStep k (leakStep k s) = s := by
+/-- 1. `mixInvCoeffs` really inverts the mix: the product of the two
+circulant matrices is the identity, entry by entry. Everything here is
+finite. Hint: try `decide`, find out why it struggles, then compare
+`native_decide` (and what it trusts). -/
+theorem mix_inverse : ∀ i k : Fin 8,
+    (List.range 8).foldl
+      (fun acc j => acc ^^^ gmul (circ mixCoeffs i.val j) (circ mixInvCoeffs j k.val)) 0
+      = if i = k then 1 else 0 := by
   sorry
 
-/-- 2. Running the leak steps backwards undoes `leak`. -/
-def leakInv (s : State) : State :=
-  s |> leakStep 7 |> leakStep 6 |> leakStep 5 |> leakStep 4
-    |> leakStep 3 |> leakStep 2 |> leakStep 1 |> leakStep 0
-
-theorem leakInv_leak (s : State) : leakInv (leak s) = s := by
+/-- 2. `shiftColumnsInv` undoes `shiftColumns`. Hint: `Array.ext`; the size
+is 64 on both sides; then for `j < 64` write `j = 8 * (j / 8) + j % 8` and
+let `omega` handle the index arithmetic. -/
+theorem shiftColumnsInv_shiftColumns (c : Array UInt8) (hc : c.size = 64) :
+    shiftColumnsInv (shiftColumns c) = c := by
   sorry
 
-/-- 3. Spreading 64 times gives back the start. Hint: generalise
-`spread_row0_twice` to any offsets, then iterate it six times. -/
-theorem spreadWord_pow64 (a b : Int) (x : Word) :
-    Nat.repeat (spreadWord a b) 64 x = x := by
+/-- 3. Shifting 8 times gives back the start (each shift moves entry `i` of
+every group back by `i` groups). Hint: first prove a lemma for what
+`shiftColumns` does to the index after `n` steps. -/
+theorem shiftColumns_iterate_8 (c : Array UInt8) (hc : c.size = 64) :
+    Nat.repeat shiftColumns 8 c = c := by
   sorry
 
 /-- 4. Padding is injective (for a fixed domain byte below `0x80`). -/

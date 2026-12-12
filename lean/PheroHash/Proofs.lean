@@ -28,10 +28,12 @@ theorem kappa7_injective : ∀ x y : BitVec 7, kappa x = kappa y → x = y := by
 both map to `010101`. -/
 theorem kappa6_not_injective : kappa (1#6) = kappa (4#6) := by decide
 
-/-- Spreading twice is spreading with doubled offsets (we are working mod 2).
-This is the first step toward showing 64 applications give back the start. -/
-theorem spread_row0_twice (x : Word) :
-    spreadWord 1 4 (spreadWord 1 4 x) = x ^^^ rot x 2 ^^^ rot x 8 := by
-  simp only [spreadWord, rot]; bv_decide
+/-- Doubling `0x80` overflows and reduces by the field polynomial. `gmul`
+is a loop, which the kernel's `decide` cannot unfold, so this is checked by
+compiled code (`native_decide`). -/
+theorem gmul_reduces : gmul 0x80 2 = 0x1D := by native_decide
+
+/-- The first entry of the mix's first row is 1. -/
+theorem circ_diag : circ mixCoeffs 3 3 = 1 := by decide
 
 end PheroHash

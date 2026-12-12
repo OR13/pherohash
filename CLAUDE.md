@@ -12,12 +12,14 @@ learn Internet-Draft writing, Lean 4 and Rust; nothing here is for real use.
   Python venv was created with `uv venv --seed lib/.venv` because the uv-managed
   Python lacks ensurepip.
 - `rust/`: implementation, CLI, tests (`cargo test --release`).
-- `rust/src/analysis.rs`, `rust/examples/score.rs`: design scoring and the
-  offset hill-climb (not part of the spec). `hillclimb/` holds its log, best
-  variant and journal; `PLAN.md` is the road map; `/loop /hillclimb` drives it.
-- `rust/src/bounds.rs` (SAT trail bounds via the CaDiCaL bundled with Lean,
-  `examples/bound.rs`) and `rust/src/wide.rs` (byte-level reference of the
-  shift and mix, matrices, proven bounds).
+- Analysis (not part of the spec): `rust/src/wide.rs` (byte-level reference
+  of shift and mix, GF(2) matrices, MDS check, proven bounds),
+  `rust/src/analysis.rs` (diffusion, avalanche, beam trail search),
+  `rust/src/bounds.rs` (SAT active-column bounds via the CaDiCaL bundled with
+  Lean). `examples/report.rs` prints the security summary, `examples/bound.rs`
+  checks bounds by SAT. `PLAN.md` is the road map.
+- History: commit 391991c holds the first design (v0: alternating κ, leak,
+  spread), the offset hill-climb and its journal; they were removed after.
 - `lean/`: Lean 4.36.0 model, no Mathlib yet. `lake build` checks proofs and
   the test vectors (`native_decide`). `PheroHash/Exercises.lean` is the
   user's to work through (not imported by the build); help them learn rather
@@ -30,7 +32,6 @@ learn Internet-Draft writing, Lean 4 and Rust; nothing here is for real use.
   padding must update all three (`cargo run --release --example vectors`).
 - Parameters (κ on columns, shift, the MDS mix coefficients, round constants
   LFSR, padding with domain byte 0x1F, little-endian rate bytes in rows 0-3)
-  are defined in the draft; Rust and Lean follow it. The wide-trail design
-  replaced v0 (alternating κ, leak, spread) on 2026-12-12; v0's files are in
-  `archive/v0/` and v0 remains available as `analysis::Params::v0()`.
-  Spec.lean keeps v0's leak/spread definitions for the user's exercises.
+  are defined in the draft; Rust and Lean follow it.
+- Searched trail weights are upper bounds, never proofs; only `wide.rs` and
+  `bounds.rs` results are proven, and only for single trails.

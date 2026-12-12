@@ -23,12 +23,11 @@ fn kappa_is_bijective_exactly_off_multiples_of_six() {
 }
 
 #[test]
-fn kappa_ring_matches_word_form_on_64() {
+fn kappa_ring_inverse_inverts_on_64() {
     let mut seed = 1;
     for _ in 0..1000 {
         let x = xorshift(&mut seed);
-        assert_eq!(kappa_ring(x, 64), kappa_row(x));
-        assert_eq!(kappa_ring_inverse(kappa_row(x), 64), x);
+        assert_eq!(kappa_ring_inverse(kappa_ring(x, 64), 64), x);
     }
 }
 
@@ -124,41 +123,4 @@ fn output_prefixes_agree() {
     let mut long = [0u8; 200];
     xof(b"abc", &mut long);
     assert_eq!(hash256(b"abc"), long[..32]);
-}
-
-#[test]
-fn analysis_linear_layer_matches_spec() {
-    let p = analysis::Params::default();
-    let mut seed = 7;
-    for _ in 0..100 {
-        let mut a: State = core::array::from_fn(|_| xorshift(&mut seed));
-        let mut b = a;
-        shift(&mut a);
-        mix(&mut a);
-        p.linear(&mut b);
-        assert_eq!(a, b);
-    }
-    assert_eq!(analysis::Params::decode(&p.encode()).unwrap(), p);
-}
-
-#[test]
-fn analysis_round_differences_are_linear_after_kappa() {
-    // A round's difference is linear(kappa(x) ^ kappa(x ^ d)): the constant cancels.
-    let p = analysis::Params::default();
-    let mut seed = 11;
-    for r in 0..2 {
-        let x: State = core::array::from_fn(|_| xorshift(&mut seed));
-        let d: State = core::array::from_fn(|i| if i == 3 { 1 << 5 } else { 0 });
-        let y: State = core::array::from_fn(|i| x[i] ^ d[i]);
-        let (mut fx, mut fy) = (x, y);
-        round(&mut fx, r);
-        round(&mut fy, r);
-        let mut k = x;
-        let mut ky = y;
-        kappa_columns(&mut k);
-        kappa_columns(&mut ky);
-        let mut dd: State = core::array::from_fn(|i| k[i] ^ ky[i]);
-        p.linear(&mut dd);
-        assert_eq!(dd, core::array::from_fn(|i| fx[i] ^ fy[i]));
-    }
 }
