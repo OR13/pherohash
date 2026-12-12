@@ -27,6 +27,11 @@ learn Internet-Draft writing, Lean 4 and Rust; nothing here is for real use.
 
 ## Invariants
 
+- Goals (PLAN.md): a new hash function mixing the automaton (κ) and the
+  pheromone (leak and spread, reaction-diffusion); no components or layouts
+  from deployed designs (AES, Whirlpool, Keccak, Ascon, ...). The current
+  AES/Whirlpool-style shift and mix is a temporary baseline to replace.
+
 - The draft appendix, `rust/tests/vectors.rs` and `lean/PheroHash/Vectors.lean`
   hold the same test vectors. Any change to the permutation, constants or
   padding must update all three (`cargo run --release --example vectors`).

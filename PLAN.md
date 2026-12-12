@@ -1,5 +1,26 @@
 # Plan: establish PheroHash's security
 
+## Goals
+
+1. **A new kind of hash function** that combines both halves of the idea:
+   the **automaton** (the invertible rule κ reacting inside each cell) and the
+   **pheromone** (chemicals leaking between cells and spreading along their
+   trails: reaction and diffusion on the grid).
+2. **Steer clear of deployed designs.** No component or layout taken from
+   systems used in production (AES/Rijndael, Whirlpool, Keccak/SHA-3, Ascon,
+   and the like): no ShiftRows/MixColumns, no MDS matrices over GF(2^8), no
+   θ/ρ/π/χ. Attack techniques learned on PheroHash should not transfer to
+   production systems, and the design should be ours to break.
+3. **Proven where possible.** Every security claim is a proven bound (SAT
+   certificates, ideally checked in Lean) or explicitly marked as evidence.
+4. Learning: Internet-Draft writing, Lean 4 and Rust. Not for real use.
+
+**Status against the goals.** The spec today (2026-12-12) is a wide-trail
+design whose linear layer is AES's shift and Whirlpool's MDS mix. It meets
+goal 3 but breaks goals 1 and 2. It is a **temporary baseline**, to be
+replaced by a reaction-diffusion linear layer with a proven bound; it shows
+what a proven bound looks like and gives the numbers to beat.
+
 ## What "prove its security" can mean
 
 No one can prove that a concrete hash function is secure; SHA-3 has no such
