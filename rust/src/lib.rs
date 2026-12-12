@@ -24,6 +24,8 @@ pub mod analysis;
 #[cfg(feature = "std")]
 pub mod bounds;
 #[cfg(feature = "std")]
+pub mod eco;
+#[cfg(feature = "std")]
 pub mod wide;
 
 /// Number of 64-bit rows in the state.

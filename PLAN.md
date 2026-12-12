@@ -67,29 +67,47 @@ must get fast enough to prove useful numbers.
 
 ## Next steps
 
-### 1. A proof tool for pheromone layers
+### 1. A proof tool for pheromone layers (done 2026-12-12)
 
-- [ ] Make `bounds.rs` fast enough: search upwards from small bounds, fix the
-      first active column (rotation symmetry), and compose bounds for short
-      round counts (w(a+b) ≥ w(a) + w(b)). Exit: v0's 2-round bound (6
-      columns) in minutes, and 3- and 4-round bounds for v0.
-- [ ] Emit and check the UNSAT certificates (DRAT/LRAT), so a bound is a
-      checked proof and not just solver output.
+- [x] `rust/src/eco.rs`: a generic design (geometry, leak, spread, moving
+      ants, predators) and a SAT model of its trails that counts **bits**:
+      2 per active cell (κ's floor: 2.19 differential, 2 linear), and 1
+      (differential) or 2 (linear) per active predator AND. Sound by
+      construction and tested: real pairs always satisfy the model, and the
+      linear model is the exact transpose. v0's 2-round bound now takes 1 s
+      (differential) instead of timing out.
+- [ ] Emit and check UNSAT certificates (LRAT), so a bound is a checked
+      proof and not just solver output.
 
-### 2. Design: automaton + pheromone
+### 2. Experiments: automaton + pheromone
 
-- [ ] Define the design space: κ across each cell; leak (chemical k into
-      chemical k+1 from nearby cells, at chosen offsets); spread (each
-      chemical along its own ring, odd number of taps so it inverts); κ
-      along the rows on some rounds (the original "two directions").
-      Optional: a wider state or more chemicals per cell, since speed is not
-      a goal.
-- [ ] Climb on **proven** active-column bounds only (step 1), never on
-      searched weights. Objective: the fewest rounds to a proven 512-bit
-      trail bound. Check each candidate against end state 2 (no layout from
-      a deployed design).
-- [ ] Promote the winner: draft, `lib.rs`, `Spec.lean`, all three vector
-      sets. The shift and MDS mix go away.
+Every experiment is scored the same way (`cargo run --release --example eco
+-- score DESIGN`): the **proven** minimum trail weight over 2 rounds,
+differential and linear, and the rounds it implies for a proven 512-bit bound
+(composing 2-round windows). Lower rounds win; ties go to more proven bits.
+Searched weights are never used.
+
+Design principles: every step invertible by construction; structure fixed,
+not driven by the data; full-width round constants; nothing from deployed
+designs (end state 2); one idea at a time, kept only if it raises a proven
+number or closes an attack class.
+
+| # | Experiment | Question | Climb command |
+|---|---|---|---|
+| E0 | Baseline: v0's layer, κ across cells | Where does plain automaton + pheromone stand? | done: 12 diff bits, ≥ 15 lin bits per 2 rounds → **86 rounds** |
+| E1 | Ring routing: leak and spread offsets, how many links, which chemical leaks into which (`jump`) | How much does better routing alone buy? | `climb ring` |
+| E2 | Moving ants: the offsets shift every round (`ldrift`, `sdrift`) | Does breaking the round-to-round repetition raise the bound? | `climb ants` |
+| E3 | Predators: `prey ^= mv(pred) & !mv(other)` between cells | Do nonlinear hunts between cells raise the bound (each active AND costs the attacker)? | `climb predators`, then `climb ants+predators` |
+| E4 | Geometry: 8×8 and 4×4×4 tori instead of a 64-cell ring | Do shorter distances (more neighbours) raise the bound? | `climb 8x8`, `climb 4x4x4` |
+| E5 | Chemistry: κ variants, a mirror κ on alternate rounds, reactions across two cells | Better per-cell weight or symmetry breaking? | needs per-cell weights in the model; after E1–E4 |
+| E6 | The winner beyond 2 rounds | 3- and 4-round proven bounds (tighter than composing), every start round of a drift period, avalanche, degree, invariants | by hand |
+
+Exit: a design whose proven rounds are within reach (target: under 48
+rounds for 512 bits, so a 2× margin fits under 100), meeting end states 2
+and 3. Then promote it into the spec, replacing the shift and MDS mix.
+
+The loop (`/loop /hillclimb`) runs the experiments in order; the log is
+`hillclimb/eco.tsv` and the findings go in `hillclimb/JOURNAL.md`.
 
 ### 3. Security beyond single trails
 
