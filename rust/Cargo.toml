@@ -1,0 +1,15 @@
+[package]
+name = "pherohash"
+version = "0.0.1"
+edition = "2024"
+description = "Experimental κ-grid sponge XOF (not for production use)"
+repository = "https://github.com/OR13/pherohash"
+publish = false
+
+[features]
+default = ["std"]
+std = []
+
+[[bin]]
+name = "pherohash"
+required-features = ["std"]

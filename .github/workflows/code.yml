@@ -1,0 +1,26 @@
+name: "Rust and Lean"
+
+on:
+  push:
+    paths: ["rust/**", "lean/**", ".github/workflows/code.yml"]
+  pull_request:
+    paths: ["rust/**", "lean/**", ".github/workflows/code.yml"]
+
+jobs:
+  rust:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo test --release
+      - run: cargo run --release --example vectors
+
+  lean:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: lean

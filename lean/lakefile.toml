@@ -1,0 +1,10 @@
+name = "pherohash"
+version = "0.1.0"
+defaultTargets = ["PheroHash", "pherohash"]
+
+[[lean_lib]]
+name = "PheroHash"
+
+[[lean_exe]]
+name = "pherohash"
+root = "Main"
