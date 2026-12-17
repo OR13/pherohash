@@ -108,7 +108,9 @@ pub fn shift(s: &mut State) {
 pub fn shift_inverse(s: &mut State) {
     for row in s.iter_mut() {
         let x = *row;
-        *row = (0..8).fold(0, |y, i| y | (x & (LANE << i)).rotate_right(8 * i) & (LANE << i));
+        *row = (0..8).fold(0, |y, i| {
+            y | (x & (LANE << i)).rotate_right(8 * i) & (LANE << i)
+        });
     }
 }
 
@@ -207,7 +209,9 @@ pub fn kappa_ring(x: u64, n: u32) -> u64 {
     let bit = |j: u32| (x >> (j % n)) & 1;
     let mut y = 0;
     for j in 0..n {
-        let v = bit(j) ^ ((1 ^ bit(j + 1)) & bit(j + 2)) ^ ((1 ^ bit(j + 1)) & (1 ^ bit(j + 3)) & bit(j + 4));
+        let v = bit(j)
+            ^ ((1 ^ bit(j + 1)) & bit(j + 2))
+            ^ ((1 ^ bit(j + 1)) & (1 ^ bit(j + 3)) & bit(j + 4));
         y |= v << j;
     }
     y
@@ -284,7 +288,11 @@ impl Hasher {
     /// and below 0x80).
     pub fn with_domain(domain: u8) -> Self {
         assert!(domain != 0 && domain < 0x80);
-        Hasher { state: [0; ROWS], pos: 0, domain }
+        Hasher {
+            state: [0; ROWS],
+            pos: 0,
+            domain,
+        }
     }
 
     /// Absorb more message bytes.
@@ -305,7 +313,10 @@ impl Hasher {
         xor_byte(&mut self.state, self.pos, self.domain);
         xor_byte(&mut self.state, RATE - 1, 0x80);
         permute(&mut self.state);
-        Reader { state: self.state, pos: 0 }
+        Reader {
+            state: self.state,
+            pos: 0,
+        }
     }
 }
 

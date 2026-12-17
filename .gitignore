@@ -24,3 +24,6 @@ report.xml
 draft-steele-pherohash.xml
 /rust/target/
 /lean/.lake/
+
+# SAT certificates (large; regenerate with `eco cert`)
+lean/certs/

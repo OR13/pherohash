@@ -41,9 +41,9 @@ fn main() {
     let result = if files.is_empty() {
         digest(io::stdin().lock(), len).map(|d| println!("{d}  -"))
     } else {
-        files.iter().try_for_each(|f| {
-            digest(fs::File::open(f)?, len).map(|d| println!("{d}  {f}"))
-        })
+        files
+            .iter()
+            .try_for_each(|f| digest(fs::File::open(f)?, len).map(|d| println!("{d}  {f}")))
     };
     if let Err(e) = result {
         eprintln!("pherohash: {e}");

@@ -4,14 +4,17 @@
 //! cargo run --release --example bound -- ROUNDS
 //! ```
 
-use pherohash::bounds::{min_active, Kind, COLUMN_DIFF_BITS, COLUMN_LIN_BITS};
+use pherohash::bounds::{COLUMN_DIFF_BITS, COLUMN_LIN_BITS, Kind, min_active};
 use pherohash::wide;
 use std::{env, time::Instant};
 
 fn main() {
     let rounds: usize = env::args().nth(1).and_then(|x| x.parse().ok()).unwrap_or(2);
     let m = wide::mats();
-    for (kind, bits) in [(Kind::Differential, COLUMN_DIFF_BITS), (Kind::Linear, COLUMN_LIN_BITS)] {
+    for (kind, bits) in [
+        (Kind::Differential, COLUMN_DIFF_BITS),
+        (Kind::Linear, COLUMN_LIN_BITS),
+    ] {
         let t = Instant::now();
         let u = min_active(&m.fwd, &m.tr, rounds, 64 * rounds, kind, &env::temp_dir());
         println!(

@@ -76,8 +76,47 @@ must get fast enough to prove useful numbers.
       construction and tested: real pairs always satisfy the model, and the
       linear model is the exact transpose. v0's 2-round bound now takes 1 s
       (differential) instead of timing out.
-- [ ] Emit and check UNSAT certificates (LRAT), so a bound is a checked
-      proof and not just solver output.
+- [x] Emit UNSAT certificates (LRAT) from CaDiCaL and check them in Lean.
+      `eco cert ROUNDS diff|lin W STEM` writes `STEM.cnf` and a text LRAT
+      proof; `lake build checkcert && .lake/build/bin/checkcert STEM` runs
+      `PheroHash.Certs.check`, which is Lean's `verifyCert` (the
+      `bv_decide` checker; soundness theorem `check_sound`). Checked: v0
+      2-round differential ≥ 12 (119 MB proof, 4 s) and linear ≥ 18 (1.9 GB
+      proof, solved in 154 s). Rejects a proof
+      against the wrong CNF and a CNF with a clause removed. Not covered:
+      that the Rust encoder's CNF is the trail model (tested in Rust only).
+- [x] Certify the candidate's 2-round bounds at every start round
+      (2026-12-14). Candidate: `hillclimb/candidate.txt` (E4 8x8 best,
+      period 8). `lean/certify.sh 2 diff 16 hillclimb/candidate.txt
+      lean/certs/8x8` and `... 2 lin 19 ...` regenerate each CNF
+      (`eco cnf` is deterministic; hashes in `hillclimb/certs.tsv`), solve
+      it with LRAT and check the proof with `checkcert`. **16/16 checked**:
+      differential ≥ 16 and linear ≥ 19 at start rounds 0-7. Cost:
+      differential 10 GB of proofs, 509 s solving, 340 s checking; linear
+      35 GB, 1764 s, 1064 s. Checker RAM was measured only on one proof
+      (6.7 GB for 1.85 GB); the largest, 6.8 GB, should need about 25 GB
+      (an estimate). Proofs are deleted after checking; rerun the script
+      to reproduce them.
+- [ ] Certify the 3-round bounds (one certificate per cube, plus the
+      cube-coverage argument). Blocker: coverage lives in Rust (the cube
+      enumeration and its pruning by the 2-round bound); a certificate per
+      cube proves only that cube. Needs the cube list emitted, and the
+      "every count vector is in some kept cube" argument checked in Lean.
+
+What each candidate number rests on (2026-12-14):
+
+| Claim | Status |
+|---|---|
+| 2-round differential ≥ 16 and linear ≥ 19 bits, every start round | **Lean-checked** (CNF UNSAT), relative to the trusted encoder |
+| CNF = trail model; model weights lower-bound real trails (κ ≥ 2 bits per active cell, hunts 1/2 bits per AND) | Rust code and tests only, not proven in Lean |
+| 2-round differential exactly 16 (a 16-bit model trail exists); linear trail of 22 | solver witness (upper bound in the model) |
+| 3-round differential ≥ 31, start 0 | **solver only** (cubes; no certificate yet) |
+| 64 rounds for a 512-bit single-trail bound (2·⌈512/16⌉, composing 2-round windows) | arithmetic on the checked bounds, not in Lean; single trails only, so not a security claim (no clustering, hulls, or other attack classes) |
+| 128-bit security | **not claimed** |
+- Dropped: denser diffusion (several leak/spread passes per round). It
+  saves rounds, but its XOR-heavy SAT models are beyond CaDiCaL (3 passes:
+  only 6 bits proven in 8 minutes) and would need a new solver. Rounds are
+  cheap here, so we keep the provable single-pass layer instead.
 
 ### 2. Experiments: automaton + pheromone
 
@@ -95,16 +134,17 @@ number or closes an attack class.
 | # | Experiment | Question | Climb command |
 |---|---|---|---|
 | E0 | Baseline: v0's layer, κ across cells | Where does plain automaton + pheromone stand? | done: 12 diff bits, ≥ 15 lin bits per 2 rounds → **86 rounds** |
-| E1 | Ring routing: leak and spread offsets, how many links, which chemical leaks into which (`jump`) | How much does better routing alone buy? | `climb ring` |
-| E2 | Moving ants: the offsets shift every round (`ldrift`, `sdrift`) | Does breaking the round-to-round repetition raise the bound? | `climb ants` |
-| E3 | Predators: `prey ^= mv(pred) & !mv(other)` between cells | Do nonlinear hunts between cells raise the bound (each active AND costs the attacker)? | `climb predators`, then `climb ants+predators` |
-| E4 | Geometry: 8×8 and 4×4×4 tori instead of a 64-cell ring | Do shorter distances (more neighbours) raise the bound? | `climb 8x8`, `climb 4x4x4` |
+| E1 | Ring routing: leak and spread offsets, how many links, which chemical leaks into which (`jump`) | How much does better routing alone buy? | done: nothing. 40 candidates, none above v0's 12 diff bits → still **86 rounds** |
+| E2 | Moving ants: the offsets shift every round (`ldrift`, `sdrift`) | Does breaking the round-to-round repetition raise the bound? | paused: a 2-round window contains one pheromone layer, so drift cannot show in it (16 candidates, all ≤ 12 diff bits). Needs 3-round scoring; revisit in E6 |
+| E3 | Predators: `prey ^= mv(pred) & !mv(other)` between cells | Do nonlinear hunts between cells raise the bound (each active AND costs the attacker)? | `predators` done: **no gain under the 3-round filter** (48 candidates, 21 failed the filter, none beat v0's `86 12/12 18/20`). First pass: 12 → 18 diff and 16 → 18 lin bits per 2 rounds (exact) → 58 rounds on 2-round scoring. **3-round check: differential gain confirmed (≥ 31 proven vs a 30-bit v0 trail); linear gain not confirmed: E3 has a 62-bit 3-round linear trail, v0's lightest found is 110.** The 2-round score is gameable by hunts. Redone under the filter (journal 2026-12-13). `ants+predators` waits for 3-round scoring (E2) |
+| E4 | Geometry: 8×8 and 4×4×4 tori instead of a 64-cell ring | Do shorter distances (more neighbours) raise the bound? | `8x8` done: 128 (random start) → **64 rounds** on start-round-0 2-round scoring (`16/16 19/22`, 3-round found 66/238), under the relative 3-round filter; Differential 2-round ≥ 16 holds at all 8 start rounds (exact); **3-round differential ≥ 31 proven** (start 0) vs a 30-bit v0 trail; linear 2-round ≥ 19 holds at all 8 start rounds (both 2-round bounds Lean-checked at all 8 starts, 2026-12-14); 3-round linear out of reach. `4x4x4` not run (climb ended, user 2026-12-13) |
 | E5 | Chemistry: κ variants, a mirror κ on alternate rounds, reactions across two cells | Better per-cell weight or symmetry breaking? | needs per-cell weights in the model; after E1–E4 |
 | E6 | The winner beyond 2 rounds | 3- and 4-round proven bounds (tighter than composing), every start round of a drift period, avalanche, degree, invariants | by hand |
 
-Exit: a design whose proven rounds are within reach (target: under 48
-rounds for 512 bits, so a 2× margin fits under 100), meeting end states 2
-and 3. Then promote it into the spec, replacing the shift and MDS mix.
+Exit: proven 512-bit trail bounds at any round count, meeting end states 2
+and 3; the round count is then twice the proven one (E0 today: 86 → 172
+rounds). The climbs only lower that number. Then promote the design into
+the spec, replacing the shift and MDS mix.
 
 The loop (`/loop /hillclimb`) runs the experiments in order; the log is
 `hillclimb/eco.tsv` and the findings go in `hillclimb/JOURNAL.md`.
@@ -130,7 +170,13 @@ Exit: the attack-class table of end state 4, in the draft.
 - [ ] κ's difference and correlation table maxima (exhaustive check).
 - [ ] Check the SAT certificates of step 1.
 
-### 5. Publish
+### 5. Protocols (Tamarin / ProVerif)
+
+- [ ] Model a protocol that uses PheroHash (a commitment, key derivation or
+      signature scheme) in Tamarin or ProVerif. These tools treat the hash
+      as ideal; steps 1 to 4 are what justify that assumption.
+
+### 6. Publish
 
 - [ ] Submit draft -00. Post reduced-round challenges (collisions and
       preimages for a few rounds) and invite cryptanalysis.

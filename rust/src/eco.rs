@@ -354,17 +354,19 @@ impl Cnf {
         self.add(c);
         z
     }
-    /// At most `k` of `xs` (sequential counter, Sinz 2005).
-    fn at_most(&mut self, xs: &[i32], k: usize) {
+    /// At most `k` of `xs` (sequential counter, Sinz 2005). Returns the
+    /// counter: `s[i][j]` is forced true when at least `j + 1` of
+    /// `xs[..=i]` are (empty when `k == 0` or `k >= xs.len()`).
+    fn at_most(&mut self, xs: &[i32], k: usize) -> Vec<Vec<i32>> {
         let n = xs.len();
         if k >= n {
-            return;
+            return Vec::new();
         }
         if k == 0 {
             for &x in xs {
                 self.add(vec![-x]);
             }
-            return;
+            return Vec::new();
         }
         let s: Vec<Vec<i32>> = (0..n).map(|_| self.vars(k)).collect();
         self.add(vec![-xs[0], s[0][0]]);
@@ -379,6 +381,18 @@ impl Cnf {
                 self.add(vec![-s[i - 1][j], s[i][j]]);
             }
             self.add(vec![-xs[i], -s[i - 1][k - 1]]);
+        }
+        s
+    }
+    /// At most `c` of the first `p` literals counted by `s` (a counter
+    /// from [`Self::at_most`] with bound `k`); `c < 0` makes the CNF UNSAT.
+    fn cap(&mut self, s: &[Vec<i32>], p: usize, c: isize, k: usize) {
+        if c < 0 {
+            let v = self.var();
+            self.add(vec![v]);
+            self.add(vec![-v]);
+        } else if p > 0 && !s.is_empty() && (c as usize) < k {
+            self.add(vec![-s[p - 1][c as usize]]);
         }
     }
     fn dimacs(&self) -> String {
@@ -484,12 +498,35 @@ impl Design {
     /// moving all cells, so this loses no trail. Returns the CNF and the
     /// cost literals (a literal listed twice weighs 2).
     fn model(&self, n: usize, start: usize, k: usize, kind: Kind) -> (Cnf, Vec<i32>) {
-        let (f, units, _, _) = self.model_full(n, start, k, kind);
+        let (f, units, _, _) = self.model_full(n, start, k, kind, &[], None);
         (f, units)
     }
 
     /// [`Self::model`], also returning the κ inputs `a[t]` and outputs `e[t]`.
-    fn model_full(&self, n: usize, start: usize, k: usize, kind: Kind) -> (Cnf, Vec<i32>, Vec<Sym>, Vec<Sym>) {
+    ///
+    /// `known[m]` (for `0 < m < n`, where given) is a proven lower bound on
+    /// every `m`-round window, whatever its start. It adds redundant
+    /// clauses that prune the search (Matsui's bounding, as SAT clauses):
+    /// the rounds before round `t` weigh at most `k - known[n - t]`, and the
+    /// rounds after round `t` at most `k - known[t + 1]`. They remove no
+    /// trail of weight at most `k` when the known bounds are true: each
+    /// window starts with an active cell, because no step of the model
+    /// can turn a nonzero state into zero (κ keeps activity, the linear
+    /// steps are invertible, and a relaxed hunt changes only its prey,
+    /// and only while its predator or the other cell is active).
+    ///
+    /// `cube = Some(c)` keeps only trails with exactly `c[t]` active cells
+    /// in round `t`. Every trail is in the cube of its own counts, so the
+    /// cubes over every count vector cover the model: all UNSAT is a proof.
+    fn model_full(
+        &self,
+        n: usize,
+        start: usize,
+        k: usize,
+        kind: Kind,
+        known: &[usize],
+        cube: Option<&[usize]>,
+    ) -> (Cnf, Vec<i32>, Vec<Sym>, Vec<Sym>) {
         let mut f = Cnf::default();
         let cell_or = |f: &mut Cnf, s: &Sym| -> Vec<i32> {
             (0..64).map(|c| f.or(&(0..8).map(|i| s[i * 64 + c]).collect::<Vec<_>>())).collect()
@@ -497,13 +534,21 @@ impl Design {
         let mut a: Vec<Sym> = vec![f.vars(512)];
         let mut es: Vec<Sym> = Vec::new();
         let mut units = Vec::new();
+        // Where each round's κ cost starts in `units`, and where it ends.
+        let (mut begins, mut ends) = (Vec::new(), Vec::new());
         for t in 0..n {
             let act = cell_or(&mut f, &a[t]);
+            begins.push(units.len());
+            if let Some(c) = cube {
+                f.at_most(&act, c[t]);
+                f.at_most(&act.iter().map(|x| -x).collect::<Vec<_>>(), 64 - c[t]);
+            }
             if t == 0 {
                 f.add(vec![act[0]]);
             }
             units.extend_from_slice(&act);
             units.extend_from_slice(&act);
+            ends.push(units.len());
             if t + 1 == n {
                 break;
             }
@@ -529,7 +574,19 @@ impl Design {
             a.push(next);
             es.push(e);
         }
-        f.at_most(&units, k);
+        let s = f.at_most(&units, k);
+        let kn = |m: usize| known.get(m).copied().unwrap_or(0) as isize;
+        if known.len() > 1 {
+            let len = units.len();
+            let rev: Vec<i32> = units.iter().rev().copied().collect();
+            let s2 = f.at_most(&rev, k);
+            for t in 1..n {
+                f.cap(&s, begins[t], k as isize - kn(n - t), k);
+            }
+            for t in 0..n - 1 {
+                f.cap(&s2, len - ends[t], k as isize - kn(t + 1), k);
+            }
+        }
         (f, units, a, es)
     }
 }
@@ -628,6 +685,238 @@ pub fn min_active(d: &Design, n: usize, start: usize, kind: Kind, timeout: u32) 
     Bound { lo, hi }
 }
 
+/// Proven bounds on every window of `1..=n` rounds (index `m` is the
+/// `m`-round window; index 0 is unused), minimum over every start round.
+/// Each window starts from the composition bound of the shorter ones and
+/// climbs: each solver call asks for a trail of weight at most `k`, `jobs`
+/// values of `k` at once; any UNSAT proves `lo > k`, any trail found caps
+/// `hi`. The shorter windows prune each call (see [`Design::model_full`]).
+/// Stops a window when a whole batch times out. `given[m]`, where present,
+/// is a bound on the `m`-round window proven before (it raises the floor).
+/// `log` sees each window.
+pub fn window_bounds(d: &Design, n: usize, kind: Kind, timeout: u32, jobs: usize, given: &[usize], log: &mut dyn FnMut(usize, Bound)) -> Vec<Bound> {
+    let mut b = vec![Bound { lo: 0, hi: 0 }, Bound { lo: 2, hi: 2 }];
+    log(1, b[1]);
+    for m in 2..=n {
+        let known: Vec<usize> = b.iter().map(|x| x.lo).collect();
+        let floor = (1..m).map(|a| known[a] + known[m - a]).max().unwrap().max(given.get(m).copied().unwrap_or(0));
+        let mut w = Bound { lo: usize::MAX, hi: usize::MAX };
+        for start in 0..d.period() {
+            let (mut lo, mut hi) = (floor, usize::MAX);
+            loop {
+                let ks: Vec<usize> = (lo..hi.min(lo + jobs)).collect();
+                if ks.is_empty() {
+                    break;
+                }
+                let answers: Vec<(usize, Answer)> = std::thread::scope(|s| {
+                    let hs: Vec<_> = ks
+                        .iter()
+                        .map(|&k| {
+                            let known = &known;
+                            s.spawn(move || {
+                                let (f, units, _, _) = d.model_full(m, start, k, kind, known, None);
+                                (k, solve(&f, &units, timeout))
+                            })
+                        })
+                        .collect();
+                    hs.into_iter().map(|h| h.join().unwrap()).collect()
+                });
+                let mut progress = false;
+                for (k, a) in answers {
+                    match a {
+                        Answer::Unsat => {
+                            if k + 1 > lo {
+                                lo = k + 1;
+                                progress = true;
+                            }
+                        }
+                        Answer::Sat(c, _) => hi = hi.min(c),
+                        Answer::Unknown => {}
+                    }
+                }
+                if !progress {
+                    break;
+                }
+            }
+            w = Bound { lo: w.lo.min(lo), hi: w.hi.min(hi) };
+        }
+        log(m, w);
+        b.push(w);
+    }
+    b
+}
+
+/// Whether every `n`-round trail weighs at least `w` bits: `Some(true)` is
+/// a proof (UNSAT at `w - 1`), `Some(false)` means a lighter trail exists
+/// in the model (its weight is returned too), `None` a timeout. `known`
+/// as in [`Design::model_full`].
+pub fn at_least(d: &Design, n: usize, start: usize, kind: Kind, w: usize, known: &[usize], timeout: u32) -> (Option<bool>, Option<usize>) {
+    let (f, units, _, _) = d.model_full(n, start, w - 1, kind, known, None);
+    match solve(&f, &units, timeout) {
+        Answer::Unsat => (Some(true), None),
+        Answer::Sat(c, _) => (Some(false), Some(c)),
+        Answer::Unknown => (None, None),
+    }
+}
+
+/// [`at_least`], split into cubes by the number of active cells in each
+/// round (see [`Design::model_full`]), solved `jobs` at a time. Every
+/// round has an active cell (see [`Design::model_full`]). Cubes that the known windows
+/// already rule out are skipped: in any window the hunts weigh at least
+/// what the window's bound leaves after its cells, and the windows
+/// `[t, t + 1]` hold disjoint hunts. `log` sees each cube's answer and
+/// seconds. Also returns the lightest trail weight a cube found.
+#[allow(clippy::too_many_arguments)]
+pub fn at_least_cubes(
+    d: &Design,
+    n: usize,
+    start: usize,
+    kind: Kind,
+    w: usize,
+    known: &[usize],
+    timeout: u32,
+    jobs: usize,
+    log: &(dyn Fn(&[usize], Option<bool>, f64) + Sync),
+) -> (Option<bool>, Option<usize>) {
+    let k = w - 1;
+    let two = known.get(2).copied().unwrap_or(0);
+    let mut cubes: Vec<Vec<usize>> = vec![vec![]];
+    for _ in 0..n {
+        cubes = cubes
+            .into_iter()
+            .flat_map(|c| (1..=k / 2).map(move |j| [c.clone(), vec![j]].concat()))
+            .filter(|c| 2 * c.iter().sum::<usize>() <= k)
+            .collect();
+    }
+    // Hunts in the window of rounds t, t + 1 weigh at least what the
+    // 2-round bound leaves; windows 0-1, 2-3, ... are disjoint.
+    cubes.retain(|c| {
+        let cells = 2 * c.iter().sum::<usize>();
+        let hunts: usize = (0..n.saturating_sub(1)).step_by(2).map(|t| two.saturating_sub(2 * (c[t] + c[t + 1]))).sum();
+        let hunts_odd: usize = (1..n.saturating_sub(1)).step_by(2).map(|t| two.saturating_sub(2 * (c[t] + c[t + 1]))).sum();
+        cells + hunts.max(hunts_odd) <= k
+    });
+    if std::env::var("ECO_ORDER").as_deref() == Ok("heavy") {
+        // To find trails rather than prove: the fullest cubes first.
+        cubes.sort_by_key(|c| std::cmp::Reverse(c.iter().sum::<usize>()));
+    }
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let (proven, open) = (std::sync::atomic::AtomicBool::new(true), std::sync::atomic::AtomicBool::new(false));
+    let lightest = std::sync::atomic::AtomicUsize::new(usize::MAX);
+    std::thread::scope(|s| {
+        for _ in 0..jobs {
+            s.spawn(|| {
+                loop {
+                    let i = next.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                    if i >= cubes.len() || open.load(std::sync::atomic::Ordering::SeqCst) {
+                        break;
+                    }
+                    let t = std::time::Instant::now();
+                    let (f, units, _, _) = d.model_full(n, start, k, kind, known, Some(&cubes[i]));
+                    let r = match solve(&f, &units, timeout) {
+                        Answer::Unsat => Some(true),
+                        Answer::Sat(c, _) => {
+                            lightest.fetch_min(c, std::sync::atomic::Ordering::SeqCst);
+                            Some(false)
+                        }
+                        Answer::Unknown => None,
+                    };
+                    log(&cubes[i], r, t.elapsed().as_secs_f64());
+                    match r {
+                        Some(true) => {}
+                        Some(false) => {
+                            proven.store(false, std::sync::atomic::Ordering::SeqCst);
+                            open.store(true, std::sync::atomic::Ordering::SeqCst);
+                        }
+                        None => proven.store(false, std::sync::atomic::Ordering::SeqCst),
+                    }
+                }
+            });
+        }
+    });
+    let l = lightest.load(std::sync::atomic::Ordering::SeqCst);
+    let l = (l != usize::MAX).then_some(l);
+    if open.load(std::sync::atomic::Ordering::SeqCst) {
+        (Some(false), l)
+    } else if proven.load(std::sync::atomic::Ordering::SeqCst) {
+        (Some(true), l)
+    } else {
+        (None, l)
+    }
+}
+
+/// One pheromone layer, linear masks, hunt-free designs: the fewest active
+/// cells on one side when the other side has exactly `s` active cells.
+/// `before = true`: masks `x` after the layer with `s` cells, count the
+/// cells of `L^T x` (the κ outputs a round earlier); `false`: `L^T y`
+/// has `s` cells, count the cells of `y`. Ascends from `from` and returns
+/// the proven bound (`lo`) and, if found, the minimum (`hi == lo`).
+pub fn one_layer_min(d: &Design, s: usize, before: bool, from: usize, timeout: u32) -> Bound {
+    let mut m = from;
+    loop {
+        match one_layer(d, s, before, m, timeout) {
+            Answer::Unsat => m += 1,
+            Answer::Sat(c, _) => return Bound { lo: m.min(c), hi: c },
+            Answer::Unknown => return Bound { lo: m, hi: usize::MAX },
+        }
+    }
+}
+
+/// [`one_layer_min`]'s question for one bound: is the counted side at
+/// least `w` cells? `Some(true)` is a proof.
+pub fn one_layer_at_least(d: &Design, s: usize, before: bool, w: usize, timeout: u32) -> Option<bool> {
+    match one_layer(d, s, before, w - 1, timeout) {
+        Answer::Unsat => Some(true),
+        Answer::Sat(..) => Some(false),
+        Answer::Unknown => None,
+    }
+}
+
+fn one_layer(d: &Design, s: usize, before: bool, m: usize, timeout: u32) -> Answer {
+    assert!(d.hunts.is_empty() && d.period() == 1, "needs a linear pheromone");
+    {
+        let mut f = Cnf::default();
+        let x = f.vars(512);
+        let mut cost = Vec::new();
+        let y = d.sym_backward(&mut f, x.clone(), 0, &mut cost);
+        let cells = |f: &mut Cnf, v: &Sym| -> Vec<i32> {
+            (0..64).map(|c| f.or(&(0..8).map(|i| v[i * 64 + c]).collect::<Vec<_>>())).collect()
+        };
+        let (cx, cy) = (cells(&mut f, &x), cells(&mut f, &y));
+        let (fixed, counted) = if before { (cx, cy) } else { (cy, cx) };
+        // Cell 0 of the fixed side is active (translation symmetry).
+        f.add(vec![fixed[0]]);
+        f.at_most(&fixed, s);
+        f.at_most(&fixed.iter().map(|v| -v).collect::<Vec<_>>(), 64 - s);
+        f.at_most(&counted, m);
+        solve(&f, &counted, timeout)
+    }
+}
+
+/// Write the CNF for "every `n`-round trail weighs at least `w` bits" to
+/// `stem.cnf` and, if CaDiCaL finds it UNSAT, its text LRAT proof to
+/// `stem.lrat`, for checking in Lean (`lean/PheroHash/Certs.lean`).
+/// Returns whether the proof was written. No timeout.
+/// The DIMACS text [`certify`] writes: deterministic, so anyone can
+/// regenerate it and compare hashes before checking a proof.
+pub fn cnf_text(d: &Design, n: usize, start: usize, kind: Kind, w: usize) -> String {
+    d.model(n, start, w - 1, kind).0.dimacs()
+}
+
+/// Writes `stem.cnf` ("some `n`-round trail starting at round `start` of the
+/// period weighs at most `w - 1` bits": the plain model, no known-window
+/// caps) and CaDiCaL's text LRAT proof `stem.lrat`. True if UNSAT.
+pub fn certify(d: &Design, n: usize, start: usize, kind: Kind, w: usize, stem: &str) -> bool {
+    let cnf = format!("{stem}.cnf");
+    let lrat = format!("{stem}.lrat");
+    std::fs::write(&cnf, cnf_text(d, n, start, kind, w)).unwrap();
+    let out = Command::new(cadical())
+        .args(["-q", "--lrat=true", "--binary=false", &cnf, &lrat])
+        .output()
+        .expect("run cadical");
+    out.status.code() == Some(20)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -647,6 +936,48 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn window_bounds_match_the_plain_search() {
+        // v0's 2-round differential minimum is 12 bits, exactly.
+        let d = Design::v0();
+        let plain = min_active(&d, 2, 0, Kind::Differential, 120);
+        let w = window_bounds(&d, 2, Kind::Differential, 120, 4, &[], &mut |_, _| {});
+        assert_eq!(plain, Bound { lo: 12, hi: 12 });
+        assert_eq!(w[2].lo, 12);
+    }
+
+    #[test]
+    fn cubes_agree_with_one_call() {
+        // v0, 2 rounds: at least 12 bits (proven), not at least 13.
+        let d = Design::v0();
+        let known = [0, 2];
+        let q = |w| at_least_cubes(&d, 2, 0, Kind::Differential, w, &known, 120, 4, &|_, _, _| {});
+        assert_eq!(q(12), (Some(true), None));
+        assert_eq!(q(13), (Some(false), Some(12)));
+        assert_eq!(at_least(&d, 2, 0, Kind::Differential, 12, &known, 120), (Some(true), None));
+    }
+
+    #[test]
+    fn certify_writes_proofs_only_for_true_bounds() {
+        // 1 round: every trail has an active cell, so >= 2 bits, not >= 3.
+        let dir = std::env::temp_dir().join(format!("pherohash-cert-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let stem = dir.join("v0").to_string_lossy().into_owned();
+        let d = Design::v0();
+        assert!(certify(&d, 1, 0, Kind::Differential, 2, &stem));
+        assert!(std::fs::metadata(format!("{stem}.lrat")).unwrap().len() > 0);
+        assert!(!certify(&d, 1, 0, Kind::Differential, 3, &stem));
+        // A drifting design gets a different CNF at each start round.
+        let mut d = Design::v0();
+        d.ldrift[0] = [1, 0, 0];
+        let cnf = |s| {
+            assert!(certify(&d, 2, s, Kind::Differential, 2, &stem));
+            std::fs::read(format!("{stem}.cnf")).unwrap()
+        };
+        assert_ne!(cnf(0), cnf(1));
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
@@ -692,7 +1023,7 @@ mod tests {
             let (mut px, mut py) = (kx, ky);
             d.pheromone(&mut px, r);
             d.pheromone(&mut py, r);
-            let (mut f, units, a, e) = d.model_full(2, r, 100_000, Kind::Differential);
+            let (mut f, units, a, e) = d.model_full(2, r, 100_000, Kind::Differential, &[], None);
             fix(&mut f, &a[0], &dx);
             fix(&mut f, &e[0], &core::array::from_fn(|i| kx[i] ^ ky[i]));
             fix(&mut f, &a[1], &core::array::from_fn(|i| px[i] ^ py[i]));
@@ -713,7 +1044,7 @@ mod tests {
         let mut u = [0u64; 8];
         u[0] = 1;
         u[5] = 0x8000_0000_0001_0000;
-        let (mut f, units, a, e) = d.model_full(2, r, 100_000, Kind::Linear);
+        let (mut f, units, a, e) = d.model_full(2, r, 100_000, Kind::Linear, &[], None);
         for b in 0..512 {
             let bit = (u[b / 64] >> (b % 64)) & 1 == 1;
             f.add(vec![if bit { a[1][b] } else { -a[1][b] }]);
@@ -751,19 +1082,57 @@ mod tests {
 /// Proven trail weight a design must reach: the state width.
 pub const TARGET_BITS: usize = 512;
 
-/// Score of a design: proven 2-round weights and the rounds they imply.
+/// Score of a design: proven 2-round weights and the rounds they imply,
+/// plus the lightest 3-round trails a short search finds (upper bounds,
+/// evidence only: they catch designs that game the 2-round window).
 #[derive(Clone, Copy, Debug)]
 pub struct Score {
     pub diff: Bound,
     pub lin: Bound,
+    /// Lightest 3-round differential and linear trails found
+    /// ([`lightest_found`]); `usize::MAX` when none was found.
+    pub diff3: usize,
+    pub lin3: usize,
     /// Rounds for a proven 512-bit bound on every differential and linear
     /// trail, composing 2-round windows (w(a + b) >= w(a) + w(b)).
     pub rounds: usize,
 }
 
 impl Score {
+    /// Fewer rounds, then more proven 2-round bits, then (evidence only)
+    /// heavier 3-round trails found.
     pub fn better_than(&self, o: &Score) -> bool {
-        (self.rounds, usize::MAX - (self.diff.lo + self.lin.lo)) < (o.rounds, usize::MAX - (o.diff.lo + o.lin.lo))
+        let key = |s: &Score| (s.rounds, usize::MAX - (s.diff.lo + s.lin.lo), usize::MAX - s.diff3.min(1000) - s.lin3.min(1000));
+        key(self) < key(o)
+    }
+}
+
+/// The lightest `n`-round trail a descent finds: a loose first call, then
+/// each call asks for a lighter trail, until one times out (`timeout`
+/// seconds per call). An upper bound on the minimum, never a proof.
+pub fn lightest_found(d: &Design, n: usize, kind: Kind, timeout: u32) -> usize {
+    let mut k = 64 * 2 * n + 2 * 64 * d.hunts.len() * n;
+    let mut best = usize::MAX;
+    loop {
+        let (f, units) = d.model(n, 0, k, kind);
+        match solve(&f, &units, timeout) {
+            Answer::Sat(c, _) if c > 2 => {
+                best = c;
+                k = c - 1;
+            }
+            Answer::Sat(c, _) => return c,
+            _ => return best,
+        }
+    }
+}
+
+impl Score {
+    /// The 3-round filter: no lighter 3-round trail found than the
+    /// weaker of `base` (v0) and `best` (the climb's current design), so a
+    /// climb from a weak start can move while it does not get worse at 3
+    /// rounds, and a climb from v0 cannot trade 3-round strength away.
+    pub fn passes(&self, base: &Score, best: &Score) -> bool {
+        self.diff3 >= base.diff3.min(best.diff3) && self.lin3 >= base.lin3.min(best.lin3)
     }
 }
 
@@ -771,13 +1140,17 @@ pub fn rounds_for(bits_per_2: usize) -> usize {
     if bits_per_2 == 0 { usize::MAX } else { 2 * TARGET_BITS.div_ceil(bits_per_2) }
 }
 
-pub fn score(d: &Design, timeout: u32) -> Score {
-    let (diff, lin) = std::thread::scope(|s| {
+/// Proven 2-round bounds (`timeout` per call) and the 3-round search
+/// (`filter` seconds per call), all four in parallel.
+pub fn score(d: &Design, timeout: u32, filter: u32) -> Score {
+    let (diff, lin, diff3, lin3) = std::thread::scope(|s| {
         let a = s.spawn(|| min_active(d, 2, 0, Kind::Differential, timeout));
         let b = s.spawn(|| min_active(d, 2, 0, Kind::Linear, timeout));
-        (a.join().unwrap(), b.join().unwrap())
+        let c = s.spawn(|| lightest_found(d, 3, Kind::Differential, filter));
+        let e = s.spawn(|| lightest_found(d, 3, Kind::Linear, filter));
+        (a.join().unwrap(), b.join().unwrap(), c.join().unwrap(), e.join().unwrap())
     });
-    Score { diff, lin, rounds: rounds_for(diff.lo).max(rounds_for(lin.lo)) }
+    Score { diff, lin, diff3, lin3, rounds: rounds_for(diff.lo).max(rounds_for(lin.lo)) }
 }
 
 /// What a climb may change.

@@ -8,3 +8,7 @@ name = "PheroHash"
 [[lean_exe]]
 name = "pherohash"
 root = "Main"
+
+[[lean_exe]]
+name = "checkcert"
+root = "CheckCert"

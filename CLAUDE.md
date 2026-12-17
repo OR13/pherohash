@@ -23,7 +23,14 @@ learn Internet-Draft writing, Lean 4 and Rust; nothing here is for real use.
 - `lean/`: Lean 4.36.0 model, no Mathlib yet. `lake build` checks proofs and
   the test vectors (`native_decide`). `PheroHash/Exercises.lean` is the
   user's to work through (not imported by the build); help them learn rather
-  than filling in every `sorry` unasked.
+  than filling in every `sorry` unasked. `PheroHash/Certs.lean` and the
+  `checkcert` executable check SAT bounds' LRAT proofs from
+  `eco cert` (files in `lean/certs/`, ignored by git: they are large).
+  `lean/certify.sh ROUNDS diff|lin W DESIGN_FILE OUT_DIR` regenerates and
+  checks one certificate per start round; the checked results are kept in
+  `hillclimb/certs.tsv`. The current candidate is `hillclimb/candidate.txt`
+  (E4 8x8 best). A Lean check covers only "this CNF is UNSAT"; the CNF
+  encoding the trail model is trusted Rust (tested, not proven).
 
 ## Invariants
 
@@ -39,5 +46,8 @@ learn Internet-Draft writing, Lean 4 and Rust; nothing here is for real use.
 - Parameters (κ on columns, shift, the MDS mix coefficients, round constants
   LFSR, padding with domain byte 0x1F, little-endian rate bytes in rows 0-3)
   are defined in the draft; Rust and Lean follow it.
+- Toolchain: Lean, Rust, and the CaDiCaL bundled with Lean (LRAT proofs
+  checked in Lean). No new solvers; Tamarin/ProVerif only for protocols that
+  use the hash. Rounds may grow as far as proofs need: speed is not a goal.
 - Searched trail weights are upper bounds, never proofs; only `wide.rs` and
   `bounds.rs` results are proven, and only for single trails.

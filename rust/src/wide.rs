@@ -16,7 +16,7 @@
 //! linear trails (the transpose of an MDS matrix is MDS and the inverse
 //! shift is also diffusion-optimal).
 
-use crate::{State, ROWS};
+use crate::{ROWS, State};
 use std::prelude::rust_2024::*;
 use std::sync::OnceLock;
 use std::vec;
@@ -65,7 +65,9 @@ pub fn layer_ref(s: &mut State) {
     let mut m = [0u8; 64];
     for g in 0..8 {
         for i in 0..8 {
-            m[8 * g + i] = (0..8).fold(0u8, |acc, k| acc ^ gmul(CIRC[(k + 8 - i) % 8], t[8 * g + k]));
+            m[8 * g + i] = (0..8).fold(0u8, |acc, k| {
+                acc ^ gmul(CIRC[(k + 8 - i) % 8], t[8 * g + k])
+            });
         }
     }
     *s = from_bytes(&m);
@@ -87,7 +89,11 @@ pub fn apply(m: &Matrix, s: &mut State) {
     let x = *s;
     let mut y = [0u64; ROWS];
     for (o, row) in m.iter().enumerate() {
-        let par = row.iter().zip(&x).fold(0u32, |acc, (a, b)| acc ^ (a & b).count_ones()) & 1;
+        let par = row
+            .iter()
+            .zip(&x)
+            .fold(0u32, |acc, (a, b)| acc ^ (a & b).count_ones())
+            & 1;
         y[o / 64] |= (par as u64) << (o % 64);
     }
     *s = y;
@@ -140,7 +146,9 @@ fn invert(m: &Matrix) -> Matrix {
             }
         }
     }
-    a.into_iter().map(|r| core::array::from_fn(|w| r[8 + w])).collect()
+    a.into_iter()
+        .map(|r| core::array::from_fn(|w| r[8 + w]))
+        .collect()
 }
 
 /// Proven minimum number of active S-boxes (columns) in any trail over `n`
@@ -154,7 +162,9 @@ pub fn min_active(n: usize) -> usize {
 /// Fewest rounds whose proven bound reaches `target` bits at `bits` per
 /// active S-box.
 pub fn proven_rounds(bits: f64, target: f64) -> usize {
-    (1..).find(|&n| min_active(n) as f64 * bits >= target).unwrap()
+    (1..)
+        .find(|&n| min_active(n) as f64 * bits >= target)
+        .unwrap()
 }
 
 #[cfg(test)]
@@ -168,7 +178,9 @@ mod tests {
         let mut a: Vec<Vec<u8>> = m.to_vec();
         let inv = |x: u8| (1..=255u8).find(|&y| gmul(x, y) == 1).unwrap();
         for c in 0..n {
-            let Some(p) = (c..n).find(|&r| a[r][c] != 0) else { return false };
+            let Some(p) = (c..n).find(|&r| a[r][c] != 0) else {
+                return false;
+            };
             a.swap(c, p);
             let f = inv(a[c][c]);
             for r in c + 1..n {
@@ -184,7 +196,9 @@ mod tests {
     /// Every square submatrix is nonsingular, so the matrix is MDS.
     #[test]
     fn circulant_is_mds() {
-        let m: Vec<Vec<u8>> = (0..8).map(|i| (0..8).map(|k| CIRC[(k + 8 - i) % 8]).collect()).collect();
+        let m: Vec<Vec<u8>> = (0..8)
+            .map(|i| (0..8).map(|k| CIRC[(k + 8 - i) % 8]).collect())
+            .collect();
         for size in 1..=8usize {
             for rows in 0u32..256 {
                 if rows.count_ones() as usize != size {
@@ -196,7 +210,12 @@ mod tests {
                     }
                     let sub: Vec<Vec<u8>> = (0..8)
                         .filter(|r| rows >> r & 1 == 1)
-                        .map(|r| (0..8).filter(|c| cols >> c & 1 == 1).map(|c| m[r][c]).collect())
+                        .map(|r| {
+                            (0..8)
+                                .filter(|c| cols >> c & 1 == 1)
+                                .map(|c| m[r][c])
+                                .collect()
+                        })
                         .collect();
                     assert!(det_nonzero(&sub), "singular {rows:08b} x {cols:08b}");
                 }
@@ -208,7 +227,13 @@ mod tests {
     fn matrices_agree_with_reference() {
         let m = mats();
         let mut seed = 3;
-        let dot = |a: &State, b: &State| a.iter().zip(b).map(|(x, y)| (x & y).count_ones()).sum::<u32>() % 2;
+        let dot = |a: &State, b: &State| {
+            a.iter()
+                .zip(b)
+                .map(|(x, y)| (x & y).count_ones())
+                .sum::<u32>()
+                % 2
+        };
         for _ in 0..50 {
             let x: State = core::array::from_fn(|_| next_rand(&mut seed));
             let u: State = core::array::from_fn(|_| next_rand(&mut seed));

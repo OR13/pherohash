@@ -10,7 +10,10 @@
 //! κ acts on 8-cell columns, so one round's nonlinear layer splits into 64
 //! independent columns with exact difference and correlation tables.
 
-use crate::{kappa_ring, mix, mix_with, round, round_inverse, shift, shift_inverse, wide, State, MIX_INV, ROWS};
+use crate::{
+    MIX_INV, ROWS, State, kappa_ring, mix, mix_with, round, round_inverse, shift, shift_inverse,
+    wide,
+};
 use std::collections::{BinaryHeap, HashMap, HashSet};
 use std::prelude::rust_2024::*;
 use std::{cmp::Reverse, vec};
@@ -74,7 +77,9 @@ fn through_kappa(deps: &[[u64; 8]], inverse: bool) -> Vec<[u64; 8]> {
         .map(|c| {
             let (i, j) = (c / 64, c % 64);
             let reach = if inverse { 8 } else { 5 };
-            (0..reach).fold([0u64; 8], |acc, d| or(&acc, &deps[((i + d) % ROWS) * 64 + j]))
+            (0..reach).fold([0u64; 8], |acc, d| {
+                or(&acc, &deps[((i + d) % ROWS) * 64 + j])
+            })
         })
         .collect()
 }
@@ -160,7 +165,9 @@ pub fn avalanche_rounds_inv(max: usize, samples: usize, seed: u64) -> Option<usi
     let mut seed = seed | 1;
     (1..=max).find(|&r| {
         let c = flip_counts(samples, &mut seed, |mut s| {
-            (crate::ROUNDS - r..crate::ROUNDS).rev().for_each(|t| round_inverse(&mut s, t));
+            (crate::ROUNDS - r..crate::ROUNDS)
+                .rev()
+                .for_each(|t| round_inverse(&mut s, t));
             s
         });
         balanced(&c, samples)
@@ -206,14 +213,23 @@ impl Searcher {
                 count[(kappa_ring(x, 8) ^ kappa_ring(x ^ a, 8)) as usize] += 1;
             }
             ddt[a as usize] = sort(
-                (0..256).filter(|&o| count[o] > 0).map(|o| (o as u8, 8.0 - (count[o] as f64).log2())).collect(),
+                (0..256)
+                    .filter(|&o| count[o] > 0)
+                    .map(|o| (o as u8, 8.0 - (count[o] as f64).log2()))
+                    .collect(),
             );
             // Here `a` is an output mask; correlations with every input mask.
             lat[a as usize] = sort(
                 (0..256u64)
                     .filter_map(|m| {
                         let c: i32 = (0..256u64)
-                            .map(|x| if ((m & x) ^ (a & kappa_ring(x, 8))).count_ones() % 2 == 0 { 1 } else { -1 })
+                            .map(|x| {
+                                if ((m & x) ^ (a & kappa_ring(x, 8))).count_ones() % 2 == 0 {
+                                    1
+                                } else {
+                                    -1
+                                }
+                            })
                             .sum();
                         (c != 0).then(|| (m as u8, 2.0 * (8.0 - (c.unsigned_abs() as f64).log2())))
                     })
@@ -242,7 +258,13 @@ impl Searcher {
     /// Beam search. Differential trails run forwards from sparse κ input
     /// differences; linear trails run backwards from sparse κ output masks.
     /// Returns the lightest weight found for 1, 2, ..., `rounds` rounds.
-    pub fn trails(&self, linear_trails: bool, rounds: usize, beam: usize, branch: usize) -> Vec<f64> {
+    pub fn trails(
+        &self,
+        linear_trails: bool,
+        rounds: usize,
+        beam: usize,
+        branch: usize,
+    ) -> Vec<f64> {
         let table = if linear_trails { &self.lat } else { &self.ddt };
         let mut level = seeds();
         let mut best = Vec::new();
@@ -330,7 +352,10 @@ fn prune(next: HashMap<State, f64>, beam: usize) -> HashMap<State, f64> {
 /// Smallest of the 8 rotations of all rows by a multiple of 8 columns: the
 /// only rotations that every step except the round constants commutes with.
 fn canonical(s: &State) -> State {
-    (0..8).map(|k| core::array::from_fn(|i| s[i].rotate_right(8 * k))).min().unwrap()
+    (0..8)
+        .map(|k| core::array::from_fn(|i| s[i].rotate_right(8 * k)))
+        .min()
+        .unwrap()
 }
 
 /// Whether rotating every row by `k` commutes with the linear layer.
@@ -360,7 +385,13 @@ mod tests {
     #[test]
     fn linear_inverse_and_transpose() {
         let mut seed = 5;
-        let dot = |a: &State, b: &State| a.iter().zip(b).map(|(x, y)| (x & y).count_ones()).sum::<u32>() % 2;
+        let dot = |a: &State, b: &State| {
+            a.iter()
+                .zip(b)
+                .map(|(x, y)| (x & y).count_ones())
+                .sum::<u32>()
+                % 2
+        };
         for _ in 0..50 {
             let x: State = core::array::from_fn(|_| next_rand(&mut seed));
             let u: State = core::array::from_fn(|_| next_rand(&mut seed));
@@ -378,8 +409,12 @@ mod tests {
     #[test]
     fn column_tables_have_the_known_extremes() {
         let s = Searcher::new();
-        let min_diff = (1..256).map(|a| s.ddt[a][0].1).fold(f64::INFINITY, f64::min);
-        let min_lin = (1..256).map(|a| s.lat[a][0].1).fold(f64::INFINITY, f64::min);
+        let min_diff = (1..256)
+            .map(|a| s.ddt[a][0].1)
+            .fold(f64::INFINITY, f64::min);
+        let min_lin = (1..256)
+            .map(|a| s.lat[a][0].1)
+            .fold(f64::INFINITY, f64::min);
         assert!((min_diff - COLUMN_DIFF_BITS).abs() < 1e-9);
         assert!((min_lin - COLUMN_LIN_BITS).abs() < 1e-9);
     }
@@ -390,7 +425,11 @@ mod tests {
         let s = Searcher::new();
         for (lin, bits) in [(false, COLUMN_DIFF_BITS), (true, COLUMN_LIN_BITS)] {
             for (r, w) in s.trails(lin, 3, 50, 8).iter().enumerate() {
-                assert!(*w + 1e-9 >= wide::min_active(r + 1) as f64 * bits, "round {} weight {w}", r + 1);
+                assert!(
+                    *w + 1e-9 >= wide::min_active(r + 1) as f64 * bits,
+                    "round {} weight {w}",
+                    r + 1
+                );
             }
         }
     }

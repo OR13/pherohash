@@ -114,20 +114,26 @@ impl Cnf {
 }
 
 fn support(row: &[u64; 8]) -> Vec<usize> {
-    (0..512).filter(|&k| (row[k / 64] >> (k % 64)) & 1 == 1).collect()
+    (0..512)
+        .filter(|&k| (row[k / 64] >> (k % 64)) & 1 == 1)
+        .collect()
 }
 
 /// The model for `rounds` rounds with at most `k` active columns.
 /// Differential: `a[t+1] = L e[t]`. Linear (masks run backwards):
 /// `e[t] = L^T a[t+1]`, where `a` is a κ input and `e` a κ output.
 fn model(fwd: &Matrix, tr: &Matrix, rounds: usize, k: usize, kind: Kind) -> (Cnf, Vec<i32>) {
-    let mut f = Cnf { vars: 0, clauses: Vec::new() };
+    let mut f = Cnf {
+        vars: 0,
+        clauses: Vec::new(),
+    };
     let a: Vec<Vec<i32>> = (0..rounds).map(|_| f.vars(512)).collect();
     let mut units = Vec::new();
     f.add(a[0].clone());
     for t in 0..rounds {
-        let active: Vec<i32> =
-            (0..64).map(|j| f.or(&(0..8).map(|i| a[t][i * 64 + j]).collect::<Vec<_>>())).collect();
+        let active: Vec<i32> = (0..64)
+            .map(|j| f.or(&(0..8).map(|i| a[t][i * 64 + j]).collect::<Vec<_>>()))
+            .collect();
         units.extend_from_slice(&active);
         if t + 1 == rounds {
             break;
@@ -176,12 +182,19 @@ fn cadical() -> String {
 fn solve(f: &Cnf, units: &[i32], scratch: &std::path::Path) -> Option<usize> {
     let path = scratch.join(format!("bound-{}.cnf", std::process::id()));
     std::fs::write(&path, f.dimacs()).unwrap();
-    let out = Command::new(cadical()).arg("-q").arg(&path).output().expect("run cadical");
+    let out = Command::new(cadical())
+        .arg("-q")
+        .arg(&path)
+        .output()
+        .expect("run cadical");
     let _ = std::fs::remove_file(&path);
     match out.status.code() {
         Some(10) => {
             let mut val = vec![false; f.vars as usize + 1];
-            for l in String::from_utf8_lossy(&out.stdout).lines().filter(|l| l.starts_with("v ")) {
+            for l in String::from_utf8_lossy(&out.stdout)
+                .lines()
+                .filter(|l| l.starts_with("v "))
+            {
                 for t in l[2..].split_whitespace() {
                     let n: i64 = t.parse().unwrap();
                     if n > 0 {
