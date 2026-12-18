@@ -150,6 +150,18 @@ factor 2 in the round count.
 **Round count (provisional).** Single-trail figure 64; with a factor 2,
 128 rounds. Not a security claim.
 
+## 6a. Reduced-round tests
+
+Run on this machine (`rust/examples/reduced.rs`, results in
+`hillclimb/reduced.txt`). Evidence only. Single-bit and whole-cell flips
+(512x512 and 64x512 input/output pairs) show bias well above noise at 1-2
+rounds and none from 3 rounds (worst deviation 4.1-5.0 sigma, which is what
+noise gives). Random 16- and 24-bit cube sums vanish at 2 rounds, as the
+degree bound (18) predicts, and look random from 3 rounds. These tests find
+only crude structure. They say nothing about the 64-128 rounds of the
+candidate, so the margin between "no crude test fails" (3 rounds) and the
+single-trail figure (64) is large and unexplained by these tests.
+
 ## 7. Limitations (summary)
 
 | Claim | Status |
