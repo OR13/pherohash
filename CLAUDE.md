@@ -28,7 +28,8 @@ learn Internet-Draft writing, Lean 4 and Rust; nothing here is for real use.
   `eco cert` (files in `lean/certs/`, ignored by git: they are large).
   `lean/certify.sh ROUNDS diff|lin W DESIGN_FILE OUT_DIR` regenerates and
   checks one certificate per start round; the checked results are kept in
-  `hillclimb/certs.tsv`. The current candidate is `hillclimb/candidate.txt`
+  `hillclimb/certs.tsv`. `eco cubes` and `checkcubes` do the same per cube
+  for 3-round bounds (coverage enumerated in Lean). The current candidate is `hillclimb/candidate.txt`
   (E4 8x8 best). A Lean check covers only "this CNF is UNSAT"; the CNF
   encoding the trail model is trusted Rust (tested, not proven).
 

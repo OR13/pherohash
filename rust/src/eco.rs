@@ -766,6 +766,62 @@ pub fn at_least(d: &Design, n: usize, start: usize, kind: Kind, w: usize, known:
 /// what the window's bound leaves after its cells, and the windows
 /// `[t, t + 1]` hold disjoint hunts. `log` sees each cube's answer and
 /// seconds. Also returns the lightest trail weight a cube found.
+/// The cubes `at_least_cubes` solves for "some `n`-round trail weighs at
+/// most `k` bits": every vector of per-round active-cell counts in `1..=k/2`
+/// with `2 * sum <= k`, except those [`cube_pruned`] rules out.
+pub fn cube_list(n: usize, k: usize, two: usize) -> Vec<Vec<usize>> {
+    let mut cubes: Vec<Vec<usize>> = vec![vec![]];
+    for _ in 0..n {
+        cubes = cubes
+            .into_iter()
+            .flat_map(|c| (1..=k / 2).map(move |j| [c.clone(), vec![j]].concat()))
+            .filter(|c| 2 * c.iter().sum::<usize>() <= k)
+            .collect();
+    }
+    cubes.retain(|c| !cube_pruned(c, k, two));
+    cubes
+}
+
+/// A cube is dropped when its cells plus the hunts the 2-round bound `two`
+/// forces already exceed `k`: in a window of two rounds the hunts weigh at
+/// least `two` minus the window's cell weight, and windows 0-1, 2-3, ...
+/// (or 1-2, 3-4, ...) are disjoint.
+pub fn cube_pruned(c: &[usize], k: usize, two: usize) -> bool {
+    let n = c.len();
+    let cells = 2 * c.iter().sum::<usize>();
+    let hunts = |from: usize| -> usize { (from..n.saturating_sub(1)).step_by(2).map(|t| two.saturating_sub(2 * (c[t] + c[t + 1]))).sum() };
+    cells + hunts(0).max(hunts(1)) > k
+}
+
+/// Writes `dir/c<counts>.cnf` and an LRAT proof `dir/c<counts>.lrat` for
+/// every cube of [`cube_list`]: the capped model (windows bounded by
+/// `known`) restricted to that cube. Returns the cubes whose CNF is UNSAT.
+#[allow(clippy::too_many_arguments)]
+pub fn certify_cubes(d: &Design, n: usize, start: usize, kind: Kind, w: usize, known: &[usize], dir: &str, jobs: usize) -> (usize, Vec<Vec<usize>>) {
+    let k = w - 1;
+    let cubes = cube_list(n, k, known.get(2).copied().unwrap_or(0));
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let bad = std::sync::Mutex::new(Vec::new());
+    std::thread::scope(|s| {
+        for _ in 0..jobs {
+            s.spawn(|| {
+                loop {
+                    let i = next.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                    let Some(c) = cubes.get(i) else { break };
+                    let stem = format!("{dir}/c{}", c.iter().map(|x| x.to_string()).collect::<Vec<_>>().join("-"));
+                    let (f, _, _, _) = d.model_full(n, start, k, kind, known, Some(c));
+                    std::fs::write(format!("{stem}.cnf"), f.dimacs()).unwrap();
+                    let out = Command::new(cadical()).args(["-q", "--lrat=true", "--binary=false", &format!("{stem}.cnf"), &format!("{stem}.lrat")]).output().expect("run cadical");
+                    if out.status.code() != Some(20) {
+                        bad.lock().unwrap().push(c.clone());
+                    }
+                }
+            });
+        }
+    });
+    (cubes.len(), bad.into_inner().unwrap())
+}
+
 #[allow(clippy::too_many_arguments)]
 pub fn at_least_cubes(
     d: &Design,
@@ -779,23 +835,7 @@ pub fn at_least_cubes(
     log: &(dyn Fn(&[usize], Option<bool>, f64) + Sync),
 ) -> (Option<bool>, Option<usize>) {
     let k = w - 1;
-    let two = known.get(2).copied().unwrap_or(0);
-    let mut cubes: Vec<Vec<usize>> = vec![vec![]];
-    for _ in 0..n {
-        cubes = cubes
-            .into_iter()
-            .flat_map(|c| (1..=k / 2).map(move |j| [c.clone(), vec![j]].concat()))
-            .filter(|c| 2 * c.iter().sum::<usize>() <= k)
-            .collect();
-    }
-    // Hunts in the window of rounds t, t + 1 weigh at least what the
-    // 2-round bound leaves; windows 0-1, 2-3, ... are disjoint.
-    cubes.retain(|c| {
-        let cells = 2 * c.iter().sum::<usize>();
-        let hunts: usize = (0..n.saturating_sub(1)).step_by(2).map(|t| two.saturating_sub(2 * (c[t] + c[t + 1]))).sum();
-        let hunts_odd: usize = (1..n.saturating_sub(1)).step_by(2).map(|t| two.saturating_sub(2 * (c[t] + c[t + 1]))).sum();
-        cells + hunts.max(hunts_odd) <= k
-    });
+    let mut cubes = cube_list(n, k, known.get(2).copied().unwrap_or(0));
     if std::env::var("ECO_ORDER").as_deref() == Ok("heavy") {
         // To find trails rather than prove: the fullest cubes first.
         cubes.sort_by_key(|c| std::cmp::Reverse(c.iter().sum::<usize>()));

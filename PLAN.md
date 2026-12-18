@@ -97,11 +97,20 @@ must get fast enough to prove useful numbers.
       (6.7 GB for 1.85 GB); the largest, 6.8 GB, should need about 25 GB
       (an estimate). Proofs are deleted after checking; rerun the script
       to reproduce them.
-- [ ] Certify the 3-round bounds (one certificate per cube, plus the
-      cube-coverage argument). Blocker: coverage lives in Rust (the cube
-      enumeration and its pruning by the 2-round bound); a certificate per
-      cube proves only that cube. Needs the cube list emitted, and the
-      "every count vector is in some kept cube" argument checked in Lean.
+- [ ] Certify the 3-round bounds. Pipeline working (2026-12-17):
+      `eco cubes ROUNDS diff|lin W DIR` (ECO_KNOWN=2,TWO) writes one CNF and
+      LRAT proof per cube; `lake exe checkcubes N K TWO DIR` enumerates the
+      count vectors itself, drops those the pruning rule drops, and checks
+      that every kept cube has a proof `check` accepts (missing proof, or a
+      wrong K, is reported). Demo: v0 3-round differential ≥ 23, 125 cubes,
+      all checked (49 s to solve). Still trusted: that each cube CNF encodes
+      its cube (Rust), and the split and pruning argument (prose, in
+      `CheckCubes.lean`; relies on the 2-round bound `TWO`, which is
+      certified at every start). **8x8 candidate, 3-round differential
+      ≥ 31, start round 0: 343 cubes, all checked in Lean** (2690 s to
+      solve with 6 jobs, 172 GB of proofs, the largest 7 GB; checked in
+      5244 s, peak 26 GB RAM). Other 7 start rounds and 3-round linear not
+      done.
 
 What each candidate number rests on (2026-12-14):
 
@@ -110,7 +119,7 @@ What each candidate number rests on (2026-12-14):
 | 2-round differential ≥ 16 and linear ≥ 19 bits, every start round | **Lean-checked** (CNF UNSAT), relative to the trusted encoder |
 | CNF = trail model; model weights lower-bound real trails (κ ≥ 2 bits per active cell, hunts 1/2 bits per AND) | Rust code and tests only, not proven in Lean |
 | 2-round differential exactly 16 (a 16-bit model trail exists); linear trail of 22 | solver witness (upper bound in the model) |
-| 3-round differential ≥ 31, start 0 | **solver only** (cubes; no certificate yet) |
+| 3-round differential ≥ 31, start 0 | **Lean-checked** per cube (343/343) plus the coverage enumeration; trusted: cube encoding and the pruning argument (prose) |
 | 64 rounds for a 512-bit single-trail bound (2·⌈512/16⌉, composing 2-round windows) | arithmetic on the checked bounds, not in Lean; single trails only, so not a security claim (no clustering, hulls, or other attack classes) |
 | 128-bit security | **not claimed** |
 - Dropped: denser diffusion (several leak/spread passes per round). It

@@ -6,6 +6,7 @@
 //! cargo run --release --example eco -- prove ROUNDS diff|lin W [DESIGN]  # one call, ECO_KNOWN=2,18
 //! cargo run --release --example eco -- cert ROUNDS diff|lin W STEM [DESIGN]  # LRAT, ECO_START=S
 //! cargo run --release --example eco -- cnf ROUNDS diff|lin W [DESIGN]  # stdout, no solving
+//! cargo run --release --example eco -- cubes ROUNDS diff|lin W DIR [DESIGN]  # per-cube LRAT, ECO_KNOWN
 //! cargo run --release --example eco -- period [DESIGN]           # start rounds to certify
 //! cargo run --release --example eco -- score [DESIGN]
 //! cargo run --release --example eco -- climb EXP ITERS SEED      # appends to ../hillclimb/eco.tsv
@@ -368,6 +369,22 @@ fn main() {
         Some("period") => {
             // Start rounds a trail can begin on: drifts repeat after this.
             println!("{}", design(1).period());
+        }
+        Some("cubes") => {
+            // One CNF and LRAT proof per cube: ROUNDS diff|lin W DIR [DESIGN].
+            // ECO_KNOWN=2,TWO (proven window bounds), ECO_JOBS, ECO_START.
+            let n: usize = args[1].parse().unwrap();
+            let kind = if args[2] == "lin" { Kind::Linear } else { Kind::Differential };
+            let w: usize = args[3].parse().unwrap();
+            let dir = &args[4];
+            let d = design(5);
+            d.check().unwrap();
+            let start: usize = env::var("ECO_START").map(|s| s.parse().expect("ECO_START")).unwrap_or(0);
+            let jobs: usize = env::var("ECO_JOBS").ok().and_then(|j| j.parse().ok()).unwrap_or(4);
+            fs::create_dir_all(dir).unwrap();
+            let t = Instant::now();
+            let (total, bad) = pherohash::eco::certify_cubes(&d, n, start, kind, w, &known(), dir, jobs);
+            println!("{kind:?} {n} rounds start {start} >= {w}: {total} cubes, {} not UNSAT {:?} {:.1}s", bad.len(), bad, t.elapsed().as_secs_f64());
         }
         Some("cnf") => {
             // The CNF `cert` would write, without solving: ROUNDS diff|lin W [DESIGN].

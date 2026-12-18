@@ -362,3 +362,19 @@ relaxation are trusted Rust; the 3-round differential ≥ 31 is still
 solver-only; 64 rounds is arithmetic over single-trail bounds, not a
 security claim. Next: 3-round cube certificates need the coverage argument
 in Lean (blocker), then PLAN step 3.
+
+## 2026-12-17: per-cube certificates and a Lean coverage check
+
+`cube_list`/`cube_pruned` factored out of `at_least_cubes`; `eco cubes`
+writes a CNF and LRAT proof per cube; `lake exe checkcubes N K TWO DIR`
+re-enumerates the count vectors in Lean, applies the pruning rule and
+checks every kept cube's proof. v0 3-round differential ≥ 23: 125 cubes,
+all checked; deleting one proof, or asking for K=24, is rejected. Lean's
+count (125) matches Rust's. The 8x8 ≥ 31 case is not run (size unknown).
+Trusted: cube encoding in the CNF, and the prose pruning argument.
+
+Addendum 2026-12-17: 8x8 candidate, 3-round differential ≥ 31 (start 0,
+ECO_KNOWN=2,16): 343 cubes, all UNSAT (2690 s, 6 jobs, 172 GB LRAT) and all
+accepted by `checkcubes` (5244 s, 26 GB RSS). Proofs deleted afterwards;
+regenerate with `eco cubes`. Not covered: the other 7 start rounds, 3-round
+linear, and the trusted cube encoding and pruning argument.

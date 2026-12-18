@@ -1,13 +1,26 @@
 # PheroHash
 
+> **Experimental and for educational purposes only.** PheroHash is a learning
+> project (Internet-Draft writing, Lean 4, Rust). It has had no public
+> cryptanalysis and makes **no security claim**, including no 128-bit
+> claim. **Do not use it to protect real data**; use SHA-3, SHAKE or
+> BLAKE3 instead. The specification, test vectors and parameters may change
+> without notice.
+
 An experimental extendable-output hash function: a sponge whose 512-bit
 permutation is a wide-trail design on an 8 by 64 grid of bits: the degree-3
 cellular automaton rule κ acts as an 8-bit S-box on every column, followed by
-a column shift and an MDS mix over GF(2^8). Its differential and linear trail
-bounds are proven (512 bits by 12 and 16 rounds); that is not a proof of
+a column shift and an MDS mix over GF(2^8). For this baseline, differential
+and linear single-trail bounds (512 bits by 12 and 16 rounds) follow from the
+wide-trail argument. That covers single trails only; it is not a proof of
 security.
 
-**Do not use this to protect real data.** It has had no public cryptanalysis.
+The baseline's shift and mix resemble parts of deployed designs (AES,
+Whirlpool). It is a temporary stand-in. The research goal in
+[`PLAN.md`](PLAN.md) is a design built from κ plus a "pheromone" layer
+(leak and spread between cells), with every claim either proven (SAT
+certificates checked in Lean) or labelled as evidence. That work is
+unfinished, and its numbers are not part of the spec.
 
 | Directory | What |
 |---|---|
