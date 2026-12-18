@@ -420,6 +420,27 @@ fn main() {
                     best_lin = best_lin.max(c.abs());
                 }
             }
+            // Cluster-aware 2-round bounds (hunt-free designs). DP(A->B) over
+            // kappa, linear layer, kappa is sum_e x(e) y(e); Cauchy-Schwarz gives
+            // DP^2 <= (prod_i sum_e p(a_i->e)^2) (prod_j sum_a p(a->b_j)^2).
+            let mut ddt = vec![[0f64; 256]; 256];
+            let mut cor = vec![[0f64; 256]; 256];
+            for a in 1..256usize {
+                for x in 0..256u64 {
+                    ddt[a][(k(x) ^ k(x ^ a as u64)) as usize] += 1.0 / 256.0;
+                }
+                for b in 1..256usize {
+                    cor[a][b] = (0..256u64).map(|x| 1 - 2 * (((a as u64 & x) ^ (b as u64 & k(x))).count_ones() as i32 & 1)).sum::<i32>() as f64 / 256.0;
+                }
+            }
+            let mx = |f: &dyn Fn(usize) -> f64| (1..256).map(f).fold(0f64, f64::max);
+            let d_row = mx(&|a| (1..256).map(|e| ddt[a][e].powi(2)).sum());
+            let d_col = mx(&|b| (1..256).map(|a| ddt[a][b].powi(2)).sum());
+            let l_row = mx(&|a| (1..256).map(|b| cor[a][b].powi(4)).sum());
+            let l_col = mx(&|b| (1..256).map(|a| cor[a][b].powi(4)).sum());
+            let wd = -0.5 * d_row.max(d_col).log2();
+            let wl = -0.5 * l_row.max(l_col).log2();
+            println!("cluster-aware weight per active cell over 2 rounds: differential {wd:.3} bits (row {d_row:.4}, col {d_col:.4}), linear (ELP) {wl:.3} bits (row {l_row:.4}, col {l_col:.4}); single-trail model uses 2 and 2");
             println!("max DP {}/256 = 2^-{:.3}; outputs per input difference {fan_min}..={fan_max}; max sum p^2 {sum_sq_max:.4}; max |correlation| {best_lin}/256 = 2^-{:.3}", best_dp, (256.0 / best_dp as f64).log2(), (256.0 / best_lin as f64).log2());
         }
         Some("cnf") => {

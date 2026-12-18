@@ -393,3 +393,12 @@ degree. Next: division property by SAT, or clustering and hulls.
 difference, max Σp² 0.123 per cell. Single-trail bounds do not bound
 differentials or hulls; a sum over the lightest activity patterns is the
 next step and is not done.
+
+## 2026-12-18: cluster-aware 2-round weights; hunt-free 8x8 not scorable
+
+Cauchy-Schwarz over κ's exact tables: per active cell 1.486 bits
+(differential) and 1.293 bits (ELP) for a hunt-free 2-round window
+(κ, linear layer, κ). v0: ≤ 2^-8.9 / 2^-11.6. Hunts excluded; composition
+over windows is a heuristic. Scoring the 8x8 candidate without its hunts
+did not finish in 70+ minutes (killed): the proof tool, not the design, is
+the limit. 4x4x4 climb (60 iterations, seed 7) running: 86 → 80 so far.

@@ -160,18 +160,29 @@ The loop (`/loop /hillclimb`) runs the experiments in order; the log is
 
 ### 3. Security beyond single trails
 
-- [ ] Differential clustering and linear hulls. Started (2026-12-18):
-      `eco kappa` computes κ's exact tables on an 8-cell ring: max
-      differential probability 56/256 = 2^-2.193 (the 2.19 bits per cell),
-      max |correlation| 1/2 (2^-1), and **12 to 99 possible output
-      differences per input difference**. So one model trail (an activity
-      pattern) stands for up to 99 concrete trails per active cell, each
-      of probability at most 2^-2.19 per cell. The trail bounds proven so
-      far limit the lightest single trail; they do **not** bound the
-      probability of a differential (in, out), which sums over trails, nor
-      a linear hull. Open: a sound bound on the sum (for example per
-      2-round window, summing over the real tables for the few lightest
-      activity patterns) and its effect on the round count.
+- [~] Differential clustering and linear hulls (2026-12-18).
+      `eco kappa` gives κ's exact tables on an 8-cell ring: max DP
+      2^-2.19, max |correlation| 1/2, and **12 to 99 output differences per
+      input difference**, so one model trail stands for many concrete ones
+      and single-trail bounds do not bound a differential (in, out) or a
+      linear hull.
+      **Proven, hunt-free designs, 2-round windows (κ, linear layer, κ):**
+      DP(A→B) = Σ_e x(e)·y(e) and Cauchy-Schwarz give
+      DP² ≤ Π_i Σ_e p(a_i→e)² · Π_j Σ_a p(a→b_j)²; likewise for the
+      linear hull with fourth powers. Per active cell that is **1.486 bits
+      (differential) and 1.293 bits (ELP)**, against the model's 2 and 2.
+      So a hunt-free design's 2-round window of `w` model bits has
+      differential probability ≤ 2^-(0.743·w) and ELP ≤ 2^-(0.647·w). For
+      v0 (12 and 18 bits): ≤ 2^-8.9 and 2^-11.6. Checked on single cells
+      (true 2-round DP 0.104 ≤ bound 0.125). Not covered: designs with
+      hunts (the sums involve state values), and any composition of
+      windows (clustering across windows is the standard open problem;
+      "rounds = 2·⌈512/bits⌉" is a heuristic for differentials, not a
+      theorem). A rough, unproven haircut for the 8x8 candidate: 16 → 11.9
+      and 19 → 12.3 bits per 2 rounds, about 88 rounds.
+      **Blocker:** the hunt-free 8x8 variant of the candidate could not be
+      scored: CaDiCaL ran over 70 minutes without proving its 2-round
+      bounds (XOR-only models are much harder than ones with hunts).
 - [ ] Algebraic degree (division property) and integral distinguishers.
       Done (2026-12-18): `eco degree ROUNDS [DESIGN]` propagates a sound
       per-bit degree **upper bound** (XOR = max, AND = sum, capped at 511),
