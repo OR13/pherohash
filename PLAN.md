@@ -160,7 +160,18 @@ The loop (`/loop /hillclimb`) runs the experiments in order; the log is
 
 ### 3. Security beyond single trails
 
-- [ ] Differential clustering and linear hulls.
+- [ ] Differential clustering and linear hulls. Started (2026-12-18):
+      `eco kappa` computes κ's exact tables on an 8-cell ring: max
+      differential probability 56/256 = 2^-2.193 (the 2.19 bits per cell),
+      max |correlation| 1/2 (2^-1), and **12 to 99 possible output
+      differences per input difference**. So one model trail (an activity
+      pattern) stands for up to 99 concrete trails per active cell, each
+      of probability at most 2^-2.19 per cell. The trail bounds proven so
+      far limit the lightest single trail; they do **not** bound the
+      probability of a differential (in, out), which sums over trails, nor
+      a linear hull. Open: a sound bound on the sum (for example per
+      2-round window, summing over the real tables for the few lightest
+      activity patterns) and its effect on the round count.
 - [ ] Algebraic degree (division property) and integral distinguishers.
       Done (2026-12-18): `eco degree ROUNDS [DESIGN]` propagates a sound
       per-bit degree **upper bound** (XOR = max, AND = sum, capped at 511),

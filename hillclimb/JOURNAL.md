@@ -386,3 +386,10 @@ upper bounds. 8x8 candidate: 3, 18, 114, 511 (every start round); v0: 3, 9,
 27, 81, 243, 511. Saturation at round 4 means this cheap method gives no
 degree-based distinguisher beyond 3 rounds; it is not evidence of high true
 degree. Next: division property by SAT, or clustering and hulls.
+
+## 2026-12-18: κ tables (clustering, first facts)
+
+`eco kappa`: max DP 2^-2.193, max |corr| 2^-1, 12-99 outputs per input
+difference, max Σp² 0.123 per cell. Single-trail bounds do not bound
+differentials or hulls; a sum over the lightest activity patterns is the
+next step and is not done.

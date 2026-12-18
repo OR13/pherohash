@@ -398,6 +398,30 @@ fn main() {
                 println!("start {r0}: lowest bound per round {:?}; every bit >= 128 from round {first:?}", b.iter().map(|x| x.0).collect::<Vec<_>>());
             }
         }
+        Some("kappa") => {
+            // Exact difference and correlation tables of κ on an 8-cell ring.
+            let k = |x: u64| pherohash::kappa_ring(x, 8);
+            let (mut best_dp, mut fan_min, mut fan_max, mut sum_sq_max) = (0u32, 256usize, 0usize, 0f64);
+            for a in 1..256u64 {
+                let mut row = [0u32; 256];
+                for x in 0..256u64 {
+                    row[(k(x) ^ k(x ^ a)) as usize] += 1;
+                }
+                let fan = row.iter().filter(|&&c| c > 0).count();
+                best_dp = best_dp.max(*row.iter().max().unwrap());
+                fan_min = fan_min.min(fan);
+                fan_max = fan_max.max(fan);
+                sum_sq_max = sum_sq_max.max(row.iter().map(|&c| (c as f64 / 256.0).powi(2)).sum());
+            }
+            let mut best_lin = 0i32;
+            for a in 1..256u64 {
+                for b in 1..256u64 {
+                    let c: i32 = (0..256u64).map(|x| 1 - 2 * (((a & x) ^ (b & k(x))).count_ones() as i32 & 1)).sum();
+                    best_lin = best_lin.max(c.abs());
+                }
+            }
+            println!("max DP {}/256 = 2^-{:.3}; outputs per input difference {fan_min}..={fan_max}; max sum p^2 {sum_sq_max:.4}; max |correlation| {best_lin}/256 = 2^-{:.3}", best_dp, (256.0 / best_dp as f64).log2(), (256.0 / best_lin as f64).log2());
+        }
         Some("cnf") => {
             // The CNF `cert` would write, without solving: ROUNDS diff|lin W [DESIGN].
             let n: usize = args[1].parse().unwrap();
