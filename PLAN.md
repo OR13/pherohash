@@ -218,8 +218,11 @@ Exit: the attack-class table of end state 4, in the draft.
       6, the user's; the general proof follows Kriepke and Kyureghyan).
 - [ ] P is a bijection; padding is injective; output length (exercises 4
       and 5, the user's).
-- [ ] κ's difference and correlation table maxima (exhaustive check).
-- [ ] Check the SAT certificates of step 1.
+- [x] κ's difference and correlation table maxima (exhaustive check):
+      `lean/PheroHash/Tables.lean` (compiled evaluation, `native_decide`):
+      max count 56/256, max |correlation| 128/256, and the row and column
+      sums of squares and fourth powers behind the cluster-aware weights.
+- [x] Check the SAT certificates of step 1 (`Certs.lean`, `checkcert`, `checkcubes`).
 
 ### 5. Protocols (Tamarin / ProVerif)
 
