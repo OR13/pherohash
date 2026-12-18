@@ -443,6 +443,45 @@ fn main() {
             println!("cluster-aware weight per active cell over 2 rounds: differential {wd:.3} bits (row {d_row:.4}, col {d_col:.4}), linear (ELP) {wl:.3} bits (row {l_row:.4}, col {l_col:.4}); single-trail model uses 2 and 2");
             println!("max DP {}/256 = 2^-{:.3}; outputs per input difference {fan_min}..={fan_max}; max sum p^2 {sum_sq_max:.4}; max |correlation| {best_lin}/256 = 2^-{:.3}", best_dp, (256.0 / best_dp as f64).log2(), (256.0 / best_lin as f64).log2());
         }
+        Some("symmetry") => {
+            // Translation symmetry: without constants every step commutes with
+            // moving all cells by m (checked on random states). Which of the
+            // nonzero translations do the round constants of round r break?
+            let d = design(1);
+            d.check().unwrap();
+            let mut seed = 0x9e37_79b9_7f4a_7c15u64;
+            let mut trans = Vec::new();
+            for c in 1..64usize {
+                let mut m = [0i32; 3];
+                let (mut rest, mut dim) = (c as u32, 0);
+                for (i, &n) in d.geo.dims.iter().enumerate() {
+                    m[i] = (rest % n) as i32;
+                    rest /= n;
+                    dim = i;
+                }
+                let _ = dim;
+                trans.push(m);
+            }
+            let mut commute = 0;
+            for &m in &trans {
+                let x: pherohash::State = core::array::from_fn(|_| pherohash::analysis::next_rand(&mut seed));
+                let tx: pherohash::State = core::array::from_fn(|i| d.geo.mv(x[i], &m));
+                // Pheromone layer only (κ acts on columns, so it also commutes with moves
+                // only when a column maps to a column, which is the case here by layout).
+                let (mut a, mut b) = (x, tx);
+                d.pheromone(&mut a, 0);
+                d.pheromone(&mut b, 0);
+                let ta: pherohash::State = core::array::from_fn(|i| d.geo.mv(a[i], &m));
+                commute += (ta == b) as usize;
+            }
+            println!("pheromone layer commutes with {commute} of 63 translations (round 0, drift allowed to break some)");
+            let mut worst = 0;
+            for r in 0..pherohash::ROUNDS {
+                let kept = trans.iter().filter(|m| (0..8).all(|i| d.geo.mv(pherohash::RC[r][i], m) == pherohash::RC[r][i])).count();
+                worst = worst.max(kept);
+            }
+            println!("round constants left unchanged by a nonzero translation, any round: {worst} of 63 (0 = constants break every translation in every round)");
+        }
         Some("cnf") => {
             // The CNF `cert` would write, without solving: ROUNDS diff|lin W [DESIGN].
             let n: usize = args[1].parse().unwrap();
