@@ -214,6 +214,72 @@ impl Design {
         }
     }
 
+    /// Upper bounds on the algebraic degree of every state bit (as a
+    /// polynomial in the *input* bits of the rounds so far), after one more
+    /// round `r`. `deg[i][c]` is the bound for row `i`, cell `c`. Sound by
+    /// the rules deg(a ^ b) <= max, deg(a & b) <= deg a + deg b, deg(!a) =
+    /// deg a, and a bijection on 512 bits has degree <= 511 per bit.
+    pub fn degree_round(&self, deg: &mut [[u16; 64]; ROWS], r: usize) {
+        const CAP: u16 = 511;
+        let g = &self.geo;
+        // κ on every column: bit i = x_i ^ (!x_{i+1} & x_{i+2}) ^ (!x_{i+1} & !x_{i+3} & x_{i+4}).
+        let x = *deg;
+        for i in 0..ROWS {
+            for c in 0..64 {
+                let d = |k: usize| x[(i + k) % ROWS][c];
+                deg[i][c] = d(0).max(d(1) + d(2)).max(d(1) + d(3) + d(4)).min(CAP);
+            }
+        }
+        // src[p] = the cell whose content a move by `m` puts at cell `p`.
+        let src = |m: &Mv| -> [usize; 64] {
+            let mut t = [0; 64];
+            for c in 0..64 {
+                t[g.add(c, m)] = c;
+            }
+            t
+        };
+        for h in &self.hunts {
+            let (sp, so) = (src(&h.pm), src(&h.om));
+            let (a, b) = (deg[h.pred], deg[h.other]);
+            for p in 0..64 {
+                deg[h.prey][p] = deg[h.prey][p].max(a[sp[p]] + b[so[p]]).min(CAP);
+            }
+        }
+        for k in 0..8 {
+            let from = deg[k];
+            let dst = (k + self.jump) % 8;
+            for m in self.leak_moves(k, r) {
+                let sp = src(&m);
+                for p in 0..64 {
+                    deg[dst][p] = deg[dst][p].max(from[sp[p]]);
+                }
+            }
+        }
+        for i in 0..8 {
+            let from = deg[i];
+            for m in self.spread_moves(i, r) {
+                let sp = src(&m);
+                for p in 0..64 {
+                    deg[i][p] = deg[i][p].max(from[sp[p]]);
+                }
+            }
+        }
+    }
+
+    /// The proven degree bounds after `1..=rounds` rounds starting at round
+    /// `r0`, from degree-1 inputs: `(lowest, highest)` bound over the 512
+    /// output bits.
+    pub fn degree_bounds(&self, r0: usize, rounds: usize) -> Vec<(u16, u16)> {
+        let mut deg = [[1u16; 64]; ROWS];
+        (0..rounds)
+            .map(|t| {
+                self.degree_round(&mut deg, r0 + t);
+                let all = deg.iter().flatten();
+                (*all.clone().min().unwrap(), *all.max().unwrap())
+            })
+            .collect()
+    }
+
     /// One full round: κ, pheromone, round constant.
     pub fn round(&self, s: &mut State, r: usize) {
         kappa_columns(s);
@@ -1018,6 +1084,58 @@ mod tests {
         };
         assert_ne!(cnf(0), cnf(1));
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn degree_bounds_hold_on_random_subspaces() {
+        // Restrict 14 random input bits (the rest fixed), take the exact ANF
+        // degree of each output bit by a Moebius transform: it can never
+        // exceed the bound (restriction only lowers degree).
+        let mut seed = 0x1234_5678_9abc_def1u64;
+        let mut d = Design::v0();
+        d.hunts.push(Hunt { prey: 2, pred: 5, pm: [1, 0, 0], other: 6, om: [-2, 0, 0] });
+        for rounds in 1..=2 {
+            let bound = {
+                let mut deg = [[1u16; 64]; ROWS];
+                for t in 0..rounds {
+                    d.degree_round(&mut deg, t);
+                }
+                deg
+            };
+            let base: State = core::array::from_fn(|_| crate::analysis::next_rand(&mut seed));
+            let vars: Vec<usize> = (0..14).map(|_| (crate::analysis::next_rand(&mut seed) % 512) as usize).collect();
+            let mut vars = vars;
+            vars.sort();
+            vars.dedup();
+            let m = vars.len();
+            // truth tables of the 512 output bits over the m free input bits
+            let mut tt = vec![[0u64; 8]; 1 << m];
+            for (x, out) in tt.iter_mut().enumerate() {
+                let mut s = base;
+                for (j, &v) in vars.iter().enumerate() {
+                    let bit = ((x >> j) & 1) as u64;
+                    s[v / 64] = (s[v / 64] & !(1 << (v % 64))) | (bit << (v % 64));
+                }
+                for t in 0..rounds {
+                    d.round(&mut s, t);
+                }
+                *out = s;
+            }
+            for i in 0..ROWS {
+                for c in 0..64 {
+                    let mut f: Vec<u8> = tt.iter().map(|o| ((o[i] >> c) & 1) as u8).collect();
+                    for j in 0..m {
+                        for x in 0..f.len() {
+                            if x >> j & 1 == 1 {
+                                f[x] ^= f[x ^ (1 << j)];
+                            }
+                        }
+                    }
+                    let real = (0..f.len()).filter(|&x| f[x] == 1).map(|x| x.count_ones()).max().unwrap_or(0);
+                    assert!(real as u16 <= bound[i][c], "rounds {rounds} bit ({i},{c}): degree {real} > bound {}", bound[i][c]);
+                }
+            }
+        }
     }
 
     #[test]

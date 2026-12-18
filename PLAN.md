@@ -162,6 +162,17 @@ The loop (`/loop /hillclimb`) runs the experiments in order; the log is
 
 - [ ] Differential clustering and linear hulls.
 - [ ] Algebraic degree (division property) and integral distinguishers.
+      Done (2026-12-18): `eco degree ROUNDS [DESIGN]` propagates a sound
+      per-bit degree **upper bound** (XOR = max, AND = sum, capped at 511),
+      for every start round; tested against exact ANF degrees on random
+      14-bit subspaces. Candidate 8x8: lowest bound 3, 18, 114, then 511
+      from round 4 at every start (v0: 3, 9, 27, 81, 243, 511 from round
+      6). What this means: a degree-based zero-sum distinguisher cannot be
+      *shown* beyond about 3 rounds with this method. It does not prove
+      the true degree is high (an upper bound that saturates says nothing
+      about lower degree in practice). Open: the division property (a SAT
+      model of bit-based propagation) for a sound "no integral
+      distinguisher" statement, and a margin over the full round count.
 - [ ] Rotational and invariant-subspace structure, and the role of the round
       constants (Lean, decidable per round).
 - [ ] Attacks on the sponge itself: rebound, start-from-the-middle, and

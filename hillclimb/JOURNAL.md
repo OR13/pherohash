@@ -378,3 +378,11 @@ ECO_KNOWN=2,16): 343 cubes, all UNSAT (2690 s, 6 jobs, 172 GB LRAT) and all
 accepted by `checkcubes` (5244 s, 26 GB RSS). Proofs deleted afterwards;
 regenerate with `eco cubes`. Not covered: the other 7 start rounds, 3-round
 linear, and the trusted cube encoding and pruning argument.
+
+## 2026-12-18: algebraic degree upper bounds (PLAN step 3, first item)
+
+`Design::degree_round`/`degree_bounds` and `eco degree`: sound per-bit
+upper bounds. 8x8 candidate: 3, 18, 114, 511 (every start round); v0: 3, 9,
+27, 81, 243, 511. Saturation at round 4 means this cheap method gives no
+degree-based distinguisher beyond 3 rounds; it is not evidence of high true
+degree. Next: division property by SAT, or clustering and hulls.

@@ -386,6 +386,18 @@ fn main() {
             let (total, bad) = pherohash::eco::certify_cubes(&d, n, start, kind, w, &known(), dir, jobs);
             println!("{kind:?} {n} rounds start {start} >= {w}: {total} cubes, {} not UNSAT {:?} {:.1}s", bad.len(), bad, t.elapsed().as_secs_f64());
         }
+        Some("degree") => {
+            // Proven algebraic-degree upper bounds per round, every start
+            // round of the period: ROUNDS [DESIGN].
+            let rounds: usize = args[1].parse().unwrap();
+            let d = design(2);
+            d.check().unwrap();
+            for r0 in 0..d.period() {
+                let b = d.degree_bounds(r0, rounds);
+                let first = b.iter().position(|&(lo, _)| lo >= 128).map(|i| i + 1);
+                println!("start {r0}: lowest bound per round {:?}; every bit >= 128 from round {first:?}", b.iter().map(|x| x.0).collect::<Vec<_>>());
+            }
+        }
         Some("cnf") => {
             // The CNF `cert` would write, without solving: ROUNDS diff|lin W [DESIGN].
             let n: usize = args[1].parse().unwrap();
