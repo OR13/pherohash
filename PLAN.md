@@ -206,9 +206,26 @@ The loop (`/loop /hillclimb`) runs the experiments in order; the log is
       (a slide-type self-similarity; a keyless sponge gives the attacker no
       key to slide, but it is to be stated); invariant subspaces and
       rotational structure beyond translations are not checked.
-- [ ] Attacks on the sponge itself: rebound, start-from-the-middle, and
-      multi-block (internal) differentials.
-- [ ] Set the round count: the most rounds any class reaches, times 2.
+- [~] Attacks on the sponge itself (2026-12-18, analysis only, no new
+      proof). Rate 256, capacity 256: generic collision and (second)
+      preimage resistance 2^128 and indifferentiability up to about 2^128
+      queries, *if* the permutation is ideal (Bertoni et al.). Inside-out
+      (start-from-the-middle) and rebound attacks reach about half the
+      rounds in each direction from a good middle, so they are covered by
+      the factor 2 on the round count below. Multi-block internal
+      differentials: the capacity is never absorbed into, so a collision
+      needs a rate-part difference to cancel across blocks; the same
+      single-trail weight applies per block. None of this is proven for
+      this permutation.
+- [x] Set the round count (provisional, 2026-12-18). Single-trail bound
+      for 512 bits from the proven 2-round windows: differential
+      2·⌈512/16⌉ = 64, linear 2·⌈512/19⌉ = 56, so **64 rounds**; with the
+      plan's factor 2: **128 rounds**. Hunts-free clustering haircut
+      (rough, unproven for hunts): about 88 → 176. These are a
+      single-trail figure and an estimate, **not a security claim**. The
+      spec still has 24 rounds (baseline); promotion would set the count,
+      extend the constants beyond the 24-entry table and regenerate the
+      vectors (all three places).
 
 Exit: the attack-class table of end state 4, in the draft.
 
