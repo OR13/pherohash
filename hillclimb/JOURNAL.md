@@ -402,3 +402,9 @@ Cauchy-Schwarz over κ's exact tables: per active cell 1.486 bits
 over windows is a heuristic. Scoring the 8x8 candidate without its hunts
 did not finish in 70+ minutes (killed): the proof tool, not the design, is
 the limit. 4x4x4 climb (60 iterations, seed 7) running: 86 → 80 so far.
+
+## 2026-12-18: E4 4x4x4 stopped
+
+10 iterations from the v0 start: 86 → 80 rounds (`13/13 16/18`), about 15
+minutes each; 8x8 reached 64 by this point in cost. Stopped; 8x8 stays the
+candidate. The climb is over.
