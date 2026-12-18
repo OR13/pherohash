@@ -173,6 +173,27 @@ single-trail figure (64) is large and unexplained by these tests.
 | Degree: no lower bound; invariants beyond translations | open |
 | 128-bit security | **not claimed** |
 
+## 7a. Scope of this work and requests for help
+
+Everything here was run on one laptop-class machine (10 cores, 64 GB RAM,
+about 400 GB disk), by one author and an AI assistant, with no access to
+larger hardware. That limits what could be shown:
+
+- A 3-round differential certificate takes about 3 hours to solve and
+  produces up to about 170 GB of proof, so only one start round was done
+  first (others are queued; see `hillclimb/certs3.tsv` for what finished).
+- The 3-round linear bound, hunt-aware clustering bounds, a division
+  property model, and any search for rebound or inside-out attacks on the
+  sponge did not fit.
+- No outside cryptanalyst has reviewed the design.
+
+We ask readers with more compute or expertise to help with: (1) 3-round and
+longer linear and differential certificates, (2) bounds that include the
+hunts, (3) division-property or other degree analysis, (4) collision and
+rebound attacks on reduced rounds, and (5) review of the trail model and the
+CNF encoder (trusted Rust). Any break, at any round count, is a useful
+result: please report it.
+
 ## 8. Related work
 
 Wide-trail strategy (Daemen and Rijmen); branch-and-bound trail search
