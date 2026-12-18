@@ -195,8 +195,17 @@ The loop (`/loop /hillclimb`) runs the experiments in order; the log is
       about lower degree in practice). Open: the division property (a SAT
       model of bit-based propagation) for a sound "no integral
       distinguisher" statement, and a margin over the full round count.
-- [ ] Rotational and invariant-subspace structure, and the role of the round
-      constants (Lean, decidable per round).
+- [~] Rotational and invariant-subspace structure, and the role of the round
+      constants (Lean, decidable per round). Done (2026-12-18): `eco
+      symmetry` shows the pheromone layer commutes with all 63 cell
+      translations (so a translation-invariant state would stay invariant
+      without constants), and that the round constants change under every
+      nonzero translation in every one of the 24 rounds, so the constants
+      break that symmetry each round. Caveats: the constants repeat every
+      24 rounds and the drift every 8, so the round function has period 24
+      (a slide-type self-similarity; a keyless sponge gives the attacker no
+      key to slide, but it is to be stated); invariant subspaces and
+      rotational structure beyond translations are not checked.
 - [ ] Attacks on the sponge itself: rebound, start-from-the-middle, and
       multi-block (internal) differentials.
 - [ ] Set the round count: the most rounds any class reaches, times 2.

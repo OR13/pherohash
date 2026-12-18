@@ -474,7 +474,7 @@ fn main() {
                 let ta: pherohash::State = core::array::from_fn(|i| d.geo.mv(a[i], &m));
                 commute += (ta == b) as usize;
             }
-            println!("pheromone layer commutes with {commute} of 63 translations (round 0, drift allowed to break some)");
+            println!("pheromone layer commutes with {commute} of 63 translations (round 0: the layer is translation-equivariant)");
             let mut worst = 0;
             for r in 0..pherohash::ROUNDS {
                 let kept = trans.iter().filter(|m| (0..8).all(|i| d.geo.mv(pherohash::RC[r][i], m) == pherohash::RC[r][i])).count();
