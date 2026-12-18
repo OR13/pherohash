@@ -85,12 +85,13 @@ to zero, so every round of a trail is active; that makes the pruning sound.
 
 | Design | 2-round diff / lin bits | Rounds for 512 bits | 3-round differential |
 |---|---|---|---|
-| v0 (ring, no hunts) | 12 / 18 | 86 | ≥ 31 proven, has a 30-bit trail |
-| E3 (ring, hunts) | 18 / 18 | 58 | ≥ 31 proven; 3-round linear 62-bit trail |
+| v0 (ring, no hunts) | 12 / 18 | 86 | ≥ 23 proven; a 30-bit trail exists, so its minimum is ≤ 30 |
+| E3 (ring, hunts) | 18 / 18 | 58 (2-round score only; fails the 3-round linear check) | ≥ 31 proven; a 62-bit 3-round linear trail exists |
 | 8×8 candidate | 16 / 19, all 8 start rounds | 64 | ≥ 31 proven, start 0 |
 
-(v0's 3-round numbers are from the earlier proofs; exact values in
-`hillclimb/JOURNAL.md`.)
+The 8×8 candidate's proven 3-round differential minimum (≥ 31) exceeds v0's
+(≤ 30), so it is strictly better on 3-round differential trails at start
+round 0. Details in `hillclimb/JOURNAL.md`.
 
 ## 4. Verification in Lean
 
