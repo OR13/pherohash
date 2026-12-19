@@ -3,7 +3,7 @@
 > **Experimental. Not for production use.** The only version so far is
 > **PH-32.unconfirmed**: a small research hash that aims for 32 bits of
 > strength, has not confirmed even that, and has had no outside
-> cryptanalysis. To protect real data, use SHA-3, SHAKE or BLAKE3.
+> cryptanalysis.
 
 PheroHash is a hash function built from two things only: a cellular
 automaton and pheromones. It is kept small on purpose, so that its
@@ -20,44 +20,31 @@ a result for one version says nothing about another.
 
 ## How it works
 
-The state is a 4 by 4 grid of 16 cells. Each cell holds 8 bits, one for
-each of 8 "chemicals", so the state is 128 bits. One round does two things:
+The state is a 4 by 4 grid of 16 cells. Each cell holds 8 "chemicals", one
+bit each.
 
-1. **React.** Inside every cell, a cellular automaton rule (κ) mixes the 8
-   chemicals.
-2. **Travel.** Chemicals move between cells as pheromones: they hunt
-   (interact through AND gates), leak into other chemicals of nearby cells,
-   and spread along trails that shift every round.
+One round has two steps:
 
-The hash runs 44 rounds between blocks of input. It absorbs the message 8
-bytes at a time and can produce output of any length.
+1. **React.** The chemicals inside each cell mix with each other.
+2. **Travel.** Chemicals move to nearby cells and mix there.
+
+The hash takes in the message 8 bytes at a time and runs 44 rounds after
+each piece.
 
 ## What is proven
 
-The main result, checked by Lean 4:
+One result, checked by machine:
 
-> PH-32.unconfirmed: in any 3 consecutive rounds, every differential trail and every linear
-> trail costs at least 26 bits.
+> Any differential or linear attack path through 3 rounds costs at least
+> 26 bits.
 
-A trail is the path an attacker follows through the rounds, and its cost is
-how unlikely it is. Costs add up, so over the 44 rounds every trail costs at
-least 14 × 26 = 364 bits. An attack needs a trail cheaper than 128 bits, the
-size of the state. 15 rounds would already be enough; the hash uses 44 as
-margin.
+Differential and linear attacks are the two classic ways to attack a hash.
 
-The bound comes from a SAT solver. Lean does not trust the solver: it
-re-checks each of the solver's proofs with a verified checker, at every
-start round.
+A cost of 26 bits means the path works about once in 67 million tries.
+Costs add up over rounds, so across all 44 rounds every path costs at least
+364 bits. The state is only 128 bits, so no single path is useful to an
+attacker.
 
-Lean also checks that the Lean model and the Rust code compute the same
-hash as the draft's test vectors, and that κ is invertible on a cell.
-
-What is not proven yet:
-
-- that the trail model and its SAT encoding are correct (they are tested);
-- anything about many trails acting together, or algebraic attacks;
-- the 32-bit strength in the name, which is why the name says unconfirmed;
-- that a larger version would be safe.
-
-The draft lists these open problems, and [`PLAN.md`](PLAN.md) says what
-comes next.
+This covers one attack path at a time. It does not cover attacks that
+combine many paths, or other kinds of attack, so it does not prove the hash
+is secure.
