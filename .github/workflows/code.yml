@@ -20,6 +20,7 @@ jobs:
         run: |
           curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
             | sh -s -- -y --default-toolchain "$(cat ../lean/lean-toolchain)"
+          "$HOME"/.elan/bin/lean --version   # downloads the toolchain
           ls "$HOME"/.elan/toolchains/*/bin/cadical
       - run: cargo test --release
       - run: cargo run --release --example vectors
