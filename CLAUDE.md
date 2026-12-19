@@ -5,6 +5,8 @@ sponge") from the design doc "New hash function from overlooked math"
 (claude.ai artifact 5d3e23a5-f308-4b23-bd84-58006fca8b82). The goal is to
 learn Internet-Draft writing, Lean 4 and Rust; nothing here is for real use.
 
+Build, test and run commands are in `AGENTS.md`.
+
 ## Layout
 
 - `draft-steele-pherohash-analysis.md`: the results report (informational
