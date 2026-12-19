@@ -1222,13 +1222,16 @@ do not cover, and the open problems. It makes no security claim.<a href="#sectio
             <p id="section-toc.1-1.13.1"><a href="#appendix-A" class="auto internal xref">Appendix A</a>.  <a href="#name-the-candidate-in-text-form" class="internal xref">The Candidate in Text Form</a></p>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.14">
-            <p id="section-toc.1-1.14.1"><a href="#appendix-B" class="auto internal xref">Appendix B</a>.  <a href="#name-reproducing-the-results" class="internal xref">Reproducing the Results</a></p>
+            <p id="section-toc.1-1.14.1"><a href="#appendix-B" class="auto internal xref">Appendix B</a>.  <a href="#name-test-vectors-for-the-candid" class="internal xref">Test Vectors for the Candidate</a></p>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.15">
-            <p id="section-toc.1-1.15.1"><a href="#appendix-C" class="auto internal xref"></a><a href="#name-acknowledgments" class="internal xref">Acknowledgments</a></p>
+            <p id="section-toc.1-1.15.1"><a href="#appendix-C" class="auto internal xref">Appendix C</a>.  <a href="#name-reproducing-the-results" class="internal xref">Reproducing the Results</a></p>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.16">
-            <p id="section-toc.1-1.16.1"><a href="#appendix-D" class="auto internal xref"></a><a href="#name-authors-address" class="internal xref">Author's Address</a></p>
+            <p id="section-toc.1-1.16.1"><a href="#appendix-D" class="auto internal xref"></a><a href="#name-acknowledgments" class="internal xref">Acknowledgments</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.17">
+            <p id="section-toc.1-1.17.1"><a href="#appendix-E" class="auto internal xref"></a><a href="#name-authors-address" class="internal xref">Author's Address</a></p>
 </li>
         </ul>
 </nav>
@@ -1480,7 +1483,8 @@ nonzero moves in every round of the period.<a href="#section-3-4" class="pilcrow
         </tbody>
       </table>
 </div>
-<p id="section-3-8"><a href="#text-form" class="auto internal xref">Appendix A</a> gives the same design in the text form that the tools read.<a href="#section-3-8" class="pilcrow">¶</a></p>
+<p id="section-3-8"><a href="#text-form" class="auto internal xref">Appendix A</a> gives the same design in the text form that the tools read.
+<a href="#vectors" class="auto internal xref">Appendix B</a> gives test vectors.<a href="#section-3-8" class="pilcrow">¶</a></p>
 <p id="section-3-9">The candidate was found by a hill climb over this design space (geometry,
 moves, drifts and hunts), scored by proven 2-round bounds and filtered by
 a 3-round trail search (<a href="#lessons" class="auto internal xref">Section 8</a>). The number of rounds is not fixed;
@@ -1931,7 +1935,7 @@ real data.<a href="#section-10-1" class="pilcrow">¶</a></p>
       <h2 id="name-the-candidate-in-text-form">
 <a href="#appendix-A" class="section-number selfRef">Appendix A. </a><a href="#name-the-candidate-in-text-form" class="section-name selfRef">The Candidate in Text Form</a>
       </h2>
-<p id="appendix-A-1">The tools (<a href="#reproducing" class="auto internal xref">Appendix B</a>) read the design as one line. Moves are <code>a.b</code>;
+<p id="appendix-A-1">The tools (<a href="#reproducing" class="auto internal xref">Appendix C</a>) read the design as one line. Moves are <code>a.b</code>;
 <code>;</code> separates the 8 entries of a list and <code>,</code> the moves of one entry; a
 hunt is <code>p/q/m/o/n</code>.<a href="#appendix-A-1" class="pilcrow">¶</a></p>
 <div class="alignLeft art-text artwork" id="appendix-A-2">
@@ -1950,37 +1954,84 @@ hunt=3/1/-4.3/5/3.2;0/1/2.3/4/1.-3;3/5/-2.-4/0/3.1;7/0/2.-2/1/-2.0
 removed (the file <code>hillclimb/candidate.txt</code> in <span>[<a href="#REPO" class="cite xref">REPO</a>]</span>).<a href="#appendix-A-3" class="pilcrow">¶</a></p>
 </section>
 </div>
-<div id="reproducing">
+<div id="vectors">
 <section id="appendix-B">
-      <h2 id="name-reproducing-the-results">
-<a href="#appendix-B" class="section-number selfRef">Appendix B. </a><a href="#name-reproducing-the-results" class="section-name selfRef">Reproducing the Results</a>
+      <h2 id="name-test-vectors-for-the-candid">
+<a href="#appendix-B" class="section-number selfRef">Appendix B. </a><a href="#name-test-vectors-for-the-candid" class="section-name selfRef">Test Vectors for the Candidate</a>
       </h2>
-<p id="appendix-B-1">From the repository <span>[<a href="#REPO" class="cite xref">REPO</a>]</span>:<a href="#appendix-B-1" class="pilcrow">¶</a></p>
-<div class="alignLeft art-text artwork" id="appendix-B-2">
+<p id="appendix-B-1">The state is written as <code>S[0]</code> to <code>S[7]</code>, each a 64-bit word in hexadecimal.
+Round <code>r</code> (counted from 0) uses <code>RC[r mod 24]</code> of <span>[<a href="#PHEROHASH" class="cite xref">PHEROHASH</a>]</span>. These are
+vectors for the permutation alone, not for a hash: the round count is not
+fixed (<a href="#rounds" class="auto internal xref">Section 5.3</a>).<a href="#appendix-B-1" class="pilcrow">¶</a></p>
+<p id="appendix-B-2">From the all-zero state, after 1, 2, 24 and 112 rounds:<a href="#appendix-B-2" class="pilcrow">¶</a></p>
+<div class="alignLeft art-text artwork" id="appendix-B-3">
+<pre>
+4ecb7fe8b2ef83af 49b181f76eb4a323 0c4692d42d32ce17 b2960c9fcdedc3f1
+6a6ab8a2e7846412 4b4186de6ce9cdf1 33d6d0771ce8e6d1 f7a0f4500cf070dd
+
+55006ede5e961f22 e0517e6ad7400c11 db9a3e85d6e459b6 2dc611e037c507f1
+00c14d051ce29c3c 173a5d8a5b01930e 3d55dba4d147c437 e5b80b838611e0c2
+
+3f120a2bf980fe88 62e2486231bebc31 d06d564d2536a820 bdde1b2875632a19
+dd0e15f74cf5884f 417eadafead8896c ceba641bbad961c1 f683f59d323ea7d9
+
+1818353536560740 29628bf65ca464b6 e7a6d0c8b26f37f1 91aff8bd4fc1a3ff
+ea7aa664fccd112d d11a24b4d8fb2229 2db62d4c32625953 b493528a9e02c9cf
+</pre><a href="#appendix-B-3" class="pilcrow">¶</a>
+</div>
+<p id="appendix-B-4">From the state <code>S[i] = 0x0123456789abcdef * (i + 1) mod 2^64</code>, after 1, 2,
+24 and 112 rounds:<a href="#appendix-B-4" class="pilcrow">¶</a></p>
+<div class="alignLeft art-text artwork" id="appendix-B-5">
+<pre>
+9e93480c55d837a4 b51e8a3da908734d aeed35df10162139 f3fc95bf5e11c079
+3bfbbf6b741805c1 b5763b8b25ae18e9 85318d0c46465fdc 85b35052dde26efb
+
+1915849bddb8cd09 8e78d57d541b2691 d885af2926e98ba5 4f746667049c220f
+2847751d01d2037c 97146d7fba1afe14 0c249cd97203dba8 a162eaac969fc54d
+
+7037d8f523afb4e5 1b7d3852f06ba6db 4d00c05dd04b1654 8ec6cc811d1d41e6
+9d28f9674953b532 a18846993e95b6d6 9e85cdd7ca5b2a86 53b4b86b4bf38fb6
+
+acb5f797168f705b b7bfc9ee8014712a b9ed395af240bc59 abbc334ceedc2534
+1bfbc4d415f5bd05 91d119fbe3b67b34 e5de45a800c9ca25 24455bed65511054
+</pre><a href="#appendix-B-5" class="pilcrow">¶</a>
+</div>
+<p id="appendix-B-6">The description in <a href="#candidate" class="auto internal xref">Section 3</a> was checked against the implementation: a
+second implementation, written from the text and tables of this document
+alone, reproduces these vectors (<code>tools/check_draft.py</code> in <span>[<a href="#REPO" class="cite xref">REPO</a>]</span>).<a href="#appendix-B-6" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="reproducing">
+<section id="appendix-C">
+      <h2 id="name-reproducing-the-results">
+<a href="#appendix-C" class="section-number selfRef">Appendix C. </a><a href="#name-reproducing-the-results" class="section-name selfRef">Reproducing the Results</a>
+      </h2>
+<p id="appendix-C-1">From the repository <span>[<a href="#REPO" class="cite xref">REPO</a>]</span>:<a href="#appendix-C-1" class="pilcrow">¶</a></p>
+<div class="alignLeft art-text artwork" id="appendix-C-2">
 <pre>
 lean/certify.sh 2 diff 16 hillclimb/candidate.txt lean/certs/8x8
 lean/certify.sh 2 lin 19 hillclimb/candidate.txt lean/certs/8x8
 lean/certify3.sh 0 1 2 3 4 5 6 7
-</pre><a href="#appendix-B-2" class="pilcrow">¶</a>
+</pre><a href="#appendix-C-2" class="pilcrow">¶</a>
 </div>
-<p id="appendix-B-3">The first two regenerate, solve and check the 2-round certificates at every
+<p id="appendix-C-3">The first two regenerate, solve and check the 2-round certificates at every
 start round; the third does the same for the 3-round differential bound,
 one start round at a time, and deletes each start's proofs after checking.
 CNF hashes and timings are recorded in <code>hillclimb/certs.tsv</code> and
-<code>hillclimb/certs3.tsv</code>.<a href="#appendix-B-3" class="pilcrow">¶</a></p>
+<code>hillclimb/certs3.tsv</code>.<a href="#appendix-C-3" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="acknowledgments">
-<section id="appendix-C">
+<section id="appendix-D">
       <h2 id="name-acknowledgments">
 <a href="#name-acknowledgments" class="section-name selfRef">Acknowledgments</a>
       </h2>
-<p id="appendix-C-1">The analysis tools, proofs and text were developed with the help of an AI
-assistant.<a href="#appendix-C-1" class="pilcrow">¶</a></p>
+<p id="appendix-D-1">The analysis tools, proofs and text were developed with the help of an AI
+assistant.<a href="#appendix-D-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="authors-addresses">
-<section id="appendix-D">
+<section id="appendix-E">
       <h2 id="name-authors-address">
 <a href="#name-authors-address" class="section-name selfRef">Author's Address</a>
       </h2>
