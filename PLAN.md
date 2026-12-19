@@ -48,7 +48,8 @@ No one can prove a concrete hash function secure. What can be established:
 ## Where we are (2026-12-19)
 
 PH-32.unconfirmed is the 4x4 design in `designs/ph-32.txt`, found by a short
-hill climb (11 steps) scored by exact 2-round bounds. 44 rounds, rate 8
+automated search (11 steps) scored by exact 2-round bounds; the search
+code and its log are no longer in the tree. 44 rounds, rate 8
 bytes, capacity 64 bits. The draft presents one argument: the 3-round
 trail bound.
 

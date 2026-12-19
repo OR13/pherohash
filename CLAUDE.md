@@ -32,8 +32,8 @@ reintroduce components from deployed designs unless the user asks.
   Never edit a block between `BEGIN TABLES`/`END TABLES` or
   `BEGIN VECTORS`/`END VECTORS` by hand.
 - `rust/src/lib.rs`: the hash (permutation, inverse, sponge).
-  `rust/src/eco.rs`: the design-space tool (designs on the 4 by 4 torus, the trail model, the SAT encoder, the search); not part of the
-  hash. `rust/tests/pherohash.rs` checks that the hash's round function is
+  `rust/src/eco.rs`: the design tool (the trail model of a design and the
+  SAT encoder that proves bounds on it); not part of the hash. `rust/tests/pherohash.rs` checks that the hash's round function is
   the design the tool proves things about.
 - `lean/`: Lean 4.36.0, no Mathlib. `PheroHash/Spec.lean` is the reference
   model, `Vectors.lean` checks the shared vectors (`native_decide`),
@@ -41,8 +41,6 @@ reintroduce components from deployed designs unless the user asks.
   facts, `Certs.lean` with the `checkcert` executable
   checks LRAT proofs of SAT bounds. `lean/certify.sh` regenerates and checks
   one certificate per start round.
-- `hillclimb/`: the search log (`eco.tsv`) and lab journal (`JOURNAL.md`)
-  for this design.
 
 ## Invariants
 

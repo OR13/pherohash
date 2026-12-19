@@ -1,6 +1,6 @@
-//! The design tool: proven trail bounds for a design (`src/eco.rs`), and the
-//! search that found PheroHash's design. DESIGN is the one-line text form;
-//! it defaults to `designs/ph-32.txt`.
+//! The design tool: proven trail bounds and other checks for a design
+//! (`src/eco.rs`). DESIGN is the one-line text form; it defaults to
+//! `designs/ph-32.txt`, the design of PH-32.unconfirmed.
 //!
 //! ```text
 //! cargo run --release --example eco -- bound ROUNDS [DESIGN]
@@ -12,17 +12,10 @@
 //! cargo run --release --example eco -- symmetry [DESIGN]
 //! cargo run --release --example eco -- degree ROUNDS [DESIGN]
 //! cargo run --release --example eco -- kappa
-//! cargo run --release --example eco -- score [DESIGN]
-//! cargo run --release --example eco -- climb ITERS SEED          # appends to ../hillclimb/eco.tsv
 //! ```
-//!
-//! The climb starts from the best logged design, else from a random one.
 
-use pherohash::eco::{Design, Kind, Score, min_active, score, window_bounds};
-use std::io::Write;
-use std::{env, fs, time::Instant};
-
-const LOG: &str = "../hillclimb/eco.tsv";
+use pherohash::eco::{Design, Kind, min_active, window_bounds};
+use std::{env, time::Instant};
 
 fn timeout() -> u32 {
     env::var("ECO_TIMEOUT")
@@ -41,11 +34,6 @@ fn known() -> Vec<usize> {
     k
 }
 
-/// Seconds per call of the 3-round filter search: `ECO_FILTER` (default 30).
-fn filter() -> u32 {
-    env::var("ECO_FILTER").ok().and_then(|t| t.parse().ok()).unwrap_or(30)
-}
-
 /// `diff` or `lin`; anything else is an error.
 fn kind_of(s: &str) -> Kind {
     match s {
@@ -53,47 +41,6 @@ fn kind_of(s: &str) -> Kind {
         "lin" => Kind::Linear,
         k => panic!("kind must be diff or lin, got {k:?}"),
     }
-}
-
-fn line(kind: &str, exp: &str, s: &Score, d: &Design) -> String {
-    format!(
-        "{kind}\t{exp}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
-        s.rounds,
-        s.diff.lo,
-        s.diff.hi,
-        s.lin.lo,
-        s.lin.hi,
-        s.diff3,
-        s.lin3,
-        d.encode()
-    )
-}
-
-fn best_logged(exp: &str) -> Option<(Score, Design)> {
-    let text = fs::read_to_string(LOG).ok()?;
-    let mut best: Option<(Score, Design)> = None;
-    for l in text.lines().skip(1) {
-        let f: Vec<&str> = l.split('\t').collect();
-        if f.len() != 10 || f[1] != exp || !(f[0] == "keep" || f[0] == "base") {
-            continue;
-        }
-        let n = |i: usize| f[i].parse::<usize>().ok();
-        let b = |i| pherohash::eco::Bound {
-            lo: n(i).unwrap(),
-            hi: n(i + 1).unwrap(),
-        };
-        let s = Score {
-            rounds: n(2)?,
-            diff: b(3),
-            lin: b(5),
-            diff3: n(7)?,
-            lin3: n(8)?,
-        };
-        if best.as_ref().is_none_or(|(bs, _)| s.better_than(bs)) {
-            best = Some((s, Design::decode(f[9])?));
-        }
-    }
-    best
 }
 
 fn main() {
@@ -281,74 +228,6 @@ fn main() {
             let ok = pherohash::eco::certify(&d, n, start, kind, w, stem);
             println!("{kind:?} {n} rounds start {start} >= {w} bits: {} {:.1}s", if ok { "UNSAT, proof written" } else { "not UNSAT" }, t.elapsed().as_secs_f64());
         }
-        Some("score") => {
-            let d = design(1);
-            d.check().unwrap();
-            let s = score(&d, timeout(), filter());
-            println!("rounds {} diff {:?} lin {:?} 3-round found diff {} lin {}", s.rounds, s.diff, s.lin, s.diff3, s.lin3);
-        }
-        Some("climb") => {
-            let exp = "4x4".to_string();
-            let iters: usize = args[1].parse().unwrap();
-            let mut seed: u64 = args[2].parse::<u64>().unwrap().wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1;
-            if !std::path::Path::new(LOG).exists() {
-                fs::write(LOG, "kind\texp\trounds\tdiff_lo\tdiff_hi\tlin_lo\tlin_hi\tdiff3_found\tlin3_found\tdesign\n").unwrap();
-            }
-            let mut log = fs::OpenOptions::new().append(true).open(LOG).unwrap();
-            let (mut best_s, mut best) = match best_logged(&exp) {
-                Some(b) => b,
-                None => {
-                    let d = Design::random(&mut seed);
-                    let s = score(&d, timeout(), filter());
-                    log.write_all(line("base", &exp, &s, &d).as_bytes()).unwrap();
-                    (s, d)
-                }
-            };
-            println!(
-                "start: rounds {} diff {:?} lin {:?}",
-                best_s.rounds, best_s.diff, best_s.lin
-            );
-            const BATCH: usize = 4;
-            for it in 0..iters {
-                let cands: Vec<Design> = (0..BATCH)
-                    .map(|_| {
-                        let mut c = best.mutate(&mut seed);
-                        if pherohash::eco::next_rand(&mut seed) % 2 == 0 {
-                            c = c.mutate(&mut seed);
-                        }
-                        c
-                    })
-                    .collect();
-                let scores: Vec<Score> = std::thread::scope(|s| {
-                    let hs: Vec<_> = cands
-                        .iter()
-                        .map(|c| s.spawn(|| score(c, timeout(), filter())))
-                        .collect();
-                    hs.into_iter().map(|h| h.join().unwrap()).collect()
-                });
-                let mut kept = false;
-                for (c, s) in cands.iter().zip(&scores) {
-                    let pass = s.passes(&best_s);
-                    let keep = pass && s.better_than(&best_s);
-                    let kind = if keep { "keep" } else if pass { "drop" } else { "fail3" };
-                    log.write_all(line(kind, &exp, s, c).as_bytes())
-                        .unwrap();
-                    if keep {
-                        best_s = *s;
-                        best = c.clone();
-                        kept = true;
-                    }
-                }
-                println!(
-                    "{it}: best rounds {} diff {:?} lin {:?}{}",
-                    best_s.rounds,
-                    best_s.diff,
-                    best_s.lin,
-                    if kept { "  (improved)" } else { "" }
-                );
-            }
-            println!("best: {}", best.encode());
-        }
-        _ => eprintln!("usage: eco bound ROUNDS [DESIGN] | score [DESIGN] | climb ITERS SEED (see the file header)"),
+        _ => eprintln!("usage: eco bound ROUNDS [DESIGN] | windows ROUNDS diff|lin [DESIGN] | ... (see the file header)"),
     }
 }

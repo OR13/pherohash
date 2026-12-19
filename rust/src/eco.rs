@@ -1,8 +1,7 @@
-//! The design-space tool: generic designs made of the automaton (κ reacting
-//! inside each cell) and the pheromone (hunts, leak between chemicals,
-//! spread along trails, drifts that move the trails each round), on the 16
-//! cells of the 4 by 4 torus, 8 chemicals each. It holds the trail model, the SAT encoder and
-//! the search that found the design in `designs/ph-32.txt`. It is not
+//! The design tool: a design is a choice of moves, drifts and hunts for the
+//! pheromone layer on the 16 cells of the 4 by 4 torus, such as the one in
+//! `designs/ph-32.txt`. This module holds the trail model of a design and
+//! the SAT encoder that proves bounds on it. It is not
 //! part of the hash; `rust/tests/pherohash.rs` checks that the hash's round
 //! function is the design this tool proves things about.
 //!
@@ -134,7 +133,7 @@ pub struct Design {
 }
 
 impl Design {
-    /// PheroHash's design (`designs/ph-32.txt`).
+    /// The design of PH-32.unconfirmed (`designs/ph-32.txt`).
     pub fn pherohash() -> Design {
         Design::decode(include_str!("../../designs/ph-32.txt").trim()).expect("designs/ph-32.txt")
     }
@@ -1154,83 +1153,8 @@ mod tests {
 }
 
 // ---------------------------------------------------------------------------
-// Scoring and mutation, for the climb.
+// Random designs, for the tests of the model.
 // ---------------------------------------------------------------------------
-
-/// Proven trail weight a design must reach: the state width.
-pub const TARGET_BITS: usize = 128;
-
-/// Score of a design: proven 2-round weights and the rounds they imply,
-/// plus the lightest 3-round trails a short search finds (upper bounds,
-/// evidence only: they catch designs that game the 2-round window).
-#[derive(Clone, Copy, Debug)]
-pub struct Score {
-    pub diff: Bound,
-    pub lin: Bound,
-    /// Lightest 3-round differential and linear trails found
-    /// ([`lightest_found`]); `usize::MAX` when none was found.
-    pub diff3: usize,
-    pub lin3: usize,
-    /// Rounds for a proven 128-bit bound on every differential and linear
-    /// trail, composing 2-round windows (w(a + b) >= w(a) + w(b)).
-    pub rounds: usize,
-}
-
-impl Score {
-    /// Fewer rounds, then more proven 2-round bits, then (evidence only)
-    /// heavier 3-round trails found.
-    pub fn better_than(&self, o: &Score) -> bool {
-        let key = |s: &Score| (s.rounds, usize::MAX - (s.diff.lo + s.lin.lo), usize::MAX - s.diff3.min(1000) - s.lin3.min(1000));
-        key(self) < key(o)
-    }
-}
-
-/// The lightest `n`-round trail a descent finds: a loose first call, then
-/// each call asks for a lighter trail, until one times out (`timeout`
-/// seconds per call). An upper bound on the minimum, never a proof.
-pub fn lightest_found(d: &Design, n: usize, kind: Kind, timeout: u32) -> usize {
-    let mut k = d.geo.cells() * (2 * n + 2 * d.hunts.len() * n);
-    let mut best = usize::MAX;
-    loop {
-        let (f, units) = d.model(n, 0, k, kind);
-        match solve(&f, &units, timeout) {
-            Answer::Sat(c, _) if c > 2 => {
-                best = c;
-                k = c - 1;
-            }
-            Answer::Sat(c, _) => return c,
-            _ => return best,
-        }
-    }
-}
-
-impl Score {
-    /// The 3-round filter: no lighter 3-round trail found than for `best`
-    /// (the climb's current design), so a climb cannot trade 3-round
-    /// strength for 2-round bits.
-    pub fn passes(&self, best: &Score) -> bool {
-        self.diff3 >= best.diff3 && self.lin3 >= best.lin3
-    }
-}
-
-/// Rounds for every trail to weigh at least `target` bits, composing
-/// 2-round windows of `bits_per_2` proven bits.
-pub fn rounds_for_bits(bits_per_2: usize, target: usize) -> usize {
-    if bits_per_2 == 0 { usize::MAX } else { 2 * target.div_ceil(bits_per_2) }
-}
-
-/// Proven 2-round bounds (`timeout` per call) and the 3-round search
-/// (`filter` seconds per call), all four in parallel.
-pub fn score(d: &Design, timeout: u32, filter: u32) -> Score {
-    let (diff, lin, diff3, lin3) = std::thread::scope(|s| {
-        let a = s.spawn(|| min_active(d, 2, 0, Kind::Differential, timeout));
-        let b = s.spawn(|| min_active(d, 2, 0, Kind::Linear, timeout));
-        let c = s.spawn(|| lightest_found(d, 3, Kind::Differential, filter));
-        let e = s.spawn(|| lightest_found(d, 3, Kind::Linear, filter));
-        (a.join().unwrap(), b.join().unwrap(), c.join().unwrap(), e.join().unwrap())
-    });
-    Score { diff, lin, diff3, lin3, rounds: rounds_for_bits(diff.lo, TARGET_BITS).max(rounds_for_bits(lin.lo, TARGET_BITS)) }
-}
 
 fn rnd(seed: &mut u64, n: u64) -> u64 {
     next_rand(seed) % n
@@ -1241,75 +1165,6 @@ impl Design {
         core::array::from_fn(|d| {
             self.geo.dims.get(d).map_or(0, |&n| rnd(seed, n as u64) as i32 - n as i32 / 2)
         })
-    }
-
-    /// A random valid neighbour.
-    pub fn mutate(&self, seed: &mut u64) -> Design {
-        loop {
-            let mut d = self.clone();
-            let kinds = 10;
-            let i = rnd(seed, 8) as usize;
-            let mut pick = rnd(seed, kinds);
-            match pick {
-                0 if !d.leak[i].is_empty() => {
-                    let j = rnd(seed, d.leak[i].len() as u64) as usize;
-                    d.leak[i][j] = d.random_move(seed);
-                }
-                1 => {
-                    if d.leak[i].len() < 3 && (d.leak[i].len() <= 1 || rnd(seed, 2) == 0) {
-                        let m = d.random_move(seed);
-                        d.leak[i].push(m);
-                    } else if !d.leak[i].is_empty() {
-                        let j = rnd(seed, d.leak[i].len() as u64) as usize;
-                        d.leak[i].remove(j);
-                    }
-                }
-                2 | 3 => {
-                    let j = rnd(seed, d.spread[i].len() as u64) as usize;
-                    d.spread[i][j] = d.random_move(seed);
-                }
-                4 => {
-                    if d.spread[i].len() == 2 {
-                        let (a, b) = (d.random_move(seed), d.random_move(seed));
-                        d.spread[i].extend([a, b]);
-                    } else {
-                        d.spread[i].truncate(2);
-                    }
-                }
-                _ => {
-                    pick -= 5;
-                    if pick < 2 {
-                        let m = d.random_move(seed);
-                        if pick == 0 { d.ldrift[i] = m } else { d.sdrift[i] = m }
-                    } else {
-                        if d.hunts.is_empty() || (d.hunts.len() < 4 && rnd(seed, 3) == 0) {
-                            let (pm, om) = (d.random_move(seed), d.random_move(seed));
-                            d.hunts.push(Hunt { prey: i, pred: (i + 1) % 8, pm, other: (i + 2) % 8, om });
-                        } else {
-                            let j = rnd(seed, d.hunts.len() as u64) as usize;
-                            match rnd(seed, 4) {
-                                0 => {
-                                    d.hunts.remove(j);
-                                }
-                                1 => d.hunts[j].pm = d.random_move(seed),
-                                2 => d.hunts[j].om = d.random_move(seed),
-                                _ => {
-                                    let h = &mut d.hunts[j];
-                                    h.pred = rnd(seed, 8) as usize;
-                                    h.other = rnd(seed, 8) as usize;
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            if rnd(seed, 8) == 0 {
-                d.jump = 1 + rnd(seed, 7) as usize;
-            }
-            if d != *self && d.check().is_ok() {
-                return d;
-            }
-        }
     }
 
     /// A random design: two leak moves and two spread moves per chemical,

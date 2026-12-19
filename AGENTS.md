@@ -66,9 +66,8 @@ certificates.
 cd rust
 D=$(cat ../designs/ph-32.txt)
 cargo run --release --example eco -- bound 2 "$D"       # exact 2-round bounds
-cargo run --release --example eco -- score "$D"
 cargo run --release --example eco -- symmetry "$D"
-cargo run --release --example eco -- climb ITERS SEED   # search; appends to ../hillclimb/eco.tsv
+cargo run --release --example eco -- windows 3 diff "$D" # exact bounds up to 3 rounds
 ```
 
 ## Certificates
