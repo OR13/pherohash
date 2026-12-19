@@ -42,6 +42,111 @@ either. What can be established splits into four layers:
 
 End state 4 means layers 1 to 3 are established and layer 4 has started.
 
+## Focus from 2026-12-19: what this machine can prove
+
+The search is over and the 8x8 candidate (`hillclimb/candidate.txt`) is the
+proposed algorithm. Nothing goes to the IETF datatracker until the project
+is ready; the editor's copies on GitHub Pages are the publication. The work
+now is to raise confidence in the candidate with proofs that fit this
+machine (10 cores, 64 GB RAM, about 400 GB free disk), in this order.
+Proven results only; anything else is labelled evidence. This section
+overrides the order of "Next steps" below, which is kept as history.
+
+### A. An exact, checked description of the candidate
+
+- [x] The analysis draft's description matches the code (2026-12-19): a
+      second implementation written from the draft's text and tables alone
+      reproduces the Rust states after 1, 2, 24 and 112 rounds
+      (`tools/check_draft.py`). Test vectors are in the draft's appendix
+      and in `rust/tests/candidate.rs`.
+- [ ] A Lean model of the candidate (`lean/PheroHash/Candidate.lean`) that
+      reproduces the same vectors by `native_decide`, so draft, Rust and
+      Lean agree as they do for the baseline. Every proof below is about
+      this model.
+- [ ] Decide when to promote the candidate into the specification draft
+      (replacing shift and mix): it needs a round count, round constants
+      beyond the 24-entry table, a hash-level description and vectors in
+      all three places. Until then the specification describes the
+      baseline and the analysis draft describes the candidate.
+
+### B. Remove the trusted base, one item at a time
+
+The analysis draft's "Trusted Base" lists four things that are tested or
+argued but not proven. Each can be proven in Lean with little compute.
+
+- [ ] **The candidate is a permutation.** κ on 8 cells is injective
+      (done, `Proofs.lean`). Hunts and leak steps change one row by a
+      function of other rows. A spread multiplies a row by `u = 1 + sum of
+      moves` in the group algebra of the torus; with an odd number of
+      terms `u^8 = 1`, so `u^7` is the inverse. Check `u^8 = 1` for the 8
+      rows at each of the 8 rounds of the period (64 small computations),
+      then compose. Result: a Lean theorem that the round function is a
+      bijection for every round number.
+- [ ] **The model lower-bounds real trails.** Prove per component: an
+      active κ cell costs at least 2 bits (follows from `Tables.lean`:
+      best differential 56/256, best correlation 1/2); an active AND costs
+      at least 1 bit (differential) or 2 bits (linear); leak, spread and
+      moves are linear, so differences and masks propagate exactly. Then
+      one theorem: every real trail satisfies the model at no more than
+      its real weight.
+- [ ] **The CNF is the model.** Write the encoder in Lean and have the
+      checker compare each CNF it checks with the one Lean generates (or
+      generate it in Lean outright), so the Rust encoder leaves the
+      trusted base. Re-checking the 2-round certificates costs under an
+      hour; redoing the 3-round ones costs about 19 hours.
+- [ ] **The cube-pruning argument and the window arithmetic.** Mechanize
+      the prose proof in `CheckCubes.lean` (why a dropped count vector
+      cannot hold a light trail, given the 2-round bound) and the step
+      from per-window bounds to "every trail over N rounds weighs at
+      least 512 bits".
+
+Exit: one Lean theorem, "every differential trail of the candidate over 51
+rounds, and every linear trail over 56 rounds, weighs at least 512 bits",
+whose only assumptions are the definition of the candidate and Lean's
+kernel and compiler.
+
+### C. New bounds that may fit
+
+- [ ] **3-round linear bound, streamed.** The disk limit came from keeping
+      every cube's proof until the end. Solve, check and delete one cube
+      at a time and the limit is the largest single proof. Time is then
+      the unknown (v0's 3-round linear search timed out). Pilot: one start
+      round, a low bound first, then raise it. A bound of 29 bits or more
+      lowers the round count from 56; any proven bound is a result.
+- [ ] **Round constants break the translation symmetry**, in Lean: for
+      each of the 24 constants and each of the 63 nonzero translations,
+      the constant is not invariant (decidable, tiny). Today this is a
+      Rust check (`eco symmetry`).
+- [ ] **Integral distinguishers (division property), pilot.** A SAT model
+      of bit-based division property for 2 to 5 rounds, with LRAT proofs
+      checked in Lean like the trail bounds. Its size at 512 bits is
+      untested; the pilot decides whether it fits.
+
+### D. Evidence, labelled as such
+
+- [ ] Reduced-round attacks with the SAT solver: collisions and preimages
+      on 1 to 4 rounds of a small-rate sponge, to measure how many rounds
+      a direct attack reaches. This is evidence of margin, never a proof.
+
+### E. Sponge and implementation (Lean exercises, the user's)
+
+- [ ] Padding is injective; output length is right; the sponge built on a
+      bijection is well defined (exercises 4 and 5).
+- [ ] κ is a bijection on every ring size that is not a multiple of 6
+      (exercise 6).
+
+### Not on this machine
+
+4-round bounds, clustering and hulls for designs with hunts (needs new
+mathematics), and rebound or inside-out cryptanalysis (needs
+cryptanalysts). See step 7 below.
+
+### Ready to submit a draft when
+
+A and B are done, the candidate is the specification, and the analysis
+draft has the attack-class table of end state 4 with every row either
+proven or labelled evidence.
+
 ## Where we are (2026-12-12)
 
 The spec is a **temporary baseline**: κ on every column, then AES's column
@@ -263,8 +368,11 @@ Exit: the attack-class table of end state 4, in the draft.
 
 ### 6. Publish
 
-- [ ] Submit draft -00. Post reduced-round challenges (collisions and
-      preimages for a few rounds) and invite cryptanalysis.
+- [x] Editor's copies of both drafts are published on GitHub Pages
+      (2026-12-19) and rebuilt on every push.
+- [ ] Submit draft -00 only when the "Ready to submit" conditions of the
+      focus section hold (decided 2026-12-19). Then post reduced-round
+      challenges and invite cryptanalysis.
 
 ### 7. Future work: beyond this machine (decided 2026-12-18)
 
@@ -274,7 +382,8 @@ finished 2026-12-19.
 Everything below is deferred, with the reason it does not fit, and is listed
 in the analysis draft's "Open Problems and Requests for Help":
 
-- **3-round linear bound.** 2-round linear proofs were about 3.5 times the
+- **3-round linear bound** (to be retried with streamed checking, focus
+  section C). 2-round linear proofs were about 3.5 times the
   size of the differential ones (35 GB vs 10 GB); 3-round differential
   proofs are about 180 GB per start, so linear would exceed the free disk,
   and v0's easier 3-round linear ≥ 41 already timed out. It is the bound

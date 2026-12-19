@@ -60,6 +60,18 @@ hours. Checked results are in `hillclimb/certs.tsv` and
 `hillclimb/certs3.tsv`; the proofs themselves (`lean/certs/`) are not kept
 in git.
 
+## Checking the draft against the code
+
+```sh
+(cd rust && cargo run -q --release --example candidate -- --rc) > /tmp/c.out
+python3 tools/check_draft.py draft-steele-pherohash-analysis.md /tmp/c.out hillclimb/candidate.txt
+```
+
+This re-implements the candidate from the analysis draft's text and tables
+and compares it with the Rust code. Run it after any change to the
+candidate or to the draft's description of it. The candidate's vectors are
+also in the draft's appendix and in `rust/tests/candidate.rs`.
+
 ## Test vectors
 
 The draft appendix, `rust/tests/vectors.rs` and

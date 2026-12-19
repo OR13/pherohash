@@ -244,6 +244,7 @@ The parameters (moves written `(a, b)`):
 {: #tab-hunts title="Hunts of the candidate, applied in this order"}
 
 {{text-form}} gives the same design in the text form that the tools read.
+{{vectors}} gives test vectors.
 
 The candidate was found by a hill climb over this design space (geometry,
 moves, drifts and hunts), scored by proven 2-round bounds and filtered by
@@ -478,6 +479,50 @@ hunt=3/1/-4.3/5/3.2;0/1/2.3/4/1.-3;3/5/-2.-4/0/3.1;7/0/2.-2/1/-2.0
 
 The tools take it as a single line, with the line breaks and leading spaces
 removed (the file `hillclimb/candidate.txt` in {{REPO}}).
+
+# Test Vectors for the Candidate {#vectors}
+
+The state is written as `S[0]` to `S[7]`, each a 64-bit word in hexadecimal.
+Round `r` (counted from 0) uses `RC[r mod 24]` of {{PHEROHASH}}. These are
+vectors for the permutation alone, not for a hash: the round count is not
+fixed ({{rounds}}).
+
+From the all-zero state, after 1, 2, 24 and 112 rounds:
+
+~~~
+4ecb7fe8b2ef83af 49b181f76eb4a323 0c4692d42d32ce17 b2960c9fcdedc3f1
+6a6ab8a2e7846412 4b4186de6ce9cdf1 33d6d0771ce8e6d1 f7a0f4500cf070dd
+
+55006ede5e961f22 e0517e6ad7400c11 db9a3e85d6e459b6 2dc611e037c507f1
+00c14d051ce29c3c 173a5d8a5b01930e 3d55dba4d147c437 e5b80b838611e0c2
+
+3f120a2bf980fe88 62e2486231bebc31 d06d564d2536a820 bdde1b2875632a19
+dd0e15f74cf5884f 417eadafead8896c ceba641bbad961c1 f683f59d323ea7d9
+
+1818353536560740 29628bf65ca464b6 e7a6d0c8b26f37f1 91aff8bd4fc1a3ff
+ea7aa664fccd112d d11a24b4d8fb2229 2db62d4c32625953 b493528a9e02c9cf
+~~~
+
+From the state `S[i] = 0x0123456789abcdef * (i + 1) mod 2^64`, after 1, 2,
+24 and 112 rounds:
+
+~~~
+9e93480c55d837a4 b51e8a3da908734d aeed35df10162139 f3fc95bf5e11c079
+3bfbbf6b741805c1 b5763b8b25ae18e9 85318d0c46465fdc 85b35052dde26efb
+
+1915849bddb8cd09 8e78d57d541b2691 d885af2926e98ba5 4f746667049c220f
+2847751d01d2037c 97146d7fba1afe14 0c249cd97203dba8 a162eaac969fc54d
+
+7037d8f523afb4e5 1b7d3852f06ba6db 4d00c05dd04b1654 8ec6cc811d1d41e6
+9d28f9674953b532 a18846993e95b6d6 9e85cdd7ca5b2a86 53b4b86b4bf38fb6
+
+acb5f797168f705b b7bfc9ee8014712a b9ed395af240bc59 abbc334ceedc2534
+1bfbc4d415f5bd05 91d119fbe3b67b34 e5de45a800c9ca25 24455bed65511054
+~~~
+
+The description in {{candidate}} was checked against the implementation: a
+second implementation, written from the text and tables of this document
+alone, reproduces these vectors (`tools/check_draft.py` in {{REPO}}).
 
 # Reproducing the Results {#reproducing}
 
