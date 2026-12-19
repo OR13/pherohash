@@ -14,6 +14,13 @@ jobs:
         working-directory: rust
     steps:
       - uses: actions/checkout@v4
+      # The SAT tests run the CaDiCaL bundled with the Lean toolchain
+      # (found under ~/.elan/toolchains by rust/src/eco.rs and bounds.rs).
+      - name: Install the Lean toolchain (for its CaDiCaL)
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain "$(cat ../lean/lean-toolchain)"
+          ls "$HOME"/.elan/toolchains/*/bin/cadical
       - run: cargo test --release
       - run: cargo run --release --example vectors
 
