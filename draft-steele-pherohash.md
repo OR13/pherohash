@@ -541,8 +541,9 @@ inside Lean, with the same verified checker as the certificates.
 * **Many trails at once.** kappa maps one input difference to between 12
   and 99 output differences, so one model trail stands for many real ones.
   Single-trail bounds do not bound a differential or a linear hull.
-* **Algebraic attacks.** No lower bound on the algebraic degree is proven,
-  and integral or division-property distinguishers are not analysed.
+* **Algebraic attacks.** No lower bound on the algebraic degree is proven.
+  Zero sums were observed on up to 4 rounds ({{evidence}}); the division
+  property is not analysed.
 * **Symmetry.** Without constants, every step commutes with moving all
   cells by the same amount. The round constants are what break this: no
   constant is left unchanged by any nonzero move ({{lean}}). No theorem
@@ -550,6 +551,40 @@ inside Lean, with the same verified checker as the certificates.
 * **The sponge.** Generic sponge security {{SPONGE-INDIFF}} assumes an
   ideal permutation. Attacks that start in the middle of the permutation
   are covered only by the margin in the round count.
+
+# Evidence From Experiments {#evidence}
+
+Nothing in this section is proven. These are experiments on
+PH-32.unconfirmed with the rounds cut down to the first `n` of its 44,
+using the real round function and constants. They show how far simple
+attacks reach, and they compare the trail model with the real rounds. An
+experiment that finds nothing shows only that this experiment found
+nothing.
+
+| Experiment | What was observed |
+|---|---|
+| Avalanche: flip one input bit, 2^16 states per bit | After 2 rounds every output bit depends on every input bit. From 3 rounds on, every flip rate is within 5 standard deviations of 1/2. |
+| Differential trails, 2 rounds (proven bound: 15 bits) | The lightest real trail found weighs 16.2 bits. Its differential was measured at 2^-16.15 over 2^30 pairs. |
+| Differential trails, 3 rounds (proven bound: 26 bits) | The lightest real trail found weighs 40.7 bits. Its differential was measured at about 2^-40.8 over 2^32 pairs. |
+| Zero sums: XOR of the outputs over a set of 2^16 to 2^24 inputs | Started from the input, the sum is zero after 2 rounds and not after 3. Started from a middle state, all 128 bits sum to zero across 3 rounds, and all output bits and 55 input bits across 4. Nothing was seen at 5 rounds. |
+| Preimage with a SAT solver: a 7-byte message from 8 bytes of output | Solved at once for 1 round. Not solved in 600 seconds for 2 rounds. |
+| Collision with a SAT solver: two one-block messages | Solved at once for 1 round, giving a real collision of the 1-round hash. Not solved in 600 seconds for 2 rounds. |
+
+What this adds to {{analysis}}:
+
+* **The model held.** No real trail was lighter than the model says. The
+  model's own lightest trails, 15 bits over 2 rounds and 28 over 3, use
+  kappa transitions that cannot happen in the real rounds. That is
+  expected: the model is deliberately looser than the permutation.
+* **The measured probabilities match the trails.** In these samples a
+  differential was no more likely than its best trail. This says nothing
+  about differentials that were not sampled.
+* **The 3-round search is incomplete.** The solver ran out of time, so a
+  real 3-round trail weighing between 28 and 36 bits is not excluded.
+* **Zero sums reach the furthest,** 4 of the 44 rounds. No lower bound on
+  the algebraic degree is proven, so this is a measurement, not a limit.
+* **The generic attack is unchanged.** A collision costs about 2^32 calls
+  at any number of rounds, because the capacity is 64 bits.
 
 # Security Considerations
 
@@ -561,7 +596,7 @@ resistance to 64 bits even if the permutation were ideal; a collision can be
 found by brute force on a laptop. That is intended: the function is small so
 that its permutation can be tested exhaustively in places and proven
 thoroughly. The proven statements are those of {{analysis}} and nothing
-more. They concern single trails, are not a proof of security, and apply
+more; {{evidence}} is evidence only. They concern single trails, are not a proof of security, and apply
 to this instance only.
 
 # IANA Considerations
@@ -638,6 +673,11 @@ certificate takes between a few seconds and about 3 minutes to solve and
 check.
 
 CNF hashes and timings are recorded in `designs/ph-32-certs.tsv`.
+
+The experiments of {{evidence}} are run from the `rust` directory with
+`cargo run --release --example attack -- NAME`, where `NAME` is
+`avalanche`, `trail 2`, `trail 3`, `zerosum`, `preimage` or `collision`.
+`trail 3` takes about an hour; the others take minutes.
 
 # Acknowledgments
 {:numbered="false"}

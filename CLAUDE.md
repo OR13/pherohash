@@ -32,6 +32,9 @@ reintroduce components from deployed designs unless the user asks.
   Never edit a block between `BEGIN TABLES`/`END TABLES` or
   `BEGIN VECTORS`/`END VECTORS` by hand.
 - `rust/src/lib.rs`: the hash (permutation, inverse, sponge).
+  `rust/src/attack.rs` and `rust/examples/attack.rs`: reduced-round
+  attack experiments (evidence only, reported in the draft's Evidence
+  section).
   `rust/src/eco.rs`: the design tool (the trail model of a design and the
   SAT encoder that proves bounds on it); not part of the hash. `rust/tests/pherohash.rs` checks that the hash's round function is
   the design the tool proves things about.

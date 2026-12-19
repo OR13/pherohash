@@ -68,6 +68,8 @@ D=$(cat ../designs/ph-32.txt)
 cargo run --release --example eco -- bound 2 "$D"       # exact 2-round bounds
 cargo run --release --example eco -- symmetry "$D"
 cargo run --release --example eco -- windows 3 diff "$D" # exact bounds up to 3 rounds
+cargo run --release --example attack -- avalanche       # reduced-round experiments (evidence only):
+                                                        # avalanche, trail 2, trail 3, scan, zerosum, preimage, collision
 ```
 
 ## Certificates

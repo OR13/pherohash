@@ -122,9 +122,13 @@ assuming only the definition in `Spec.lean`.
 
 ### D. Evidence, labelled as such
 
-- [ ] Reduced-round attacks with the SAT solver (collisions and preimages
-      on few rounds), to measure how far a direct attack reaches.
-- [ ] Statistical tests on reduced rounds (avalanche, cube sums).
+- [x] Reduced-round attacks with the SAT solver: collision and preimage
+      solved at 1 round, not at 2 in 600 s (`rust/examples/attack.rs`).
+- [x] Statistical tests on reduced rounds: full dependence at 2 rounds,
+      zero sums up to 4 rounds, nothing at 5.
+- [x] Model against real rounds: no real trail lighter than the model.
+- [ ] Finish the 3-round real-trail search (weights 28 to 36 are open).
+- [ ] Division property, to bound how far zero sums can reach.
 
 ### E. Scale up (not started, on purpose)
 
