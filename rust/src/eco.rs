@@ -1,8 +1,10 @@
-//! Ecosystem designs: the automaton (κ reacting inside each cell) plus the
-//! pheromone (leak between chemicals, spread along trails, ants that move
-//! each round) and predators, on 64 cells of 8 chemicals laid out in a
-//! chosen geometry. Not part of the specification: this is the design space
-//! the experiments in `PLAN.md` explore.
+//! The design-space tool: generic designs made of the automaton (κ reacting
+//! inside each cell) and the pheromone (hunts, leak between chemicals,
+//! spread along trails, drifts that move the trails each round), on 16 or
+//! 64 cells of 8 chemicals. It holds the trail model, the SAT encoder and
+//! the search that found the design in `designs/pherohash.txt`. It is not
+//! part of the hash; `rust/tests/pherohash.rs` checks that the hash's round
+//! function is the design this tool proves things about.
 //!
 //! A round: κ on every cell, then the hunts, the leak, the spread, and the
 //! round constants. Every step is invertible by construction:
@@ -21,7 +23,53 @@
 //! "output may be active only if an input is", so every real trail satisfies
 //! it and an UNSAT answer is a proof.
 
-use crate::{kappa_columns, State, ROWS};
+/// Number of rows (chemicals).
+pub const ROWS: usize = 8;
+/// A state in the tool: eight rows of up to 64 cells (a 16-cell design uses
+/// the low 16 bits of each row).
+pub type State = [u64; ROWS];
+/// Rounds for which the tool has round constants.
+pub const RC_ROUNDS: usize = 256;
+
+const fn make_rc() -> [[u64; ROWS]; RC_ROUNDS] {
+    let mut rc = [[0u64; ROWS]; RC_ROUNDS];
+    let mut s = crate::RC_SEED;
+    let mut r = 0;
+    while r < RC_ROUNDS {
+        let mut i = 0;
+        while i < ROWS {
+            let mut k = 0;
+            while k < 64 {
+                s = (s << 1) ^ if s >> 63 == 1 { crate::RC_POLY } else { 0 };
+                k += 1;
+            }
+            rc[r][i] = s;
+            i += 1;
+        }
+        r += 1;
+    }
+    rc
+}
+/// The round-constant stream of the specification, 64 bits per constant; a
+/// design with 16 cells uses the low 16 bits.
+pub static RC: [[u64; ROWS]; RC_ROUNDS] = make_rc();
+
+/// κ on the 8 chemicals of every cell at once.
+pub fn kappa_columns(s: &mut State) {
+    let x = *s;
+    for i in 0..ROWS {
+        let n1 = !x[(i + 1) % ROWS];
+        s[i] = x[i] ^ (n1 & x[(i + 2) % ROWS]) ^ (n1 & !x[(i + 3) % ROWS] & x[(i + 4) % ROWS]);
+    }
+}
+
+/// A small deterministic generator, so the tool needs no dependencies.
+pub fn next_rand(seed: &mut u64) -> u64 {
+    *seed ^= *seed << 13;
+    *seed ^= *seed >> 7;
+    *seed ^= *seed << 17;
+    *seed
+}
 use std::prelude::rust_2024::*;
 use std::{format, process::Command, vec};
 
@@ -56,8 +104,16 @@ fn block_rot(x: u64, p: u32, k: u32) -> u64 {
 impl Geo {
     pub fn parse(s: &str) -> Option<Geo> {
         let dims: Vec<u32> = s.split('x').map(|d| d.parse().ok()).collect::<Option<_>>()?;
-        (dims.len() <= 3 && dims.iter().product::<u32>() == 64 && dims.iter().all(|d| d.is_power_of_two()))
+        (dims.len() <= 3 && [16, 64].contains(&dims.iter().product::<u32>()) && dims.iter().all(|d| d.is_power_of_two()))
             .then_some(Geo { dims })
+    }
+    /// Number of cells: 16 or 64.
+    pub fn cells(&self) -> usize {
+        self.dims.iter().product::<u32>() as usize
+    }
+    /// The bits of a row that hold cells.
+    pub fn mask(&self) -> u64 {
+        if self.cells() == 64 { u64::MAX } else { (1u64 << self.cells()) - 1 }
     }
     pub fn name(&self) -> String {
         self.dims.iter().map(|d| d.to_string()).collect::<Vec<_>>().join("x")
@@ -218,22 +274,23 @@ impl Design {
     /// polynomial in the *input* bits of the rounds so far), after one more
     /// round `r`. `deg[i][c]` is the bound for row `i`, cell `c`. Sound by
     /// the rules deg(a ^ b) <= max, deg(a & b) <= deg a + deg b, deg(!a) =
-    /// deg a, and a bijection on 512 bits has degree <= 511 per bit.
+    /// deg a, and a bijection on n bits has degree <= n - 1 per bit.
     pub fn degree_round(&self, deg: &mut [[u16; 64]; ROWS], r: usize) {
-        const CAP: u16 = 511;
         let g = &self.geo;
+        let nc = g.cells();
+        let cap = (8 * nc - 1) as u16;
         // κ on every column: bit i = x_i ^ (!x_{i+1} & x_{i+2}) ^ (!x_{i+1} & !x_{i+3} & x_{i+4}).
         let x = *deg;
         for i in 0..ROWS {
-            for c in 0..64 {
+            for c in 0..nc {
                 let d = |k: usize| x[(i + k) % ROWS][c];
-                deg[i][c] = d(0).max(d(1) + d(2)).max(d(1) + d(3) + d(4)).min(CAP);
+                deg[i][c] = d(0).max(d(1) + d(2)).max(d(1) + d(3) + d(4)).min(cap);
             }
         }
         // src[p] = the cell whose content a move by `m` puts at cell `p`.
         let src = |m: &Mv| -> [usize; 64] {
             let mut t = [0; 64];
-            for c in 0..64 {
+            for c in 0..nc {
                 t[g.add(c, m)] = c;
             }
             t
@@ -241,8 +298,8 @@ impl Design {
         for h in &self.hunts {
             let (sp, so) = (src(&h.pm), src(&h.om));
             let (a, b) = (deg[h.pred], deg[h.other]);
-            for p in 0..64 {
-                deg[h.prey][p] = deg[h.prey][p].max(a[sp[p]] + b[so[p]]).min(CAP);
+            for p in 0..nc {
+                deg[h.prey][p] = deg[h.prey][p].max(a[sp[p]] + b[so[p]]).min(cap);
             }
         }
         for k in 0..8 {
@@ -250,7 +307,7 @@ impl Design {
             let dst = (k + self.jump) % 8;
             for m in self.leak_moves(k, r) {
                 let sp = src(&m);
-                for p in 0..64 {
+                for p in 0..nc {
                     deg[dst][p] = deg[dst][p].max(from[sp[p]]);
                 }
             }
@@ -259,7 +316,7 @@ impl Design {
             let from = deg[i];
             for m in self.spread_moves(i, r) {
                 let sp = src(&m);
-                for p in 0..64 {
+                for p in 0..nc {
                     deg[i][p] = deg[i][p].max(from[sp[p]]);
                 }
             }
@@ -274,7 +331,8 @@ impl Design {
         (0..rounds)
             .map(|t| {
                 self.degree_round(&mut deg, r0 + t);
-                let all = deg.iter().flatten();
+                let nc = self.geo.cells();
+                let all = deg.iter().flat_map(|row| row[..nc].iter());
                 (*all.clone().min().unwrap(), *all.max().unwrap())
             })
             .collect()
@@ -285,7 +343,7 @@ impl Design {
         kappa_columns(s);
         self.pheromone(s, r);
         for i in 0..ROWS {
-            s[i] ^= crate::RC[r % crate::ROUNDS][i];
+            s[i] ^= RC[r % RC_ROUNDS][i] & self.geo.mask();
         }
     }
 
@@ -481,7 +539,7 @@ impl Design {
     fn sym_forward(&self, f: &mut Cnf, mut s: Sym, r: usize, cost: &mut Vec<i32>) -> Sym {
         let g = &self.geo;
         for h in &self.hunts {
-            for c in 0..64 {
+            for c in 0..self.geo.cells() {
                 let (p, o) = (s[h.pred * 64 + g.add(c, &neg(&h.pm))], s[h.other * 64 + g.add(c, &neg(&h.om))]);
                 // An AND with an active input passes each output value with
                 // probability 1/2: 1 bit.
@@ -498,7 +556,7 @@ impl Design {
                 continue;
             }
             let src: Vec<i32> = s[k * 64..k * 64 + 64].to_vec();
-            for c in 0..64 {
+            for c in 0..self.geo.cells() {
                 let mut xs = vec![s[dst * 64 + c]];
                 xs.extend(ms.iter().map(|m| src[g.add(c, &neg(m))]));
                 s[dst * 64 + c] = f.xor(&xs);
@@ -507,7 +565,7 @@ impl Design {
         for i in 0..8 {
             let ms = self.spread_moves(i, r);
             let old: Vec<i32> = s[i * 64..i * 64 + 64].to_vec();
-            for c in 0..64 {
+            for c in 0..self.geo.cells() {
                 let mut xs = vec![old[c]];
                 xs.extend(ms.iter().map(|m| old[g.add(c, &neg(m))]));
                 s[i * 64 + c] = f.xor(&xs);
@@ -523,7 +581,7 @@ impl Design {
         for i in 0..8 {
             let ms = self.spread_moves(i, r);
             let old: Vec<i32> = s[i * 64..i * 64 + 64].to_vec();
-            for c in 0..64 {
+            for c in 0..self.geo.cells() {
                 let mut xs = vec![old[c]];
                 xs.extend(ms.iter().map(|m| old[g.add(c, m)]));
                 s[i * 64 + c] = f.xor(&xs);
@@ -535,14 +593,14 @@ impl Design {
             if ms.is_empty() {
                 continue;
             }
-            for c in 0..64 {
+            for c in 0..self.geo.cells() {
                 let mut xs = vec![s[k * 64 + c]];
                 xs.extend(ms.iter().map(|m| s[dst * 64 + g.add(c, m)]));
                 s[k * 64 + c] = f.xor(&xs);
             }
         }
         for h in self.hunts.iter().rev() {
-            for c in 0..64 {
+            for c in 0..self.geo.cells() {
                 let u = s[h.prey * 64 + c];
                 // An AND under an active mask has correlation ±1/2: 2 bits.
                 cost.push(u);
@@ -595,7 +653,7 @@ impl Design {
     ) -> (Cnf, Vec<i32>, Vec<Sym>, Vec<Sym>) {
         let mut f = Cnf::default();
         let cell_or = |f: &mut Cnf, s: &Sym| -> Vec<i32> {
-            (0..64).map(|c| f.or(&(0..8).map(|i| s[i * 64 + c]).collect::<Vec<_>>())).collect()
+            (0..self.geo.cells()).map(|c| f.or(&(0..8).map(|i| s[i * 64 + c]).collect::<Vec<_>>())).collect()
         };
         let mut a: Vec<Sym> = vec![f.vars(512)];
         let mut es: Vec<Sym> = Vec::new();
@@ -607,7 +665,7 @@ impl Design {
             begins.push(units.len());
             if let Some(c) = cube {
                 f.at_most(&act, c[t]);
-                f.at_most(&act.iter().map(|x| -x).collect::<Vec<_>>(), 64 - c[t]);
+                f.at_most(&act.iter().map(|x| -x).collect::<Vec<_>>(), self.geo.cells() - c[t]);
             }
             if t == 0 {
                 f.add(vec![act[0]]);
@@ -633,7 +691,7 @@ impl Design {
                 }
             };
             let out = cell_or(&mut f, &e);
-            for c in 0..64 {
+            for c in 0..self.geo.cells() {
                 f.add(vec![-act[c], out[c]]);
                 f.add(vec![act[c], -out[c]]);
             }
@@ -723,7 +781,7 @@ pub struct Bound {
 /// Search down from a satisfying trail; if a step times out, search up
 /// from below for the proven part. `timeout` is per solver call, seconds.
 pub fn min_active(d: &Design, n: usize, start: usize, kind: Kind, timeout: u32) -> Bound {
-    let mut hi = 64 * 2 * n + 2 * 64 * d.hunts.len() * n;
+    let mut hi = d.geo.cells() * (2 * n + 2 * d.hunts.len() * n);
     let mut k = hi;
     loop {
         let (f, units) = d.model(n, start, k, kind);
@@ -986,14 +1044,14 @@ fn one_layer(d: &Design, s: usize, before: bool, m: usize, timeout: u32) -> Answ
         let mut cost = Vec::new();
         let y = d.sym_backward(&mut f, x.clone(), 0, &mut cost);
         let cells = |f: &mut Cnf, v: &Sym| -> Vec<i32> {
-            (0..64).map(|c| f.or(&(0..8).map(|i| v[i * 64 + c]).collect::<Vec<_>>())).collect()
+            (0..d.geo.cells()).map(|c| f.or(&(0..8).map(|i| v[i * 64 + c]).collect::<Vec<_>>())).collect()
         };
         let (cx, cy) = (cells(&mut f, &x), cells(&mut f, &y));
         let (fixed, counted) = if before { (cx, cy) } else { (cy, cx) };
         // Cell 0 of the fixed side is active (translation symmetry).
         f.add(vec![fixed[0]]);
         f.at_most(&fixed, s);
-        f.at_most(&fixed.iter().map(|v| -v).collect::<Vec<_>>(), 64 - s);
+        f.at_most(&fixed.iter().map(|v| -v).collect::<Vec<_>>(), d.geo.cells() - s);
         f.at_most(&counted, m);
         solve(&f, &counted, timeout)
     }
@@ -1033,9 +1091,9 @@ mod tests {
         for geo in ["64", "8x8", "4x4x4", "4x16", "2x4x8"] {
             let g = Geo::parse(geo).unwrap();
             for _ in 0..50 {
-                seed = crate::analysis::next_rand(&mut seed);
+                seed = next_rand(&mut seed);
                 let m: Mv = core::array::from_fn(|d| (seed >> (8 * d)) as i32 % 9 - 4);
-                let x = crate::analysis::next_rand(&mut seed);
+                let x = next_rand(&mut seed);
                 let y = g.mv(x, &m);
                 for c in 0..64 {
                     assert_eq!((x >> c) & 1, (y >> g.add(c, &m)) & 1, "{geo} {m:?}");
@@ -1102,8 +1160,8 @@ mod tests {
                 }
                 deg
             };
-            let base: State = core::array::from_fn(|_| crate::analysis::next_rand(&mut seed));
-            let vars: Vec<usize> = (0..14).map(|_| (crate::analysis::next_rand(&mut seed) % 512) as usize).collect();
+            let base: State = core::array::from_fn(|_| next_rand(&mut seed));
+            let vars: Vec<usize> = (0..14).map(|_| (next_rand(&mut seed) % 512) as usize).collect();
             let mut vars = vars;
             vars.sort();
             vars.dedup();
@@ -1169,7 +1227,7 @@ mod tests {
             }
         };
         for r in 0..6usize {
-            let x: State = core::array::from_fn(|_| crate::analysis::next_rand(&mut seed));
+            let x: State = core::array::from_fn(|_| next_rand(&mut seed));
             // Cell 0 active (the model fixes it), plus one more bit.
             let mut dx = [0u64; 8];
             dx[r % 8] |= 1;
@@ -1217,7 +1275,7 @@ mod tests {
         }
         let dot = |p: &State, q: &State| p.iter().zip(q).map(|(x, y)| (x & y).count_ones()).sum::<u32>() % 2;
         for _ in 0..64 {
-            let x: State = core::array::from_fn(|_| crate::analysis::next_rand(&mut seed));
+            let x: State = core::array::from_fn(|_| next_rand(&mut seed));
             let mut lx = x;
             d.pheromone(&mut lx, r);
             assert_eq!(dot(&u, &lx), dot(&ltu, &x));
@@ -1269,7 +1327,7 @@ impl Score {
 /// each call asks for a lighter trail, until one times out (`timeout`
 /// seconds per call). An upper bound on the minimum, never a proof.
 pub fn lightest_found(d: &Design, n: usize, kind: Kind, timeout: u32) -> usize {
-    let mut k = 64 * 2 * n + 2 * 64 * d.hunts.len() * n;
+    let mut k = d.geo.cells() * (2 * n + 2 * d.hunts.len() * n);
     let mut best = usize::MAX;
     loop {
         let (f, units) = d.model(n, 0, k, kind);
@@ -1295,7 +1353,13 @@ impl Score {
 }
 
 pub fn rounds_for(bits_per_2: usize) -> usize {
-    if bits_per_2 == 0 { usize::MAX } else { 2 * TARGET_BITS.div_ceil(bits_per_2) }
+    rounds_for_bits(bits_per_2, TARGET_BITS)
+}
+
+/// Rounds for every trail to weigh at least `target` bits, composing
+/// 2-round windows of `bits_per_2` proven bits.
+pub fn rounds_for_bits(bits_per_2: usize, target: usize) -> usize {
+    if bits_per_2 == 0 { usize::MAX } else { 2 * target.div_ceil(bits_per_2) }
 }
 
 /// Proven 2-round bounds (`timeout` per call) and the 3-round search
@@ -1308,7 +1372,7 @@ pub fn score(d: &Design, timeout: u32, filter: u32) -> Score {
         let e = s.spawn(|| lightest_found(d, 3, Kind::Linear, filter));
         (a.join().unwrap(), b.join().unwrap(), c.join().unwrap(), e.join().unwrap())
     });
-    Score { diff, lin, diff3, lin3, rounds: rounds_for(diff.lo).max(rounds_for(lin.lo)) }
+    Score { diff, lin, diff3, lin3, rounds: rounds_for_bits(diff.lo, 8 * d.geo.cells()).max(rounds_for_bits(lin.lo, 8 * d.geo.cells())) }
 }
 
 /// What a climb may change.
@@ -1319,7 +1383,7 @@ pub struct Freedoms {
 }
 
 fn rnd(seed: &mut u64, n: u64) -> u64 {
-    crate::analysis::next_rand(seed) % n
+    next_rand(seed) % n
 }
 
 impl Design {

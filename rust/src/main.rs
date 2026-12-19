@@ -1,4 +1,4 @@
-//! `pherohash [-l BYTES] [FILE...]`: print PheroHash-XOF output in hex.
+//! `pherohash [-l BYTES] [FILE...]`: print PheroHash output in hex (32 bytes by default).
 //! Reads standard input when no file is given.
 
 use std::io::Read;

@@ -451,7 +451,7 @@ fn main() {
             d.check().unwrap();
             let mut seed = 0x9e37_79b9_7f4a_7c15u64;
             let mut trans = Vec::new();
-            for c in 1..64usize {
+            for c in 1..d.geo.cells() {
                 let mut m = [0i32; 3];
                 let (mut rest, mut dim) = (c as u32, 0);
                 for (i, &n) in d.geo.dims.iter().enumerate() {
@@ -464,23 +464,23 @@ fn main() {
             }
             let mut commute = 0;
             for &m in &trans {
-                let x: pherohash::State = core::array::from_fn(|_| pherohash::analysis::next_rand(&mut seed));
-                let tx: pherohash::State = core::array::from_fn(|i| d.geo.mv(x[i], &m));
+                let x: pherohash::eco::State = core::array::from_fn(|_| pherohash::eco::next_rand(&mut seed));
+                let tx: pherohash::eco::State = core::array::from_fn(|i| d.geo.mv(x[i], &m));
                 // Pheromone layer only (κ acts on columns, so it also commutes with moves
                 // only when a column maps to a column, which is the case here by layout).
                 let (mut a, mut b) = (x, tx);
                 d.pheromone(&mut a, 0);
                 d.pheromone(&mut b, 0);
-                let ta: pherohash::State = core::array::from_fn(|i| d.geo.mv(a[i], &m));
+                let ta: pherohash::eco::State = core::array::from_fn(|i| d.geo.mv(a[i], &m));
                 commute += (ta == b) as usize;
             }
-            println!("pheromone layer commutes with {commute} of 63 translations (round 0: the layer is translation-equivariant)");
+            println!("pheromone layer commutes with {commute} of {} translations (round 0: the layer is translation-equivariant)", trans.len());
             let mut worst = 0;
-            for r in 0..pherohash::ROUNDS {
-                let kept = trans.iter().filter(|m| (0..8).all(|i| d.geo.mv(pherohash::RC[r][i], m) == pherohash::RC[r][i])).count();
+            for r in 0..pherohash::eco::RC_ROUNDS {
+                let kept = trans.iter().filter(|m| (0..8).all(|i| { let c = pherohash::eco::RC[r][i] & d.geo.mask(); d.geo.mv(c, m) == c })).count();
                 worst = worst.max(kept);
             }
-            println!("round constants left unchanged by a nonzero translation, any round: {worst} of 63 (0 = constants break every translation in every round)");
+            println!("round constants left unchanged by a nonzero translation, any round: {worst} of {} (0 = constants break every translation in every round)", trans.len());
         }
         Some("cnf") => {
             // The CNF `cert` would write, without solving: ROUNDS diff|lin W [DESIGN].
@@ -597,7 +597,7 @@ fn main() {
                 let cands: Vec<Design> = (0..BATCH)
                     .map(|_| {
                         let mut c = best.mutate(fr, &mut seed);
-                        if pherohash::analysis::next_rand(&mut seed) % 2 == 0 {
+                        if pherohash::eco::next_rand(&mut seed) % 2 == 0 {
                             c = c.mutate(fr, &mut seed);
                         }
                         c

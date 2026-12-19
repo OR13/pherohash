@@ -2,7 +2,7 @@
 name = "pherohash"
 version = "0.0.1"
 edition = "2024"
-description = "Experimental κ-grid sponge XOF (not for production use)"
+description = "PheroHash: a small experimental hash from a cellular automaton and pheromones (not for production use)"
 repository = "https://github.com/OR13/pherohash"
 publish = false
 

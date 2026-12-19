@@ -1,35 +1,27 @@
 # Working on PheroHash
 
-How to build, test and run the project. Layout, invariants and the rules for
-what may change are in [`CLAUDE.md`](CLAUDE.md); the road map is
-[`PLAN.md`](PLAN.md).
+How to build, test and change the project. Layout and invariants are in
+[`CLAUDE.md`](CLAUDE.md); the road map is [`PLAN.md`](PLAN.md).
 
-## Drafts
+## Draft
 
 ```sh
-make          # builds the .html and .txt of both drafts
+make          # builds draft-steele-pherohash.html and .txt
 ```
 
 The first `make` clones
 [i-d-template](https://github.com/martinthomson/i-d-template) into `lib/`.
-Pushing to `main` updates the editor's copies on GitHub Pages (the
-`gh-pages` branch):
-
-- <https://OR13.github.io/pherohash/draft-steele-pherohash.html> (specification)
-- <https://OR13.github.io/pherohash/draft-steele-pherohash-analysis.html> (analysis)
-
-Neither draft has been submitted to the IETF datatracker.
+Pushing to `main` updates the editor's copy on GitHub Pages:
+<https://OR13.github.io/pherohash/draft-steele-pherohash.html>. Nothing has
+been submitted to the IETF datatracker.
 
 ## Rust
 
 ```sh
 cd rust
 cargo test --release
-cargo run --release --example vectors         # regenerate the test vectors
-cargo run --release --example report          # proven bounds, diffusion, trail search
-cargo run --release --example bound -- 2      # SAT check of the 2-round bound
-echo -n abc | cargo run --release -q          # PheroHash-256
-cargo run --release -q -- -l 64 some-file     # 64 bytes of XOF output
+echo -n abc | cargo run --release -q          # 32 bytes of PheroHash output
+cargo run --release -q -- -l 64 some-file     # 64 bytes of output
 ```
 
 The SAT tests run the CaDiCaL bundled with the Lean toolchain (found under
@@ -41,39 +33,51 @@ Install [elan](https://github.com/leanprover/elan), then:
 
 ```sh
 cd lean
-lake build                     # spec, proofs, and test vectors via native_decide
-lake exe pherohash abc         # PheroHash-256 from the Lean model
+lake build                     # model, proofs, and test vectors via native_decide
+lake exe pherohash abc         # 16 bytes of PheroHash from the Lean model
 ```
 
-`PheroHash/Exercises.lean` holds theorems for the project owner to prove; it
-is not imported by the build. Do not fill in its `sorry`s unasked.
+`Tables.lean` takes about 5 minutes; it depends only on `Kappa.lean`, so
+changes to the specification do not rebuild it.
+
+## Changing the design
+
+The design lives in `designs/pherohash.txt` and `designs/rounds.txt`. After
+changing either:
+
+```sh
+python3 tools/gen.py --no-draft                                        # tables into Rust and Lean
+(cd rust && cargo run -q --release --example vectors > ../designs/vectors.txt)
+python3 tools/gen.py                                                   # vectors and tables everywhere
+(cd rust && cargo test --release) && (cd lean && lake build) && make
+```
+
+`python3 tools/gen.py --check` fails if any generated block is stale.
+`python3 tools/check_draft.py` re-implements the hash from the draft's text
+alone and compares it with the vectors; run it after any change to the
+draft's specification sections. CI runs both. Any change to the design invalidates `designs/certs.tsv`: redo the
+certificates.
+
+## The design tool
+
+```sh
+cd rust
+D=$(cat ../designs/pherohash.txt)
+cargo run --release --example eco -- bound 2 "$D"       # exact 2-round bounds
+cargo run --release --example eco -- score "$D"
+cargo run --release --example eco -- symmetry "$D"
+cargo run --release --example eco -- climb 4x4 ITERS SEED   # search; appends to ../hillclimb/eco.tsv
+```
 
 ## Certificates
 
 ```sh
-lean/certify.sh ROUNDS diff|lin W DESIGN_FILE OUT_DIR   # one certificate per start round
-lean/certify3.sh START...                               # 3-round differential, per start
+lean/certify.sh ROUNDS diff|lin W designs/pherohash.txt lean/certs/small
 ```
 
-A 3-round start needs about 180 GB of free disk, 26 GB of memory and 2.3
-hours. Checked results are in `hillclimb/certs.tsv` and
-`hillclimb/certs3.tsv`; the proofs themselves (`lean/certs/`) are not kept
-in git.
+writes one CNF and LRAT proof per start round, checks each in Lean and
+appends a line to `lean/certs/small/manifest.tsv`; copy the checked lines
+into `designs/certs.tsv`. Proofs (`lean/certs/`) are not kept in git.
 
-## Checking the draft against the code
-
-```sh
-(cd rust && cargo run -q --release --example candidate -- --rc) > /tmp/c.out
-python3 tools/check_draft.py draft-steele-pherohash-analysis.md /tmp/c.out hillclimb/candidate.txt
-```
-
-This re-implements the candidate from the analysis draft's text and tables
-and compares it with the Rust code. Run it after any change to the
-candidate or to the draft's description of it. The candidate's vectors are
-also in the draft's appendix and in `rust/tests/candidate.rs`.
-
-## Test vectors
-
-The draft appendix, `rust/tests/vectors.rs` and
-`lean/PheroHash/Vectors.lean` hold the same vectors. A change to the
-permutation, constants or padding must update all three.
+`lean/certify3.sh START...` is the 3-round driver for the 512-bit scale-up
+design (about 180 GB of disk and 2.3 hours per start round).

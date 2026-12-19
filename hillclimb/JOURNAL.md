@@ -450,3 +450,25 @@ accepted by `checkcubes` in 5617 s. With start 0 (2026-12-17) and starts
 (>= 19, 56 rounds) sets the provisional count: 56, doubled 112 (was 64 and
 128). Single trails only; not a security claim. This was the last compute
 that fits this machine (PLAN step 7).
+
+## 2026-12-19: one small algorithm
+
+The project now has a single algorithm, specified small so it can be proven:
+a 4x4 torus of 16 cells, 8 chemicals, 128-bit state. The AES-style baseline,
+the wide-trail code, the separate analysis draft, the paper and the Lean
+exercises were removed; the 8x8 design is parked as
+`designs/scaleup-8x8.txt` with its certificates.
+
+`eco.rs` now handles 16-cell geometries. `eco climb 4x4` (seed 1, 11 steps
+before it plateaued, about 5 minutes a step with other jobs running):
+random start 26 rounds -> **22 rounds** for a 128-bit single-trail bound,
+2-round bounds diff 15 (exact), lin 12 (exact). Lean-checked at all 4 start
+rounds in seconds (10-46 MB of proof each, against 1-2 GB at 8x8).
+3-round differential: exactly 26 at start 0 (7 minutes to find, 53 s to
+certify with the 2-round bound as a cap).
+
+Round count 44 = 2 * 22. Rate 8 bytes, capacity 64 bits: at most 32-bit
+collision resistance, by design.
+
+3-round differential >= 26 then Lean-checked at all 4 start rounds
+(44-85 s to solve, 20-31 s to check, 0.6-0.8 GB of proof each).

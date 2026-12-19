@@ -21,7 +21,6 @@ package-lock.json
 report.xml
 !requirements.txt
 /lib
-draft-steele-pherohash.xml
 /rust/target/
 /lean/.lake/
 
@@ -29,5 +28,4 @@ draft-steele-pherohash.xml
 lean/certs/
 
 # Tracked text files (the *.txt rule above is for built drafts)
-!hillclimb/candidate.txt
-!hillclimb/reduced.txt
+!designs/*.txt

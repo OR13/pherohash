@@ -1,64 +1,50 @@
 ![PheroHash](docs/pherohash-banner.jpg)
 
-> **Experimental. Not for production use.** PheroHash has had no outside
-> cryptanalysis and makes no security claim. To protect real data, use
-> SHA-3, SHAKE or BLAKE3.
+> **Experimental. Not for production use.** PheroHash is a small research
+> hash with at most 32 bits of collision resistance and no outside
+> cryptanalysis. To protect real data, use SHA-3, SHAKE or BLAKE3.
 
-PheroHash is a research hash function with variable-length output. Its
-design goal is a mixing step that borrows nothing from deployed hashes and
-whose strength claims are checked by machine.
+PheroHash is a hash function built from two things only: a cellular
+automaton and pheromones. It is kept small on purpose, so that its
+properties can be proven by machine before anything larger is built.
 
-**[Read the editor's copy of the draft](https://OR13.github.io/pherohash/draft-steele-pherohash.html)**
+**[Read the draft](https://OR13.github.io/pherohash/draft-steele-pherohash.html)**
 
 ## How it works
 
-PheroHash is a sponge: it absorbs the message 32 bytes at a time into a
-512-bit state, scrambles the state after each block, and then reads out as
-many output bytes as the caller asks for.
+The state is a 4 by 4 grid of 16 cells. Each cell holds 8 bits, one for
+each of 8 "chemicals", so the state is 128 bits. One round does two things:
 
-The state is a grid of 64 cells, and each cell holds 8 bits, one for each
-of 8 "chemicals". A round of scrambling has two parts:
+1. **React.** Inside every cell, a cellular automaton rule (κ) mixes the 8
+   chemicals.
+2. **Travel.** Chemicals move between cells as pheromones: they hunt
+   (interact through AND gates), leak into other chemicals of nearby cells,
+   and spread along trails that shift every round.
 
-1. **React.** Inside every cell, a small cellular automaton rule (κ) mixes
-   the 8 chemicals. This is the only nonlinear step in the specification.
-2. **Travel.** Chemicals move between cells, so a change in one cell
-   spreads to the others.
+The hash runs 44 rounds between blocks of input. It absorbs the message 8
+bytes at a time and can produce output of any length.
 
-The published specification uses a conventional shift-and-mix layer for the
-travel step, as a baseline. The candidate replacement is a "pheromone"
-layer on an 8 by 8 torus: chemicals leak into one another across nearby
-cells, spread along trails that shift every round, and interact through
-four AND-gate rules.
-The [analysis draft](https://OR13.github.io/pherohash/draft-steele-pherohash-analysis.html)
-describes the candidate.
+## What is proven
 
-## What is proven in Lean
+Each result below is checked by Lean 4.
 
-Every item below is checked by Lean 4 when the project builds or when a
-certificate is verified.
-
-| Result | Applies to |
+| Result | How |
 |---|---|
-| The Lean model produces the same test vectors as the Rust code and the draft | Specification |
-| κ is invertible on 8-bit cells (exhaustive) | Both |
-| κ's best differential has probability 56/256, and its best linear correlation is 1/2 (exhaustive) | Both |
-| Every 2-round differential trail costs at least 16 bits, at all 8 start rounds | Candidate |
-| Every 2-round linear trail costs at least 19 bits, at all 8 start rounds | Candidate |
-| Every 3-round differential trail costs at least 31 bits, at all 8 start rounds | Candidate |
+| The Lean model, the Rust code and the draft compute the same hash | Shared test vectors, checked at build |
+| κ is invertible on a cell | Exhaustive |
+| κ's best differential has probability 56/256 and its best linear correlation is 1/2 | Exhaustive |
+| Every differential trail over 2 rounds costs at least 15 bits | SAT proof, re-checked in Lean, at every start round |
+| Every linear trail over 2 rounds costs at least 12 bits | SAT proof, re-checked in Lean, at every start round |
+| Every differential trail over 3 rounds costs at least 26 bits | SAT proof, re-checked in Lean, at every start round |
 
-The trail bounds come from a SAT solver. Lean does not trust the solver:
-it re-checks each "no cheaper trail exists" proof with a verified checker,
-2,760 proofs in all.
+From the trail bounds, 22 rounds are enough for every single trail to cost
+at least 128 bits, the size of the state. The hash uses twice that.
 
-From these bounds, 56 rounds are enough for every single trail to cost at
-least 512 bits, the size of the state.
+What is not proven yet:
 
-What the proofs do not cover:
+- that the trail model and its SAT encoding are correct (they are tested);
+- anything about many trails acting together, or algebraic attacks;
+- that a larger version would be safe.
 
-- The program that translates the design into the solver's input is tested
-  Rust, not proven.
-- The bounds are for single trails. Many trails acting together, algebraic
-  attacks and attacks on the sponge mode are open.
-- A 3-round linear bound did not fit on the machine used.
-
-The analysis draft lists these open problems and asks for help with them.
+The draft lists these open problems, and [`PLAN.md`](PLAN.md) says what
+comes next.

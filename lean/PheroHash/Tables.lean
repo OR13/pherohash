@@ -8,7 +8,7 @@ Checked by compiled evaluation (`native_decide`, as in `Vectors.lean`),
 which trusts the Lean compiler, not just the kernel. Counts are out of 256
 inputs; correlations are out of 256 (so 128 means 1/2).
 -/
-import PheroHash.Spec
+import PheroHash.Kappa
 
 namespace PheroHash.Tables
 
