@@ -9,4 +9,5 @@ import PheroHash.Rounds
 import PheroHash.Gates
 import PheroHash.Vectors
 import PheroHash.Certs
+import PheroHash.Encoder
 import PheroHash.Tables
