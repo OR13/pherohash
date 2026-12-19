@@ -1,5 +1,7 @@
 # PheroHash
 
+![PheroHash: coloured pheromone trails mixing on a grid of cells](docs/pherohash.jpg)
+
 > **Experimental and for educational purposes only.** PheroHash is a learning
 > project (Internet-Draft writing, Lean 4, Rust). It has had no public
 > cryptanalysis and makes **no security claim**, including no 128-bit
