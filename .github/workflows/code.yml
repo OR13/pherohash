@@ -2,9 +2,9 @@ name: "Rust and Lean"
 
 on:
   push:
-    paths: ["rust/**", "lean/**", ".github/workflows/code.yml"]
+    paths: ["rust/**", "lean/**", "hillclimb/candidate.txt", ".github/workflows/code.yml"]
   pull_request:
-    paths: ["rust/**", "lean/**", ".github/workflows/code.yml"]
+    paths: ["rust/**", "lean/**", "hillclimb/candidate.txt", ".github/workflows/code.yml"]
 
 jobs:
   rust:
