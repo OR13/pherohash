@@ -922,6 +922,54 @@ pub fn at_least_cubes(
     }
 }
 
+/// A trail of the model: its weight in the model's units, the κ inputs
+/// `a[0..n]` and the κ outputs `e[0..n-1]` (the last κ's output is free).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Trail {
+    pub weight: usize,
+    pub a: Vec<State>,
+    pub e: Vec<State>,
+}
+
+/// A trail of weight at most `k` in the model of [`Design::model_full`],
+/// for experiments (`examples/attack.rs`); no certificate uses this.
+/// `extra` sees the literals of `a` and `e` (index `row * CELLS + cell`)
+/// and the first unused variable, and returns more clauses, for example to
+/// exclude trails found before; it may use variables from that one up.
+/// `Ok(None)`: no such trail; `Err(())`: timeout.
+#[allow(clippy::too_many_arguments, clippy::result_unit_err)]
+pub fn find_trail(
+    d: &Design,
+    n: usize,
+    start: usize,
+    kind: Kind,
+    k: usize,
+    known: &[usize],
+    timeout: u32,
+    extra: &dyn Fn(&[Vec<i32>], &[Vec<i32>], i32) -> Vec<Vec<i32>>,
+) -> Result<Option<Trail>, ()> {
+    let (mut f, units, a, e) = d.model_full(n, start, k, kind, known, None);
+    let more = extra(&a, &e, f.vars as i32 + 1);
+    f.vars = more.iter().flatten().map(|l| l.unsigned_abs()).fold(f.vars, u32::max);
+    f.clauses.extend(more);
+    match solve(&f, &units, timeout) {
+        Answer::Sat(weight, val) => {
+            let read = |s: &Vec<i32>| -> State {
+                let mut v = [0u16; ROWS];
+                for (b, &l) in s.iter().enumerate() {
+                    if val[l.unsigned_abs() as usize] == (l > 0) {
+                        v[b / CELLS] |= 1 << (b % CELLS);
+                    }
+                }
+                v
+            };
+            Ok(Some(Trail { weight, a: a.iter().map(read).collect(), e: e.iter().map(read).collect() }))
+        }
+        Answer::Unsat => Ok(None),
+        Answer::Unknown => Err(()),
+    }
+}
+
 /// Write the CNF for "every `n`-round trail weighs at least `w` bits" to
 /// `stem.cnf` and, if CaDiCaL finds it UNSAT, its text LRAT proof to
 /// `stem.lrat`, for checking in Lean (`lean/PheroHash/Certs.lean`).

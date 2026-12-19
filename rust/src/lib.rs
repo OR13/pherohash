@@ -28,6 +28,11 @@ extern crate std;
 #[cfg(feature = "std")]
 pub mod eco;
 
+/// Reduced-round attack experiments: evidence about how far direct
+/// attacks reach, never proof (not part of the hash).
+#[cfg(feature = "std")]
+pub mod attack;
+
 /// The instance this crate implements: `PH-<strength>`, the strength in bits
 /// it aims for, with `.unconfirmed` while that strength is not confirmed.
 pub const NAME: &str = "PH-32.unconfirmed";
