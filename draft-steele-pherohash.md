@@ -132,9 +132,10 @@ reports what has been proven about it. Its 128-bit permutation is built from
 two parts only: an invertible degree-3 cellular automaton rule (kappa) that
 reacts the 8 bits inside each of 16 cells, and a "pheromone" layer of moved
 copies, XORs and a few AND gates that carries bits between cells on a 4 by 4
-torus. The permutation is used in a sponge. Lower bounds on the weight of
-differential and linear trails are obtained from a SAT model, and every
-unsatisfiability result is checked by a verified checker in Lean 4.
+torus. The permutation is used in a sponge. The main result is that every
+differential and every linear trail over 3 rounds has weight at least 26
+bits; it comes from a SAT solver, and each of the solver's proofs is
+checked by a verified checker in Lean 4.
 
 PheroHash is deliberately small so that it can be tested and proven
 thoroughly before anything larger is built. It offers at most 32 bits of
@@ -391,76 +392,82 @@ Other domain bytes are reserved.
 
 # What Has Been Proven {#analysis}
 
-## Trail Model
+## The Argument {#argument}
 
-A differential (or linear) trail assigns a difference (or mask) to the state
-before every round. The model relaxes the permutation as follows:
+The strongest statement proven about PheroHash is:
 
-* kappa: a cell is active at the output if and only if it is active at the
-  input, at a cost of 2 bits. kappa's exact tables, checked exhaustively in
-  Lean, give a best differential probability of 56/256 (2.19 bits) and a
-  best absolute correlation of 1/2 (2 bits), so 2 bits is a lower bound in
-  both cases.
-* Hunt AND gates: an output bit may be active only if an input bit is; each
-  active AND costs 1 bit (differential) or 2 bits (linear).
-* Leak, spread and constants are exact (linear, or no effect on
-  differences).
+> In any 3 consecutive rounds, every differential trail and every linear
+> trail has weight at least 26 bits.
 
-Every real trail satisfies the model with at most its real weight, so "no
-model trail of weight below W" implies "no real trail of weight below W".
-The linear model is the transpose of the differential one.
+It holds whichever round the 3 rounds start at, and Lean has checked it.
 
-## SAT Encoding and Checking
+What it means: the two classic attacks on a permutation follow a pattern of
+differences, or of correlations, from round to round. Such a pattern is a
+trail, and its weight is its cost: a trail of weight `w` holds with
+probability (or squared correlation) `2^-w`. A trail is of no use to an
+attacker once its weight reaches the size of the state, 128 bits.
 
-The model over `n` rounds from start round `s` is written as CNF, with the
-weight bound as a sequential-counter cardinality constraint {{SINZ05}}, and
-solved with the CaDiCaL solver bundled with Lean. Bounds already proven for
-shorter windows cap the weight of every sub-window, in the spirit of
-Matsui's branch-and-bound {{MATSUI94}}; counting active S-boxes with solvers
-goes back to {{MOUHA11}}. Because leak and spread depend on `r mod 4`, each
-bound is proven for each of the 4 start rounds.
+What follows: weights add up over rounds. The 44 rounds of PheroHash
+contain 14 separate groups of 3 rounds, so every trail through the
+permutation has weight at least `14 * 26 = 364` bits. 15 rounds (5 groups,
+130 bits) would already pass 128; PheroHash uses 44, almost three times as
+many, as margin for the attacks this argument does not cover
+({{beyond}}).
 
-CaDiCaL writes an LRAT proof {{LRAT}} for each unsatisfiable CNF. A Lean 4
-{{LEAN4}} program checks it with `verifyCert`, the checker behind Lean's
-`bv_decide` tactic, whose soundness is proven in Lean. The solver is
-therefore not trusted.
+This is a statement about single trails. It is not a proof that PheroHash
+is secure.
 
-## Results {#results}
+## How It Is Proven {#method}
 
-| Bound | Start rounds | Status |
+1. **A model.** The permutation is replaced by a simpler one that an
+   attacker could only find easier:
+
+   * kappa: a cell is active at the output if and only if it is active at
+     the input, at a cost of 2 bits. kappa's exact tables, checked
+     exhaustively in Lean, give a best differential probability of 56/256
+     (2.19 bits) and a best absolute correlation of 1/2 (2 bits), so 2 bits
+     never overstates the cost.
+   * Hunt AND gates: an output bit may be active only if an input bit is;
+     each active AND costs 1 bit (differential) or 2 bits (linear).
+   * Leak, spread and constants are exact (they are linear, or do not
+     affect differences).
+
+   Every real trail is a trail of the model with at most its real weight.
+   The linear model is the transpose of the differential one.
+
+2. **A solver.** "Some trail over 3 rounds weighs less than 26 bits" is
+   written as a formula (CNF, with a sequential-counter cardinality
+   constraint {{SINZ05}}) and given to the CaDiCaL SAT solver, which
+   reports that it has no solution. Counting active S-boxes with solvers
+   goes back to {{MOUHA11}}; bounds already proven for 2 rounds are added
+   as extra clauses, in the spirit of Matsui's branch-and-bound
+   {{MATSUI94}}. Because leak and spread depend on `r mod 4`, this is done
+   for each of the 4 start rounds.
+
+3. **A check.** The solver is not trusted. It writes a proof of "no
+   solution" (LRAT {{LRAT}}), and a Lean 4 {{LEAN4}} program checks that
+   proof with `verifyCert`, the checker behind Lean's `bv_decide` tactic,
+   whose soundness is proven in Lean.
+
+| Certificate | Start rounds | Checked in Lean |
 |---|---|---|
-| 2-round differential >= 15 bits | all 4 | Lean-checked (4 certificates) |
-| 2-round linear >= 12 bits | all 4 | Lean-checked (4 certificates) |
-| 3-round differential >= 26 bits | all 4 | Lean-checked (4 certificates) |
-| 3-round linear | none | not yet proven |
-{: #tab-results title="Proven single-trail bounds"}
+| 3-round differential trails weigh at least 26 bits | all 4 | yes |
+| 3-round linear trails weigh at least 26 bits | all 4 | yes |
+| 2-round differential trails weigh at least 15 bits | all 4 | yes |
+| 2-round linear trails weigh at least 12 bits | all 4 | yes |
+{: #tab-results title="Certificates"}
 
-Both 2-round bounds are tight in the model: model trails of 15 bits
-(differential) and 12 bits (linear) exist. The 3-round
-differential bound is tight at start round 0 (a model trail of 26 bits
-exists).
-
-## Round Count {#rounds}
-
-Weights add over disjoint windows, so a proven bound of `w` bits per `n`
-rounds gives every trail over `n * ceil(128 / w)` rounds a weight of at
-least 128 bits, the size of the state. The 2-round bounds give
-`2 * ceil(128 / 15) = 18` rounds for differential trails and
-`2 * ceil(128 / 12) = 22` rounds for linear trails; the 3-round
-differential bound lowers the differential figure to
-`3 * ceil(128 / 26) = 15`. The larger figure, 22,
-is doubled to allow for attacks that start in the middle of the
-permutation, which gives the 44 rounds of {{permutation}}.
-
-This figure covers single trails only and is not a security claim.
+The 3-round bounds carry the argument; the 2-round bounds are the extra
+clauses of step 2. None of the four can be raised: at start round 0 a
+model trail of exactly that weight exists.
 
 ## What Is Not Proven {#beyond}
 
-* **The model and its encoding.** That the CNF is the trail model, and that
-  the model lower-bounds real trails, are tested in the Rust implementation
-  but not yet proven in Lean. So are the arithmetic that composes windows
-  into a round count and the claim that the permutation is a bijection
-  (argued in {{permutation}}, tested, not yet a Lean theorem).
+* **The model and the formula.** That every real trail is a trail of the
+  model, and that the formula given to the solver is the model, are tested
+  in the Rust implementation but not yet proven in Lean. The same holds for
+  the addition of weights over groups of rounds, and for the claim that the
+  permutation is a bijection (argued in {{permutation}} and tested).
 * **Many trails at once.** kappa maps one input difference to between 12
   and 99 output differences, so one model trail stands for many real ones.
   Single-trail bounds do not bound a differential or a linear hull.
@@ -472,7 +479,7 @@ This figure covers single trails only and is not a security claim.
   but no theorem excludes weaker invariants.
 * **The sponge.** Generic sponge security {{SPONGE-INDIFF}} assumes an
   ideal permutation. Attacks that start in the middle of the permutation
-  are covered only by the factor 2 in the round count.
+  are covered only by the margin in the round count.
 
 # Security Considerations
 
@@ -593,10 +600,13 @@ lean/certify.sh 2 diff 15 designs/pherohash.txt lean/certs/small
 lean/certify.sh 2 lin 12 designs/pherohash.txt lean/certs/small
 ECO_KNOWN=2,15 lean/certify.sh 3 diff 26 designs/pherohash.txt \
     lean/certs/small
+ECO_KNOWN=2,12 lean/certify.sh 3 lin 26 designs/pherohash.txt \
+    lean/certs/small
 ~~~
 
-`ECO_KNOWN=2,15` adds the proven 2-round bound as redundant clauses.
-Each certificate takes seconds to about 2 minutes to solve and check.
+`ECO_KNOWN` adds the proven 2-round bound as extra clauses. Each
+certificate takes between a few seconds and about 3 minutes to solve and
+check.
 
 CNF hashes and timings are recorded in `designs/certs.tsv`.
 

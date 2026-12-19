@@ -72,12 +72,13 @@ cargo run --release --example eco -- climb 4x4 ITERS SEED   # search; appends to
 ## Certificates
 
 ```sh
-lean/certify.sh ROUNDS diff|lin W designs/pherohash.txt lean/certs/small
+lean/certify.sh ROUNDS diff|lin W designs/pherohash.txt lean/certs/small [START...]
 ```
 
 writes one CNF and LRAT proof per start round, checks each in Lean and
 appends a line to `lean/certs/small/manifest.tsv`; copy the checked lines
-into `designs/certs.tsv`. Proofs (`lean/certs/`) are not kept in git.
+into `designs/certs.tsv`. Set `ECO_KNOWN=2,W2` to add the proven 2-round bound `W2`
+as extra clauses (needed for 3-round certificates to finish quickly). Proofs (`lean/certs/`) are not kept in git.
 
 `lean/certify3.sh START...` is the 3-round driver for the 512-bit scale-up
 design (about 180 GB of disk and 2.3 hours per start round).

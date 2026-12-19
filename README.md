@@ -26,19 +26,23 @@ bytes at a time and can produce output of any length.
 
 ## What is proven
 
-Each result below is checked by Lean 4.
+The main result, checked by Lean 4:
 
-| Result | How |
-|---|---|
-| The Lean model, the Rust code and the draft compute the same hash | Shared test vectors, checked at build |
-| κ is invertible on a cell | Exhaustive |
-| κ's best differential has probability 56/256 and its best linear correlation is 1/2 | Exhaustive |
-| Every differential trail over 2 rounds costs at least 15 bits | SAT proof, re-checked in Lean, at every start round |
-| Every linear trail over 2 rounds costs at least 12 bits | SAT proof, re-checked in Lean, at every start round |
-| Every differential trail over 3 rounds costs at least 26 bits | SAT proof, re-checked in Lean, at every start round |
+> In any 3 consecutive rounds, every differential trail and every linear
+> trail costs at least 26 bits.
 
-From the trail bounds, 22 rounds are enough for every single trail to cost
-at least 128 bits, the size of the state. The hash uses twice that.
+A trail is the path an attacker follows through the rounds, and its cost is
+how unlikely it is. Costs add up, so over the 44 rounds every trail costs at
+least 14 × 26 = 364 bits. An attack needs a trail cheaper than 128 bits, the
+size of the state. 15 rounds would already be enough; the hash uses 44 as
+margin.
+
+The bound comes from a SAT solver. Lean does not trust the solver: it
+re-checks each of the solver's proofs with a verified checker, at every
+start round.
+
+Lean also checks that the Lean model and the Rust code compute the same
+hash as the draft's test vectors, and that κ is invertible on a cell.
 
 What is not proven yet:
 

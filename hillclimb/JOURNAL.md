@@ -472,3 +472,13 @@ collision resistance, by design.
 
 3-round differential >= 26 then Lean-checked at all 4 start rounds
 (44-85 s to solve, 20-31 s to check, 0.6-0.8 GB of proof each).
+
+## 2026-12-19: 3-round linear >= 26, all starts; one argument
+
+`eco windows 3 lin`: exactly 26 at start 0 (23 minutes to find). With the
+2-round bound as a cap, each start round certifies in 64-118 s and checks
+in Lean in 29-43 s (0.8-1.3 GB of proof). So every differential and every
+linear trail over 3 rounds weighs at least 26 bits, at all 4 start rounds.
+By the 3-round rule 15 rounds reach 128 bits (30 doubled); the round count
+stays 44 as margin (user's decision). The draft now leads with this one
+statement.

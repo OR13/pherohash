@@ -47,15 +47,16 @@ were removed (they are in the git history and in `hillclimb/JOURNAL.md`).
 
 PheroHash is the 4x4 design in `designs/pherohash.txt`, found by a short
 hill climb (11 steps) scored by exact 2-round bounds. 44 rounds, rate 8
-bytes, capacity 64 bits.
+bytes, capacity 64 bits. The draft presents one argument: the 3-round
+trail bound.
 
 | Claim | Status |
 |---|---|
 | Draft, Rust and Lean describe the same function | checked: shared vectors, generated tables, and an implementation written from the draft alone (`tools/check_draft.py`) |
-| 2-round differential ≥ 15 bits and linear ≥ 12 bits, all 4 start rounds | **Lean-checked** (`designs/certs.tsv`); both are tight in the model |
-| 3-round differential ≥ 26 bits, all 4 start rounds | **Lean-checked**; tight at start 0 |
-| 3-round linear | not yet proven |
-| 22 rounds for a 128-bit single-trail bound (linear 2·⌈128/12⌉ = 22; differential 3·⌈128/26⌉ = 15), doubled to 44 | arithmetic on the checked bounds, not in Lean |
+| **Main result:** every differential and every linear trail over 3 rounds weighs ≥ 26 bits, all 4 start rounds | **Lean-checked** (`designs/certs.tsv`); tight at start 0 |
+| 2-round differential ≥ 15 bits and linear ≥ 12 bits, all 4 start rounds | **Lean-checked**; used as extra clauses for the 3-round proofs |
+| Every trail over the 44 rounds weighs ≥ 14·26 = 364 bits (15 rounds already give 130 ≥ 128) | arithmetic on the checked bounds, not in Lean |
+| 44 rounds | kept from the 2-round figure (2·22) as margin; the 3-round rule would allow 30 (decided 2026-12-19) |
 | The permutation is a bijection | argued in the draft and tested (`permutation_inverts`), not yet a Lean theorem |
 | Round constants break all 15 translations in every round | Rust check (`eco symmetry`) |
 | Degree | upper bounds only: 3, 27, then the trivial 127 from round 3; proves nothing about the true degree |
@@ -98,8 +99,10 @@ assuming only the definition in `Spec.lean`.
 
 ### C. Stronger bounds, which a small state makes possible
 
-- [ ] Exact trail bounds over more rounds (4, 5, 6): fewer rounds needed,
-      or more margin.
+- [x] 3-round bounds, both kinds, all start rounds (26 bits; 1 to 3
+      minutes per certificate).
+- [ ] Exact trail bounds over more rounds (4, 5, 6): a stronger statement
+      per round.
 - [ ] Bounds on differentials and linear hulls, not only single trails:
       with 16 cells, summing over the trails of a window may be feasible.
 - [ ] Integral distinguishers: a division-property model, checked like the
