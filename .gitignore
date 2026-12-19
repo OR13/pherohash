@@ -27,3 +27,7 @@ draft-steele-pherohash.xml
 
 # SAT certificates (large; regenerate with `eco cert`)
 lean/certs/
+
+# Tracked text files (the *.txt rule above is for built drafts)
+!hillclimb/candidate.txt
+!hillclimb/reduced.txt
