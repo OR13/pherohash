@@ -488,10 +488,9 @@ the name keeps its suffix.
    written as a formula (CNF, with a sequential-counter cardinality
    constraint {{SINZ05}}) and given to the CaDiCaL SAT solver, which
    reports that it has no solution. Counting active S-boxes with solvers
-   goes back to {{MOUHA11}}; bounds already proven for 2 rounds are added
-   as extra clauses, in the spirit of Matsui's branch-and-bound
-   {{MATSUI94}}. Because leak and spread depend on `r mod 4`, this is done
-   for each of the 4 start rounds.
+   goes back to {{MOUHA11}}. The formula contains the model and the weight
+   limit and nothing else. Because leak and spread depend on `r mod 4`,
+   this is done for each of the 4 start rounds.
 
 3. **A check.** The solver is not trusted. It writes a proof of "no
    solution" (LRAT {{LRAT}}), and a Lean 4 {{LEAN4}} program checks that
@@ -506,8 +505,11 @@ the name keeps its suffix.
 | 2-round linear trails weigh at least 12 bits | all 4 | yes |
 {: #tab-results title="Certificates for PH-32.unconfirmed"}
 
-The 3-round bounds carry the argument; the 2-round bounds are the extra
-clauses of step 2. None of the four can be raised: at start round 0 a
+The 3-round bounds carry the argument; the 2-round bounds are independent
+results. When searching for a bound, the tool adds bounds already proven
+for shorter windows as extra clauses, in the spirit of Matsui's
+branch-and-bound {{MATSUI94}}; the certificates do not use them. None of
+the four can be raised: at start round 0 a
 model trail of exactly that weight exists.
 
 ## Other Lean Theorems {#lean}
@@ -625,13 +627,11 @@ From the repository {{REPO}}:
 ~~~
 lean/certify.sh 2 diff 15 designs/ph-32.txt lean/certs/ph-32
 lean/certify.sh 2 lin 12 designs/ph-32.txt lean/certs/ph-32
-ECO_KNOWN=2,15 lean/certify.sh 3 diff 26 designs/ph-32.txt \
-    lean/certs/ph-32
-ECO_KNOWN=2,12 lean/certify.sh 3 lin 26 designs/ph-32.txt \
-    lean/certs/ph-32
+lean/certify.sh 3 diff 26 designs/ph-32.txt lean/certs/ph-32
+lean/certify.sh 3 lin 26 designs/ph-32.txt lean/certs/ph-32
 ~~~
 
-`ECO_KNOWN` adds the proven 2-round bound as extra clauses. Each
+Each
 certificate takes between a few seconds and about 3 minutes to solve and
 check.
 

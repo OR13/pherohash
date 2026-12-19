@@ -78,5 +78,5 @@ lean/certify.sh ROUNDS diff|lin W designs/ph-32.txt lean/certs/ph-32 [START...]
 
 writes one CNF and LRAT proof per start round, checks each in Lean and
 appends a line to `lean/certs/ph-32/manifest.tsv`; copy the checked lines
-into `designs/ph-32-certs.tsv`. Set `ECO_KNOWN=2,W2` to add the proven 2-round bound `W2`
-as extra clauses (needed for 3-round certificates to finish quickly). Proofs (`lean/certs/`) are not kept in git.
+into `designs/ph-32-certs.tsv`. Certificates use the plain model: `ECO_KNOWN` affects only the search
+commands (`windows`, `prove`), not `cert` or `cnf`. Proofs (`lean/certs/`) are not kept in git.

@@ -57,7 +57,7 @@ trail bound.
 |---|---|
 | Draft, Rust and Lean describe the same function | checked: shared vectors, generated tables, and an implementation written from the draft alone (`tools/check_draft.py`) |
 | **Main result:** every differential and every linear trail over 3 rounds weighs ≥ 26 bits, all 4 start rounds | **Lean-checked** (`designs/ph-32-certs.tsv`); tight at start 0 |
-| 2-round differential ≥ 15 bits and linear ≥ 12 bits, all 4 start rounds | **Lean-checked**; used as extra clauses for the 3-round proofs |
+| 2-round differential ≥ 15 bits and linear ≥ 12 bits, all 4 start rounds | **Lean-checked**, independent of the 3-round certificates |
 | If every 3 rounds weigh ≥ 26 bits, the 44 rounds weigh ≥ 364 and any 15 more than 128 | **Lean theorem** (`weight_44`, `weight_15`) |
 | Real trails obey the model, and the solver's formula is the model | tested Rust, **not proven**: the trusted link |
 | 44 rounds | kept from the 2-round figure (2·22) as margin; the 3-round rule would allow 30 (decided 2026-12-19) |
