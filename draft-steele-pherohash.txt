@@ -14,20 +14,22 @@ Expires: 22 June 2027
 
 Abstract
 
-   This document specifies PheroHash, a small experimental hash
-   function, and reports what has been proven about it.  Its 128-bit
-   permutation is built from two parts only: an invertible degree-3
-   cellular automaton rule (kappa) that reacts the 8 bits inside each of
-   16 cells, and a "pheromone" layer of moved copies, XORs and a few AND
-   gates that carries bits between cells on a 4 by 4 torus.  The
-   permutation is used in a sponge.  The main result is that every
-   differential and every linear trail over 3 rounds has weight at least
-   26 bits; it comes from a SAT solver, and each of the solver's proofs
-   is checked by a verified checker in Lean 4.
+   This document specifies PH-32.unconfirmed, the first and smallest
+   instance of the experimental PheroHash hash function, and reports
+   what has been proven about it.  Its 128-bit permutation is built from
+   two parts only: an invertible degree-3 cellular automaton rule
+   (kappa) that reacts the 8 bits inside each of 16 cells, and a
+   "pheromone" layer of moved copies, XORs and a few AND gates that
+   carries bits between cells on a 4 by 4 torus.  The permutation is
+   used in a sponge.  The main result is that every differential and
+   every linear trail over 3 rounds has weight at least 26 bits; it
+   comes from a SAT solver, and each of the solver's proofs is checked
+   by a verified checker in Lean 4.
 
-   PheroHash is deliberately small so that it can be tested and proven
-   thoroughly before anything larger is built.  It offers at most 32
-   bits of collision resistance and MUST NOT be used to protect data.
+   The name states a target of 32 bits of strength and that this target
+   is not confirmed.  The instance is deliberately small so that it can
+   be tested and proven thoroughly before anything larger is built.  It
+   MUST NOT be used to protect data.
 
 About This Document
 
@@ -73,27 +75,28 @@ Table of Contents
 
    1.  Introduction
    2.  Conventions and Definitions
-   3.  State
-   4.  The Permutation
-     4.1.  React
-     4.2.  Hunt
-     4.3.  Leak
-     4.4.  Spread
-     4.5.  Add Constant
-     4.6.  Parameters
-     4.7.  Invertibility
-   5.  Sponge Construction
-     5.1.  Padding
-     5.2.  Absorbing and Squeezing
-   6.  What Has Been Proven
-     6.1.  The Argument
-     6.2.  How It Is Proven
-     6.3.  What Is Not Proven
-   7.  Security Considerations
-   8.  IANA Considerations
-   9.  References
-     9.1.  Normative References
-     9.2.  Informative References
+   3.  Names
+   4.  State
+   5.  The Permutation
+     5.1.  React
+     5.2.  Hunt
+     5.3.  Leak
+     5.4.  Spread
+     5.5.  Add Constant
+     5.6.  Parameters
+     5.7.  Invertibility
+   6.  Sponge Construction
+     6.1.  Padding
+     6.2.  Absorbing and Squeezing
+   7.  What Has Been Proven
+     7.1.  The Argument
+     7.2.  How It Is Proven
+     7.3.  What Is Not Proven
+   8.  Security Considerations
+   9.  IANA Considerations
+   10. References
+     10.1.  Normative References
+     10.2.  Informative References
    Appendix A.  Test Vectors
    Appendix B.  The Design in Text Form
    Appendix C.  Reproducing the Results
@@ -117,18 +120,19 @@ Table of Contents
 
    No general theorem bounds the trails of such a design, so bounds are
    proven case by case with a SAT solver and checked in Lean.  That is
-   only practical on a small state.  This document therefore specifies a
-   small PheroHash, with a 128-bit state, and treats it as the object of
-   study:
+   only practical on a small state.  This document therefore specifies
+   one small instance, PH-32.unconfirmed (Section 3), with a 128-bit
+   state, and treats it as the object of study:
 
-   *  Section 3 to Section 5 specify it precisely enough that
+   *  Section 4 to Section 6 specify it precisely enough that
       independent implementations agree; and
 
-   *  Section 6 states what has been proven, how, and what has not.
+   *  Section 7 states what has been proven, how, and what has not.
 
-      *Status.* PheroHash has had no outside cryptanalysis.  With a
-      64-bit capacity, the best possible collision resistance is 32
-      bits.  Do not use it to protect data.
+      *Status.* PH-32.unconfirmed has had no outside cryptanalysis.
+      With a 64-bit capacity, the best possible collision resistance is
+      32 bits, and even that is not confirmed.  Do not use it to protect
+      data.
 
 2.  Conventions and Definitions
 
@@ -168,18 +172,70 @@ Table of Contents
 
    Weight:  -log2 of a probability or of a squared correlation, in bits.
 
-3.  State
+3.  Names
+
+   PheroHash is the name of the family: hash functions built from kappa
+   and the pheromone layer.  One member of the family, with all its
+   parameters fixed, is an instance, and an instance is named:
+
+   PH-<strength>[.unconfirmed]
+
+   <strength>:  The strength the instance aims for, in bits: half the
+      capacity of its sponge, which is the most collision resistance the
+      sponge could give if its permutation had no weakness.
+
+   .unconfirmed:  Present while that strength is a target and not an
+      established fact.  It is part of the name.  This document sets no
+      condition for removing it; only a later version of this document
+      can do so.
+
+   This document defines one instance:
+
+              +====================+========================+
+              | Parameter          | PH-32.unconfirmed      |
+              +====================+========================+
+              | Grid               | 4 by 4 torus, 16 cells |
+              +--------------------+------------------------+
+              | Chemicals per cell | 8                      |
+              +--------------------+------------------------+
+              | State              | 128 bits               |
+              +--------------------+------------------------+
+              | Rounds             | 44                     |
+              +--------------------+------------------------+
+              | Rate               | 64 bits (8 bytes)      |
+              +--------------------+------------------------+
+              | Capacity           | 64 bits                |
+              +--------------------+------------------------+
+              | Target strength    | 32 bits, not confirmed |
+              +--------------------+------------------------+
+              | Move tables        | Section 5.6            |
+              +--------------------+------------------------+
+
+               Table 1: The instance defined by this document
+
+   Two rules keep instances apart:
+
+   1.  Every result in this document is a result about PH-
+       32.unconfirmed, and says so.
+
+   2.  A result about one instance says nothing about another.  A larger
+       instance would have its own move tables, round count and proofs.
+
+   In the rest of this document, "the permutation" and "the hash" mean
+   those of PH-32.unconfirmed.
+
+4.  State
 
    The state S is eight 16-bit words S[0] to S[7], 128 bits in total: 16
    cells of 8 chemicals each.
 
-4.  The Permutation
+5.  The Permutation
 
    The permutation P applies 44 rounds, numbered r = 0 to 43.  Round r
    applies five steps in order: react, hunt, leak, spread and add
    constant.
 
-4.1.  React
+5.1.  React
 
    Inside every cell, the 8 chemicals form a ring, and kappa is applied
    to it.  For a ring of bits x_0, ..., x_7 (indices modulo 8), kappa
@@ -199,16 +255,16 @@ Table of Contents
    React is the only step that mixes the chemicals of a cell with degree
    3.
 
-4.2.  Hunt
+5.2.  Hunt
 
-   For each hunt (p, q, m, o, n) of Table 2, in order:
+   For each hunt (p, q, m, o, n) of Table 3, in order:
 
    S[p] = S[p] XOR (MOVE(S[q], m) AND NOT MOVE(S[o], n))
 
    A "predator" chemical q reaches the "prey" chemical p of another cell
    unless a third chemical o is present.
 
-4.3.  Leak
+5.3.  Leak
 
    For k = 0 to 7, in order, with src = S[k] read at the start of step
    k:
@@ -218,7 +274,7 @@ Table of Contents
 
    Chemical k leaks into chemical k + J of other cells.
 
-4.4.  Spread
+5.4.  Spread
 
    For i = 0 to 7, with x = S[i] read at the start of step i:
 
@@ -230,7 +286,7 @@ Table of Contents
    Since moves are taken modulo 4, the leak and spread of round r depend
    only on r mod 4.
 
-4.5.  Add Constant
+5.5.  Add Constant
 
    For each row i, S[i] = S[i] XOR RC[r][i].
 
@@ -244,7 +300,7 @@ Table of Contents
    For r = 0 to 43 and then i = 0 to 7, clock the register 64 times and
    set RC[r][i] to the low 16 bits of L.
 
-4.6.  Parameters
+5.6.  Parameters
 
    Moves are written (a, b).
 
@@ -270,7 +326,7 @@ Table of Contents
       | 7 | (-1,-1) (0,-2)         | (0,1) | (0,-2) (-1,1)  | (0,0) |
       +---+------------------------+-------+----------------+-------+
 
-                   Table 1: Leak, spread and drift moves
+                   Table 2: Leak, spread and drift moves
 
            +========+============+========+=========+=========+
            | prey p | predator q | move m | other o | move n  |
@@ -284,12 +340,12 @@ Table of Contents
            | 4      | 5          | (1,1)  | 6       | (0,-2)  |
            +--------+------------+--------+---------+---------+
 
-                  Table 2: Hunts, applied in this order
+                  Table 3: Hunts, applied in this order
 
    Appendix B gives the same parameters in the one-line form that the
    tools read.
 
-4.7.  Invertibility
+5.7.  Invertibility
 
    Each step is invertible, so P is a permutation of the 128-bit state:
 
@@ -307,7 +363,7 @@ Table of Contents
       round, so u has an odd number of terms and u^4 = 1: applying the
       spread three more times undoes it.
 
-5.  Sponge Construction
+6.  Sponge Construction
 
    PheroHash uses the sponge construction [SPONGE] with:
 
@@ -319,7 +375,7 @@ Table of Contents
    2) + 7 of row S[floor(p / 2)], so bytes map onto rows in little-
    endian order.
 
-5.1.  Padding
+6.1.  Padding
 
    Given a message M of any length in bytes and a domain byte D with 0 <
    D < 0x80, padding appends D, then zero bytes, then sets the most
@@ -335,7 +391,7 @@ Table of Contents
    This is the multi-rate padding with a domain-separation suffix used
    by SHAKE [FIPS202].
 
-5.2.  Absorbing and Squeezing
+6.2.  Absorbing and Squeezing
 
    PheroHash(M, L):
        S = 0 (all rows zero)
@@ -351,14 +407,14 @@ Table of Contents
    The output for a shorter L is a prefix of the output for a longer
    one.  Other domain bytes are reserved.
 
-6.  What Has Been Proven
+7.  What Has Been Proven
 
-6.1.  The Argument
+7.1.  The Argument
 
-   The strongest statement proven about PheroHash is:
+   The strongest statement proven about PH-32.unconfirmed is:
 
-      In any 3 consecutive rounds, every differential trail and every
-      linear trail has weight at least 26 bits.
+      PH-32.unconfirmed: in any 3 consecutive rounds, every differential
+      trail and every linear trail has weight at least 26 bits.
 
    It holds whichever round the 3 rounds start at, and Lean has checked
    it.
@@ -370,17 +426,18 @@ Table of Contents
    trail is of no use to an attacker once its weight reaches the size of
    the state, 128 bits.
 
-   What follows: weights add up over rounds.  The 44 rounds of PheroHash
-   contain 14 separate groups of 3 rounds, so every trail through the
-   permutation has weight at least 14 * 26 = 364 bits. 15 rounds (5
-   groups, 130 bits) would already pass 128; PheroHash uses 44, almost
-   three times as many, as margin for the attacks this argument does not
-   cover (Section 6.3).
+   What follows: weights add up over rounds.  The 44 rounds of the
+   permutation contain 14 separate groups of 3 rounds, so every trail
+   through the permutation has weight at least 14 * 26 = 364 bits. 15
+   rounds (5 groups, 130 bits) would already pass 128; the instance uses
+   44, almost three times as many, as margin for the attacks this
+   argument does not cover (Section 7.3).
 
-   This is a statement about single trails.  It is not a proof that
-   PheroHash is secure.
+   This is a statement about single trails.  It is not a proof that PH-
+   32.unconfirmed is secure, and it does not confirm the 32-bit target:
+   the name keeps its suffix.
 
-6.2.  How It Is Proven
+7.2.  How It Is Proven
 
    1.  *A model.* The permutation is replaced by a simpler one that an
        attacker could only find easier:
@@ -433,20 +490,20 @@ Table of Contents
      | at least 12 bits            |              |                 |
      +-----------------------------+--------------+-----------------+
 
-                          Table 3: Certificates
+               Table 4: Certificates for PH-32.unconfirmed
 
    The 3-round bounds carry the argument; the 2-round bounds are the
    extra clauses of step 2.  None of the four can be raised: at start
    round 0 a model trail of exactly that weight exists.
 
-6.3.  What Is Not Proven
+7.3.  What Is Not Proven
 
    *  *The model and the formula.* That every real trail is a trail of
       the model, and that the formula given to the solver is the model,
       are tested in the Rust implementation but not yet proven in Lean.
       The same holds for the addition of weights over groups of rounds,
       and for the claim that the permutation is a bijection (argued in
-      Section 4 and tested).
+      Section 5 and tested).
 
    *  *Many trails at once.* kappa maps one input difference to between
       12 and 99 output differences, so one model trail stands for many
@@ -466,26 +523,26 @@ Table of Contents
       ideal permutation.  Attacks that start in the middle of the
       permutation are covered only by the margin in the round count.
 
-7.  Security Considerations
+8.  Security Considerations
 
-   PheroHash is a research object.  It has had no outside cryptanalysis
-   and MUST NOT be used to protect data.
+   PH-32.unconfirmed is a research object.  It has had no outside
+   cryptanalysis and MUST NOT be used to protect data.
 
    The 64-bit capacity limits collision resistance to 32 bits and
    preimage resistance to 64 bits even if the permutation were ideal; a
    collision can be found by brute force on a laptop.  That is intended:
    the function is small so that its permutation can be tested
    exhaustively in places and proven thoroughly.  The proven statements
-   are those of Section 6 and nothing more.  They concern single trails
-   and are not a proof of security.
+   are those of Section 7 and nothing more.  They concern single trails,
+   are not a proof of security, and apply to this instance only.
 
-8.  IANA Considerations
+9.  IANA Considerations
 
    This document has no IANA actions.
 
-9.  References
+10.  References
 
-9.1.  Normative References
+10.1.  Normative References
 
    [RFC2119]  Bradner, S., "Key words for use in RFCs to Indicate
               Requirement Levels", BCP 14, RFC 2119,
@@ -496,7 +553,7 @@ Table of Contents
               2119 Key Words", BCP 14, RFC 8174, DOI 10.17487/RFC8174,
               May 2017, <https://www.rfc-editor.org/rfc/rfc8174>.
 
-9.2.  Informative References
+10.2.  Informative References
 
    [DAEMEN95] Daemen, J., "Cipher and hash function design: strategies
               based on linear and differential cryptanalysis", PhD
@@ -587,24 +644,24 @@ Appendix B.  The Design in Text Form
         4/5/1.1/6/0.-2
 
    The tools take it as a single line, with the line breaks and leading
-   spaces removed (the file designs/pherohash.txt in [REPO]).
+   spaces removed (the file designs/ph-32.txt in [REPO]).
 
 Appendix C.  Reproducing the Results
 
    From the repository [REPO]:
 
-   lean/certify.sh 2 diff 15 designs/pherohash.txt lean/certs/small
-   lean/certify.sh 2 lin 12 designs/pherohash.txt lean/certs/small
-   ECO_KNOWN=2,15 lean/certify.sh 3 diff 26 designs/pherohash.txt \
-       lean/certs/small
-   ECO_KNOWN=2,12 lean/certify.sh 3 lin 26 designs/pherohash.txt \
-       lean/certs/small
+   lean/certify.sh 2 diff 15 designs/ph-32.txt lean/certs/ph-32
+   lean/certify.sh 2 lin 12 designs/ph-32.txt lean/certs/ph-32
+   ECO_KNOWN=2,15 lean/certify.sh 3 diff 26 designs/ph-32.txt \
+       lean/certs/ph-32
+   ECO_KNOWN=2,12 lean/certify.sh 3 lin 26 designs/ph-32.txt \
+       lean/certs/ph-32
 
    ECO_KNOWN adds the proven 2-round bound as extra clauses.  Each
    certificate takes between a few seconds and about 3 minutes to solve
    and check.
 
-   CNF hashes and timings are recorded in designs/certs.tsv.
+   CNF hashes and timings are recorded in designs/ph-32-certs.tsv.
 
 Acknowledgments
 

@@ -7,8 +7,9 @@
 <title>PheroHash: A Small Hash Function from a Cellular Automaton and Pheromones</title>
 <meta content="Orie Steele" name="author">
 <meta content="
-       This document specifies PheroHash, a small experimental hash function, and
-reports what has been proven about it. Its 128-bit permutation is built from
+       This document specifies PH-32.unconfirmed, the first and smallest instance
+of the experimental PheroHash hash function, and reports what has been
+proven about it. Its 128-bit permutation is built from
 two parts only: an invertible degree-3 cellular automaton rule (kappa) that
 reacts the 8 bits inside each of 16 cells, and a &quot;pheromone&quot; layer of moved
 copies, XORs and a few AND gates that carries bits between cells on a 4 by 4
@@ -16,9 +17,10 @@ torus. The permutation is used in a sponge. The main result is that every
 differential and every linear trail over 3 rounds has weight at least 26
 bits; it comes from a SAT solver, and each of the solver's proofs is
 checked by a verified checker in Lean 4. 
-       PheroHash is deliberately small so that it can be tested and proven
-thoroughly before anything larger is built. It offers at most 32 bits of
-collision resistance and  MUST NOT  be used to protect data. 
+       The name states a target of 32 bits of strength and that this target is
+not confirmed. The instance is deliberately small so that it can be tested
+and proven thoroughly before anything larger is built. It  MUST NOT  be used
+to protect data. 
     " name="description">
 <meta content="xml2rfc 3.35.0" name="generator">
 <meta content="hash function" name="keyword">
@@ -1090,8 +1092,9 @@ svg {
 <h1 id="title">PheroHash: A Small Hash Function from a Cellular Automaton and Pheromones</h1>
 <section id="section-abstract">
       <h2 id="abstract"><a href="#abstract" class="selfRef">Abstract</a></h2>
-<p id="section-abstract-1">This document specifies PheroHash, a small experimental hash function, and
-reports what has been proven about it. Its 128-bit permutation is built from
+<p id="section-abstract-1">This document specifies PH-32.unconfirmed, the first and smallest instance
+of the experimental PheroHash hash function, and reports what has been
+proven about it. Its 128-bit permutation is built from
 two parts only: an invertible degree-3 cellular automaton rule (kappa) that
 reacts the 8 bits inside each of 16 cells, and a "pheromone" layer of moved
 copies, XORs and a few AND gates that carries bits between cells on a 4 by 4
@@ -1099,9 +1102,10 @@ torus. The permutation is used in a sponge. The main result is that every
 differential and every linear trail over 3 rounds has weight at least 26
 bits; it comes from a SAT solver, and each of the solver's proofs is
 checked by a verified checker in Lean 4.<a href="#section-abstract-1" class="pilcrow">¶</a></p>
-<p id="section-abstract-2">PheroHash is deliberately small so that it can be tested and proven
-thoroughly before anything larger is built. It offers at most 32 bits of
-collision resistance and <span class="bcp14">MUST NOT</span> be used to protect data.<a href="#section-abstract-2" class="pilcrow">¶</a></p>
+<p id="section-abstract-2">The name states a target of 32 bits of strength and that this target is
+not confirmed. The instance is deliberately small so that it can be tested
+and proven thoroughly before anything larger is built. It <span class="bcp14">MUST NOT</span> be used
+to protect data.<a href="#section-abstract-2" class="pilcrow">¶</a></p>
 </section>
 <section class="note rfcEditorRemove" id="section-note.1">
       <h2 id="name-about-this-document">
@@ -1166,90 +1170,93 @@ collision resistance and <span class="bcp14">MUST NOT</span> be used to protect 
             <p id="section-toc.1-1.2.1" class="keepWithNext"><a href="#section-2" class="auto internal xref">2</a>.  <a href="#name-conventions-and-definitions" class="internal xref">Conventions and Definitions</a></p>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3">
-            <p id="section-toc.1-1.3.1" class="keepWithNext"><a href="#section-3" class="auto internal xref">3</a>.  <a href="#name-state" class="internal xref">State</a></p>
+            <p id="section-toc.1-1.3.1" class="keepWithNext"><a href="#section-3" class="auto internal xref">3</a>.  <a href="#name-names" class="internal xref">Names</a></p>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4">
-            <p id="section-toc.1-1.4.1"><a href="#section-4" class="auto internal xref">4</a>.  <a href="#name-the-permutation" class="internal xref">The Permutation</a></p>
-<ul class="compact toc ulBare ulEmpty">
-<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.1">
-                <p id="section-toc.1-1.4.2.1.1"><a href="#section-4.1" class="auto internal xref">4.1</a>.  <a href="#name-react" class="internal xref">React</a></p>
-</li>
-              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.2">
-                <p id="section-toc.1-1.4.2.2.1"><a href="#section-4.2" class="auto internal xref">4.2</a>.  <a href="#name-hunt" class="internal xref">Hunt</a></p>
-</li>
-              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.3">
-                <p id="section-toc.1-1.4.2.3.1"><a href="#section-4.3" class="auto internal xref">4.3</a>.  <a href="#name-leak" class="internal xref">Leak</a></p>
-</li>
-              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.4">
-                <p id="section-toc.1-1.4.2.4.1"><a href="#section-4.4" class="auto internal xref">4.4</a>.  <a href="#name-spread" class="internal xref">Spread</a></p>
-</li>
-              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.5">
-                <p id="section-toc.1-1.4.2.5.1"><a href="#section-4.5" class="auto internal xref">4.5</a>.  <a href="#name-add-constant" class="internal xref">Add Constant</a></p>
-</li>
-              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.6">
-                <p id="section-toc.1-1.4.2.6.1"><a href="#section-4.6" class="auto internal xref">4.6</a>.  <a href="#name-parameters" class="internal xref">Parameters</a></p>
-</li>
-              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.7">
-                <p id="section-toc.1-1.4.2.7.1"><a href="#section-4.7" class="auto internal xref">4.7</a>.  <a href="#name-invertibility" class="internal xref">Invertibility</a></p>
-</li>
-            </ul>
+            <p id="section-toc.1-1.4.1"><a href="#section-4" class="auto internal xref">4</a>.  <a href="#name-state" class="internal xref">State</a></p>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5">
-            <p id="section-toc.1-1.5.1"><a href="#section-5" class="auto internal xref">5</a>.  <a href="#name-sponge-construction" class="internal xref">Sponge Construction</a></p>
+            <p id="section-toc.1-1.5.1"><a href="#section-5" class="auto internal xref">5</a>.  <a href="#name-the-permutation" class="internal xref">The Permutation</a></p>
 <ul class="compact toc ulBare ulEmpty">
 <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.1">
-                <p id="section-toc.1-1.5.2.1.1"><a href="#section-5.1" class="auto internal xref">5.1</a>.  <a href="#name-padding" class="internal xref">Padding</a></p>
+                <p id="section-toc.1-1.5.2.1.1"><a href="#section-5.1" class="auto internal xref">5.1</a>.  <a href="#name-react" class="internal xref">React</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.2">
-                <p id="section-toc.1-1.5.2.2.1"><a href="#section-5.2" class="auto internal xref">5.2</a>.  <a href="#name-absorbing-and-squeezing" class="internal xref">Absorbing and Squeezing</a></p>
+                <p id="section-toc.1-1.5.2.2.1"><a href="#section-5.2" class="auto internal xref">5.2</a>.  <a href="#name-hunt" class="internal xref">Hunt</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.3">
+                <p id="section-toc.1-1.5.2.3.1"><a href="#section-5.3" class="auto internal xref">5.3</a>.  <a href="#name-leak" class="internal xref">Leak</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.4">
+                <p id="section-toc.1-1.5.2.4.1"><a href="#section-5.4" class="auto internal xref">5.4</a>.  <a href="#name-spread" class="internal xref">Spread</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.5">
+                <p id="section-toc.1-1.5.2.5.1"><a href="#section-5.5" class="auto internal xref">5.5</a>.  <a href="#name-add-constant" class="internal xref">Add Constant</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.6">
+                <p id="section-toc.1-1.5.2.6.1"><a href="#section-5.6" class="auto internal xref">5.6</a>.  <a href="#name-parameters" class="internal xref">Parameters</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.7">
+                <p id="section-toc.1-1.5.2.7.1"><a href="#section-5.7" class="auto internal xref">5.7</a>.  <a href="#name-invertibility" class="internal xref">Invertibility</a></p>
 </li>
             </ul>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6">
-            <p id="section-toc.1-1.6.1"><a href="#section-6" class="auto internal xref">6</a>.  <a href="#name-what-has-been-proven" class="internal xref">What Has Been Proven</a></p>
+            <p id="section-toc.1-1.6.1"><a href="#section-6" class="auto internal xref">6</a>.  <a href="#name-sponge-construction" class="internal xref">Sponge Construction</a></p>
 <ul class="compact toc ulBare ulEmpty">
 <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.1">
-                <p id="section-toc.1-1.6.2.1.1"><a href="#section-6.1" class="auto internal xref">6.1</a>.  <a href="#name-the-argument" class="internal xref">The Argument</a></p>
+                <p id="section-toc.1-1.6.2.1.1"><a href="#section-6.1" class="auto internal xref">6.1</a>.  <a href="#name-padding" class="internal xref">Padding</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.2">
-                <p id="section-toc.1-1.6.2.2.1"><a href="#section-6.2" class="auto internal xref">6.2</a>.  <a href="#name-how-it-is-proven" class="internal xref">How It Is Proven</a></p>
-</li>
-              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.3">
-                <p id="section-toc.1-1.6.2.3.1"><a href="#section-6.3" class="auto internal xref">6.3</a>.  <a href="#name-what-is-not-proven" class="internal xref">What Is Not Proven</a></p>
+                <p id="section-toc.1-1.6.2.2.1"><a href="#section-6.2" class="auto internal xref">6.2</a>.  <a href="#name-absorbing-and-squeezing" class="internal xref">Absorbing and Squeezing</a></p>
 </li>
             </ul>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7">
-            <p id="section-toc.1-1.7.1"><a href="#section-7" class="auto internal xref">7</a>.  <a href="#name-security-considerations" class="internal xref">Security Considerations</a></p>
-</li>
-          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.8">
-            <p id="section-toc.1-1.8.1"><a href="#section-8" class="auto internal xref">8</a>.  <a href="#name-iana-considerations" class="internal xref">IANA Considerations</a></p>
-</li>
-          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9">
-            <p id="section-toc.1-1.9.1"><a href="#section-9" class="auto internal xref">9</a>.  <a href="#name-references" class="internal xref">References</a></p>
+            <p id="section-toc.1-1.7.1"><a href="#section-7" class="auto internal xref">7</a>.  <a href="#name-what-has-been-proven" class="internal xref">What Has Been Proven</a></p>
 <ul class="compact toc ulBare ulEmpty">
-<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9.2.1">
-                <p id="section-toc.1-1.9.2.1.1"><a href="#section-9.1" class="auto internal xref">9.1</a>.  <a href="#name-normative-references" class="internal xref">Normative References</a></p>
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7.2.1">
+                <p id="section-toc.1-1.7.2.1.1"><a href="#section-7.1" class="auto internal xref">7.1</a>.  <a href="#name-the-argument" class="internal xref">The Argument</a></p>
 </li>
-              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9.2.2">
-                <p id="section-toc.1-1.9.2.2.1"><a href="#section-9.2" class="auto internal xref">9.2</a>.  <a href="#name-informative-references" class="internal xref">Informative References</a></p>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7.2.2">
+                <p id="section-toc.1-1.7.2.2.1"><a href="#section-7.2" class="auto internal xref">7.2</a>.  <a href="#name-how-it-is-proven" class="internal xref">How It Is Proven</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7.2.3">
+                <p id="section-toc.1-1.7.2.3.1"><a href="#section-7.3" class="auto internal xref">7.3</a>.  <a href="#name-what-is-not-proven" class="internal xref">What Is Not Proven</a></p>
 </li>
             </ul>
 </li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.8">
+            <p id="section-toc.1-1.8.1"><a href="#section-8" class="auto internal xref">8</a>.  <a href="#name-security-considerations" class="internal xref">Security Considerations</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9">
+            <p id="section-toc.1-1.9.1"><a href="#section-9" class="auto internal xref">9</a>.  <a href="#name-iana-considerations" class="internal xref">IANA Considerations</a></p>
+</li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10">
-            <p id="section-toc.1-1.10.1"><a href="#appendix-A" class="auto internal xref">Appendix A</a>.  <a href="#name-test-vectors" class="internal xref">Test Vectors</a></p>
+            <p id="section-toc.1-1.10.1"><a href="#section-10" class="auto internal xref">10</a>. <a href="#name-references" class="internal xref">References</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10.2.1">
+                <p id="section-toc.1-1.10.2.1.1"><a href="#section-10.1" class="auto internal xref">10.1</a>.  <a href="#name-normative-references" class="internal xref">Normative References</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10.2.2">
+                <p id="section-toc.1-1.10.2.2.1"><a href="#section-10.2" class="auto internal xref">10.2</a>.  <a href="#name-informative-references" class="internal xref">Informative References</a></p>
+</li>
+            </ul>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.11">
-            <p id="section-toc.1-1.11.1"><a href="#appendix-B" class="auto internal xref">Appendix B</a>.  <a href="#name-the-design-in-text-form" class="internal xref">The Design in Text Form</a></p>
+            <p id="section-toc.1-1.11.1"><a href="#appendix-A" class="auto internal xref">Appendix A</a>.  <a href="#name-test-vectors" class="internal xref">Test Vectors</a></p>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12">
-            <p id="section-toc.1-1.12.1"><a href="#appendix-C" class="auto internal xref">Appendix C</a>.  <a href="#name-reproducing-the-results" class="internal xref">Reproducing the Results</a></p>
+            <p id="section-toc.1-1.12.1"><a href="#appendix-B" class="auto internal xref">Appendix B</a>.  <a href="#name-the-design-in-text-form" class="internal xref">The Design in Text Form</a></p>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13">
-            <p id="section-toc.1-1.13.1"><a href="#appendix-D" class="auto internal xref"></a><a href="#name-acknowledgments" class="internal xref">Acknowledgments</a></p>
+            <p id="section-toc.1-1.13.1"><a href="#appendix-C" class="auto internal xref">Appendix C</a>.  <a href="#name-reproducing-the-results" class="internal xref">Reproducing the Results</a></p>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.14">
-            <p id="section-toc.1-1.14.1"><a href="#appendix-E" class="auto internal xref"></a><a href="#name-authors-address" class="internal xref">Author's Address</a></p>
+            <p id="section-toc.1-1.14.1"><a href="#appendix-D" class="auto internal xref"></a><a href="#name-acknowledgments" class="internal xref">Acknowledgments</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.15">
+            <p id="section-toc.1-1.15.1"><a href="#appendix-E" class="auto internal xref"></a><a href="#name-authors-address" class="internal xref">Author's Address</a></p>
 </li>
         </ul>
 </nav>
@@ -1272,22 +1279,23 @@ ring whose size is not a multiple of 6 <span>[<a href="#DAEMEN95" class="cite xr
 kappa on rings of 8 bits.<a href="#section-1-2" class="pilcrow">¶</a></p>
 <p id="section-1-3">No general theorem bounds the trails of such a design, so bounds are proven
 case by case with a SAT solver and checked in Lean. That is only practical
-on a small state. This document therefore specifies a small PheroHash, with
-a 128-bit state, and treats it as the object of study:<a href="#section-1-3" class="pilcrow">¶</a></p>
+on a small state. This document therefore specifies one small instance,
+PH-32.unconfirmed (<a href="#names" class="auto internal xref">Section 3</a>), with a 128-bit state, and treats it as the
+object of study:<a href="#section-1-3" class="pilcrow">¶</a></p>
 <ul class="normal">
 <li class="normal" id="section-1-4.1">
-          <p id="section-1-4.1.1"><a href="#state" class="auto internal xref">Section 3</a> to <a href="#sponge" class="auto internal xref">Section 5</a> specify it precisely enough that independent
+          <p id="section-1-4.1.1"><a href="#state" class="auto internal xref">Section 4</a> to <a href="#sponge" class="auto internal xref">Section 6</a> specify it precisely enough that independent
 implementations agree; and<a href="#section-1-4.1.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="section-1-4.2">
-          <p id="section-1-4.2.1"><a href="#analysis" class="auto internal xref">Section 6</a> states what has been proven, how, and what has not.<a href="#section-1-4.2.1" class="pilcrow">¶</a></p>
+          <p id="section-1-4.2.1"><a href="#analysis" class="auto internal xref">Section 7</a> states what has been proven, how, and what has not.<a href="#section-1-4.2.1" class="pilcrow">¶</a></p>
 </li>
       </ul>
 <ul class="normal ulEmpty">
 <li class="normal ulEmpty" id="section-1-5.1">
-          <p id="section-1-5.1.1"><strong>Status.</strong> PheroHash has had no outside cryptanalysis. With a 64-bit
-capacity, the best possible collision resistance is 32 bits. Do not use it
-to protect data.<a href="#section-1-5.1.1" class="pilcrow">¶</a></p>
+          <p id="section-1-5.1.1"><strong>Status.</strong> PH-32.unconfirmed has had no outside cryptanalysis. With a
+64-bit capacity, the best possible collision resistance is 32 bits, and
+even that is not confirmed. Do not use it to protect data.<a href="#section-1-5.1.1" class="pilcrow">¶</a></p>
 </li>
       </ul>
 </section>
@@ -1361,127 +1369,224 @@ nonzero.<a href="#section-2-2.16.1" class="pilcrow">¶</a></p>
 </dl>
 </section>
 </div>
-<div id="state">
+<div id="names">
 <section id="section-3">
-      <h2 id="name-state">
-<a href="#section-3" class="section-number selfRef">3. </a><a href="#name-state" class="section-name selfRef">State</a>
+      <h2 id="name-names">
+<a href="#section-3" class="section-number selfRef">3. </a><a href="#name-names" class="section-name selfRef">Names</a>
       </h2>
-<p id="section-3-1">The state <code>S</code> is eight 16-bit words <code>S[0]</code> to <code>S[7]</code>, 128 bits in total:
-16 cells of 8 chemicals each.<a href="#section-3-1" class="pilcrow">¶</a></p>
+<p id="section-3-1">PheroHash is the name of the family: hash functions built from kappa and
+the pheromone layer. One member of the family, with all its parameters
+fixed, is an instance, and an instance is named:<a href="#section-3-1" class="pilcrow">¶</a></p>
+<div class="alignLeft art-text artwork" id="section-3-2">
+<pre>
+PH-&lt;strength&gt;[.unconfirmed]
+</pre><a href="#section-3-2" class="pilcrow">¶</a>
+</div>
+<span class="break"></span><dl class="dlParallel" id="section-3-3">
+        <dt id="section-3-3.1">
+<code>&lt;strength&gt;</code>:</dt>
+        <dd style="margin-left: 1.5em" id="section-3-3.2">
+          <p id="section-3-3.2.1">The strength the instance aims for, in bits: half the capacity of its
+sponge, which is the most collision resistance the sponge could give if
+its permutation had no weakness.<a href="#section-3-3.2.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-3-3.3">
+<code>.unconfirmed</code>:</dt>
+        <dd style="margin-left: 1.5em" id="section-3-3.4">
+          <p id="section-3-3.4.1">Present while that strength is a target and not an established fact. It
+is part of the name. This document sets no condition for removing it;
+only a later version of this document can do so.<a href="#section-3-3.4.1" class="pilcrow">¶</a></p>
+</dd>
+      <dd class="break"></dd>
+</dl>
+<p id="section-3-4">This document defines one instance:<a href="#section-3-4" class="pilcrow">¶</a></p>
+<span id="name-the-instance-defined-by-thi"></span><div id="tab-instance">
+<table class="center" id="table-1">
+        <caption>
+<a href="#table-1" class="selfRef">Table 1</a>:
+<a href="#name-the-instance-defined-by-thi" class="selfRef">The instance defined by this document</a>
+        </caption>
+<thead>
+          <tr>
+            <th class="text-left" rowspan="1" colspan="1">Parameter</th>
+            <th class="text-left" rowspan="1" colspan="1">PH-32.unconfirmed</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Grid</td>
+            <td class="text-left" rowspan="1" colspan="1">4 by 4 torus, 16 cells</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Chemicals per cell</td>
+            <td class="text-left" rowspan="1" colspan="1">8</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">State</td>
+            <td class="text-left" rowspan="1" colspan="1">128 bits</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Rounds</td>
+            <td class="text-left" rowspan="1" colspan="1">44</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Rate</td>
+            <td class="text-left" rowspan="1" colspan="1">64 bits (8 bytes)</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Capacity</td>
+            <td class="text-left" rowspan="1" colspan="1">64 bits</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Target strength</td>
+            <td class="text-left" rowspan="1" colspan="1">32 bits, not confirmed</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Move tables</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <a href="#parameters" class="auto internal xref">Section 5.6</a>
+</td>
+          </tr>
+        </tbody>
+      </table>
+</div>
+<p id="section-3-6">Two rules keep instances apart:<a href="#section-3-6" class="pilcrow">¶</a></p>
+<ol start="1" type="1" class="normal type-1" id="section-3-7">
+<li id="section-3-7.1">
+          <p id="section-3-7.1.1">Every result in this document is a result about PH-32.unconfirmed, and
+says so.<a href="#section-3-7.1.1" class="pilcrow">¶</a></p>
+</li>
+        <li id="section-3-7.2">
+          <p id="section-3-7.2.1">A result about one instance says nothing about another. A larger
+instance would have its own move tables, round count and proofs.<a href="#section-3-7.2.1" class="pilcrow">¶</a></p>
+</li>
+      </ol>
+<p id="section-3-8">In the rest of this document, "the permutation" and "the hash" mean those
+of PH-32.unconfirmed.<a href="#section-3-8" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="state">
+<section id="section-4">
+      <h2 id="name-state">
+<a href="#section-4" class="section-number selfRef">4. </a><a href="#name-state" class="section-name selfRef">State</a>
+      </h2>
+<p id="section-4-1">The state <code>S</code> is eight 16-bit words <code>S[0]</code> to <code>S[7]</code>, 128 bits in total:
+16 cells of 8 chemicals each.<a href="#section-4-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="permutation">
-<section id="section-4">
+<section id="section-5">
       <h2 id="name-the-permutation">
-<a href="#section-4" class="section-number selfRef">4. </a><a href="#name-the-permutation" class="section-name selfRef">The Permutation</a>
+<a href="#section-5" class="section-number selfRef">5. </a><a href="#name-the-permutation" class="section-name selfRef">The Permutation</a>
       </h2>
-<p id="section-4-1">The permutation <code>P</code> applies 44 rounds, numbered <code>r = 0</code> to
+<p id="section-5-1">The permutation <code>P</code> applies 44 rounds, numbered <code>r = 0</code> to
 <code>43</code>. Round <code>r</code> applies five steps in order: react, hunt, leak, spread
-and add constant.<a href="#section-4-1" class="pilcrow">¶</a></p>
+and add constant.<a href="#section-5-1" class="pilcrow">¶</a></p>
 <div id="kappa">
-<section id="section-4.1">
+<section id="section-5.1">
         <h3 id="name-react">
-<a href="#section-4.1" class="section-number selfRef">4.1. </a><a href="#name-react" class="section-name selfRef">React</a>
+<a href="#section-5.1" class="section-number selfRef">5.1. </a><a href="#name-react" class="section-name selfRef">React</a>
         </h3>
-<p id="section-4.1-1">Inside every cell, the 8 chemicals form a ring, and kappa is applied to it.
-For a ring of bits <code>x_0, ..., x_7</code> (indices modulo 8), kappa produces:<a href="#section-4.1-1" class="pilcrow">¶</a></p>
-<div class="alignLeft art-text artwork" id="section-4.1-2">
+<p id="section-5.1-1">Inside every cell, the 8 chemicals form a ring, and kappa is applied to it.
+For a ring of bits <code>x_0, ..., x_7</code> (indices modulo 8), kappa produces:<a href="#section-5.1-1" class="pilcrow">¶</a></p>
+<div class="alignLeft art-text artwork" id="section-5.1-2">
 <pre>
 y_j = x_j XOR ((NOT x_{j+1}) AND x_{j+2})
           XOR ((NOT x_{j+1}) AND (NOT x_{j+3}) AND x_{j+4})
-</pre><a href="#section-4.1-2" class="pilcrow">¶</a>
+</pre><a href="#section-5.1-2" class="pilcrow">¶</a>
 </div>
-<p id="section-4.1-3">Because row <code>i</code> holds chemical <code>i</code> of every cell, all 16 cells are
+<p id="section-5.1-3">Because row <code>i</code> holds chemical <code>i</code> of every cell, all 16 cells are
 processed at once. The new rows <code>S'</code> are computed from the old rows <code>S</code>
-(the update is not done in place):<a href="#section-4.1-3" class="pilcrow">¶</a></p>
-<div class="alignLeft art-text artwork" id="section-4.1-4">
+(the update is not done in place):<a href="#section-5.1-3" class="pilcrow">¶</a></p>
+<div class="alignLeft art-text artwork" id="section-5.1-4">
 <pre>
 for i = 0 to 7:
     S'[i] = S[i] XOR (NOT S[i+1] AND S[i+2])
                  XOR (NOT S[i+1] AND NOT S[i+3] AND S[i+4])
-</pre><a href="#section-4.1-4" class="pilcrow">¶</a>
+</pre><a href="#section-5.1-4" class="pilcrow">¶</a>
 </div>
-<p id="section-4.1-5">React is the only step that mixes the chemicals of a cell with degree 3.<a href="#section-4.1-5" class="pilcrow">¶</a></p>
+<p id="section-5.1-5">React is the only step that mixes the chemicals of a cell with degree 3.<a href="#section-5.1-5" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="hunt">
-<section id="section-4.2">
+<section id="section-5.2">
         <h3 id="name-hunt">
-<a href="#section-4.2" class="section-number selfRef">4.2. </a><a href="#name-hunt" class="section-name selfRef">Hunt</a>
+<a href="#section-5.2" class="section-number selfRef">5.2. </a><a href="#name-hunt" class="section-name selfRef">Hunt</a>
         </h3>
-<p id="section-4.2-1">For each hunt <code>(p, q, m, o, n)</code> of <a href="#tab-hunts" class="auto internal xref">Table 2</a>, in order:<a href="#section-4.2-1" class="pilcrow">¶</a></p>
-<div class="alignLeft art-text artwork" id="section-4.2-2">
+<p id="section-5.2-1">For each hunt <code>(p, q, m, o, n)</code> of <a href="#tab-hunts" class="auto internal xref">Table 3</a>, in order:<a href="#section-5.2-1" class="pilcrow">¶</a></p>
+<div class="alignLeft art-text artwork" id="section-5.2-2">
 <pre>
 S[p] = S[p] XOR (MOVE(S[q], m) AND NOT MOVE(S[o], n))
-</pre><a href="#section-4.2-2" class="pilcrow">¶</a>
+</pre><a href="#section-5.2-2" class="pilcrow">¶</a>
 </div>
-<p id="section-4.2-3">A "predator" chemical <code>q</code> reaches the "prey" chemical <code>p</code> of another cell
-unless a third chemical <code>o</code> is present.<a href="#section-4.2-3" class="pilcrow">¶</a></p>
+<p id="section-5.2-3">A "predator" chemical <code>q</code> reaches the "prey" chemical <code>p</code> of another cell
+unless a third chemical <code>o</code> is present.<a href="#section-5.2-3" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="leak">
-<section id="section-4.3">
+<section id="section-5.3">
         <h3 id="name-leak">
-<a href="#section-4.3" class="section-number selfRef">4.3. </a><a href="#name-leak" class="section-name selfRef">Leak</a>
+<a href="#section-5.3" class="section-number selfRef">5.3. </a><a href="#name-leak" class="section-name selfRef">Leak</a>
         </h3>
-<p id="section-4.3-1">For <code>k = 0</code> to <code>7</code>, in order, with <code>src = S[k]</code> read at the start of step
-<code>k</code>:<a href="#section-4.3-1" class="pilcrow">¶</a></p>
-<div class="alignLeft art-text artwork" id="section-4.3-2">
+<p id="section-5.3-1">For <code>k = 0</code> to <code>7</code>, in order, with <code>src = S[k]</code> read at the start of step
+<code>k</code>:<a href="#section-5.3-1" class="pilcrow">¶</a></p>
+<div class="alignLeft art-text artwork" id="section-5.3-2">
 <pre>
 S[(k + J) mod 8] = S[(k + J) mod 8]
     XOR (XOR over m in LEAK[k] of MOVE(src, m + r * LD[k]))
-</pre><a href="#section-4.3-2" class="pilcrow">¶</a>
+</pre><a href="#section-5.3-2" class="pilcrow">¶</a>
 </div>
-<p id="section-4.3-3">Chemical <code>k</code> leaks into chemical <code>k + J</code> of other cells.<a href="#section-4.3-3" class="pilcrow">¶</a></p>
+<p id="section-5.3-3">Chemical <code>k</code> leaks into chemical <code>k + J</code> of other cells.<a href="#section-5.3-3" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="spread">
-<section id="section-4.4">
+<section id="section-5.4">
         <h3 id="name-spread">
-<a href="#section-4.4" class="section-number selfRef">4.4. </a><a href="#name-spread" class="section-name selfRef">Spread</a>
+<a href="#section-5.4" class="section-number selfRef">5.4. </a><a href="#name-spread" class="section-name selfRef">Spread</a>
         </h3>
-<p id="section-4.4-1">For <code>i = 0</code> to <code>7</code>, with <code>x = S[i]</code> read at the start of step <code>i</code>:<a href="#section-4.4-1" class="pilcrow">¶</a></p>
-<div class="alignLeft art-text artwork" id="section-4.4-2">
+<p id="section-5.4-1">For <code>i = 0</code> to <code>7</code>, with <code>x = S[i]</code> read at the start of step <code>i</code>:<a href="#section-5.4-1" class="pilcrow">¶</a></p>
+<div class="alignLeft art-text artwork" id="section-5.4-2">
 <pre>
 S[i] = S[i] XOR (XOR over m in SPREAD[i] of MOVE(x, m + r * SD[i]))
-</pre><a href="#section-4.4-2" class="pilcrow">¶</a>
+</pre><a href="#section-5.4-2" class="pilcrow">¶</a>
 </div>
-<p id="section-4.4-3">Every chemical spreads to other cells along its own trails.<a href="#section-4.4-3" class="pilcrow">¶</a></p>
-<p id="section-4.4-4">The drifts <code>LD</code> and <code>SD</code> make the moves change from round to round. Since
+<p id="section-5.4-3">Every chemical spreads to other cells along its own trails.<a href="#section-5.4-3" class="pilcrow">¶</a></p>
+<p id="section-5.4-4">The drifts <code>LD</code> and <code>SD</code> make the moves change from round to round. Since
 moves are taken modulo 4, the leak and spread of round <code>r</code> depend only on
-<code>r mod 4</code>.<a href="#section-4.4-4" class="pilcrow">¶</a></p>
+<code>r mod 4</code>.<a href="#section-5.4-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="add-constant">
-<section id="section-4.5">
+<section id="section-5.5">
         <h3 id="name-add-constant">
-<a href="#section-4.5" class="section-number selfRef">4.5. </a><a href="#name-add-constant" class="section-name selfRef">Add Constant</a>
+<a href="#section-5.5" class="section-number selfRef">5.5. </a><a href="#name-add-constant" class="section-name selfRef">Add Constant</a>
         </h3>
-<p id="section-4.5-1">For each row <code>i</code>, <code>S[i] = S[i] XOR RC[r][i]</code>.<a href="#section-4.5-1" class="pilcrow">¶</a></p>
-<p id="section-4.5-2">The constants come from a 64-bit Galois linear feedback shift register with
+<p id="section-5.5-1">For each row <code>i</code>, <code>S[i] = S[i] XOR RC[r][i]</code>.<a href="#section-5.5-1" class="pilcrow">¶</a></p>
+<p id="section-5.5-2">The constants come from a 64-bit Galois linear feedback shift register with
 the primitive feedback polynomial <code>z^64 + z^4 + z^3 + z + 1</code>. Its state <code>L</code>
 starts at <code>0x6A09E667F3BCC908</code>, the first 64 bits of the fractional part of
-the square root of 2. One clock is:<a href="#section-4.5-2" class="pilcrow">¶</a></p>
-<div class="alignLeft art-text artwork" id="section-4.5-3">
+the square root of 2. One clock is:<a href="#section-5.5-2" class="pilcrow">¶</a></p>
+<div class="alignLeft art-text artwork" id="section-5.5-3">
 <pre>
 CLOCK(L) = ((L &lt;&lt; 1) mod 2^64) XOR (0x1B if bit 63 of L is set, else 0)
-</pre><a href="#section-4.5-3" class="pilcrow">¶</a>
+</pre><a href="#section-5.5-3" class="pilcrow">¶</a>
 </div>
-<p id="section-4.5-4">For <code>r = 0</code> to <code>43</code> and then <code>i = 0</code> to <code>7</code>, clock the register 64
-times and set <code>RC[r][i]</code> to the low 16 bits of <code>L</code>.<a href="#section-4.5-4" class="pilcrow">¶</a></p>
+<p id="section-5.5-4">For <code>r = 0</code> to <code>43</code> and then <code>i = 0</code> to <code>7</code>, clock the register 64
+times and set <code>RC[r][i]</code> to the low 16 bits of <code>L</code>.<a href="#section-5.5-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="parameters">
-<section id="section-4.6">
+<section id="section-5.6">
         <h3 id="name-parameters">
-<a href="#section-4.6" class="section-number selfRef">4.6. </a><a href="#name-parameters" class="section-name selfRef">Parameters</a>
+<a href="#section-5.6" class="section-number selfRef">5.6. </a><a href="#name-parameters" class="section-name selfRef">Parameters</a>
         </h3>
-<p id="section-4.6-1">Moves are written <code>(a, b)</code>.<a href="#section-4.6-1" class="pilcrow">¶</a></p>
-<p id="section-4.6-2">The leak offset is <code>J = 6</code>.<a href="#section-4.6-2" class="pilcrow">¶</a></p>
+<p id="section-5.6-1">Moves are written <code>(a, b)</code>.<a href="#section-5.6-1" class="pilcrow">¶</a></p>
+<p id="section-5.6-2">The leak offset is <code>J = 6</code>.<a href="#section-5.6-2" class="pilcrow">¶</a></p>
 <span id="name-leak-spread-and-drift-moves"></span><div id="tab-params">
-<table class="center" id="table-1">
+<table class="center" id="table-2">
           <caption>
-<a href="#table-1" class="selfRef">Table 1</a>:
+<a href="#table-2" class="selfRef">Table 2</a>:
 <a href="#name-leak-spread-and-drift-moves" class="selfRef">Leak, spread and drift moves</a>
           </caption>
 <thead>
@@ -1554,9 +1659,9 @@ times and set <code>RC[r][i]</code> to the low 16 bits of <code>L</code>.<a href
         </table>
 </div>
 <span id="name-hunts-applied-in-this-order"></span><div id="tab-hunts">
-<table class="center" id="table-2">
+<table class="center" id="table-3">
           <caption>
-<a href="#table-2" class="selfRef">Table 2</a>:
+<a href="#table-3" class="selfRef">Table 3</a>:
 <a href="#name-hunts-applied-in-this-order" class="selfRef">Hunts, applied in this order</a>
           </caption>
 <thead>
@@ -1600,34 +1705,34 @@ times and set <code>RC[r][i]</code> to the low 16 bits of <code>L</code>.<a href
           </tbody>
         </table>
 </div>
-<p id="section-4.6-5"><a href="#text-form" class="auto internal xref">Appendix B</a> gives the same parameters in the one-line form that the tools
-read.<a href="#section-4.6-5" class="pilcrow">¶</a></p>
+<p id="section-5.6-5"><a href="#text-form" class="auto internal xref">Appendix B</a> gives the same parameters in the one-line form that the tools
+read.<a href="#section-5.6-5" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="invertibility">
-<section id="section-4.7">
+<section id="section-5.7">
         <h3 id="name-invertibility">
-<a href="#section-4.7" class="section-number selfRef">4.7. </a><a href="#name-invertibility" class="section-name selfRef">Invertibility</a>
+<a href="#section-5.7" class="section-number selfRef">5.7. </a><a href="#name-invertibility" class="section-name selfRef">Invertibility</a>
         </h3>
-<p id="section-4.7-1">Each step is invertible, so <code>P</code> is a permutation of the 128-bit state:<a href="#section-4.7-1" class="pilcrow">¶</a></p>
+<p id="section-5.7-1">Each step is invertible, so <code>P</code> is a permutation of the 128-bit state:<a href="#section-5.7-1" class="pilcrow">¶</a></p>
 <ul class="normal">
-<li class="normal" id="section-4.7-2.1">
-            <p id="section-4.7-2.1.1">kappa is a bijection on a ring of 8 bits, because 8 is not a multiple of
-6 <span>[<a href="#KK26" class="cite xref">KK26</a>]</span>; this is also checked exhaustively in Lean.<a href="#section-4.7-2.1.1" class="pilcrow">¶</a></p>
+<li class="normal" id="section-5.7-2.1">
+            <p id="section-5.7-2.1.1">kappa is a bijection on a ring of 8 bits, because 8 is not a multiple of
+6 <span>[<a href="#KK26" class="cite xref">KK26</a>]</span>; this is also checked exhaustively in Lean.<a href="#section-5.7-2.1.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-4.7-2.2">
-            <p id="section-4.7-2.2.1">A hunt changes row <code>p</code> by a function of rows <code>q</code> and <code>o</code>, neither equal to
-<code>p</code>.<a href="#section-4.7-2.2.1" class="pilcrow">¶</a></p>
+          <li class="normal" id="section-5.7-2.2">
+            <p id="section-5.7-2.2.1">A hunt changes row <code>p</code> by a function of rows <code>q</code> and <code>o</code>, neither equal to
+<code>p</code>.<a href="#section-5.7-2.2.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-4.7-2.3">
-            <p id="section-4.7-2.3.1">A leak step changes one row by a function of a different row.<a href="#section-4.7-2.3.1" class="pilcrow">¶</a></p>
+          <li class="normal" id="section-5.7-2.3">
+            <p id="section-5.7-2.3.1">A leak step changes one row by a function of a different row.<a href="#section-5.7-2.3.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-4.7-2.4">
-            <p id="section-4.7-2.4.1">A spread multiplies a row, as an element of the group algebra of the
+          <li class="normal" id="section-5.7-2.4">
+            <p id="section-5.7-2.4.1">A spread multiplies a row, as an element of the group algebra of the
 torus over GF(2), by <code>u = 1 + (sum of the moves)</code>. Every <code>SPREAD[i]</code> has
 an even number of distinct nonzero moves in every round, so <code>u</code> has an
 odd number of terms and <code>u^4 = 1</code>: applying the spread three more times
-undoes it.<a href="#section-4.7-2.4.1" class="pilcrow">¶</a></p>
+undoes it.<a href="#section-5.7-2.4.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
 </section>
@@ -1635,50 +1740,50 @@ undoes it.<a href="#section-4.7-2.4.1" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="sponge">
-<section id="section-5">
+<section id="section-6">
       <h2 id="name-sponge-construction">
-<a href="#section-5" class="section-number selfRef">5. </a><a href="#name-sponge-construction" class="section-name selfRef">Sponge Construction</a>
+<a href="#section-6" class="section-number selfRef">6. </a><a href="#name-sponge-construction" class="section-name selfRef">Sponge Construction</a>
       </h2>
-<p id="section-5-1">PheroHash uses the sponge construction <span>[<a href="#SPONGE" class="cite xref">SPONGE</a>]</span> with:<a href="#section-5-1" class="pilcrow">¶</a></p>
+<p id="section-6-1">PheroHash uses the sponge construction <span>[<a href="#SPONGE" class="cite xref">SPONGE</a>]</span> with:<a href="#section-6-1" class="pilcrow">¶</a></p>
 <ul class="normal">
-<li class="normal" id="section-5-2.1">
-          <p id="section-5-2.1.1">rate <code>R = 8</code> bytes, held in rows <code>S[0]</code> to <code>S[3]</code>;<a href="#section-5-2.1.1" class="pilcrow">¶</a></p>
+<li class="normal" id="section-6-2.1">
+          <p id="section-6-2.1.1">rate <code>R = 8</code> bytes, held in rows <code>S[0]</code> to <code>S[3]</code>;<a href="#section-6-2.1.1" class="pilcrow">¶</a></p>
 </li>
-        <li class="normal" id="section-5-2.2">
-          <p id="section-5-2.2.1">capacity 64 bits, held in rows <code>S[4]</code> to <code>S[7]</code>.<a href="#section-5-2.2.1" class="pilcrow">¶</a></p>
+        <li class="normal" id="section-6-2.2">
+          <p id="section-6-2.2.1">capacity 64 bits, held in rows <code>S[4]</code> to <code>S[7]</code>.<a href="#section-6-2.2.1" class="pilcrow">¶</a></p>
 </li>
       </ul>
-<p id="section-5-3">Byte <code>p</code> of the rate, for <code>0 &lt;= p &lt; 8</code>, is bits <code>8 (p mod 2)</code> to
+<p id="section-6-3">Byte <code>p</code> of the rate, for <code>0 &lt;= p &lt; 8</code>, is bits <code>8 (p mod 2)</code> to
 <code>8 (p mod 2) + 7</code> of row <code>S[floor(p / 2)]</code>, so bytes map onto rows in
-little-endian order.<a href="#section-5-3" class="pilcrow">¶</a></p>
+little-endian order.<a href="#section-6-3" class="pilcrow">¶</a></p>
 <div id="padding">
-<section id="section-5.1">
+<section id="section-6.1">
         <h3 id="name-padding">
-<a href="#section-5.1" class="section-number selfRef">5.1. </a><a href="#name-padding" class="section-name selfRef">Padding</a>
+<a href="#section-6.1" class="section-number selfRef">6.1. </a><a href="#name-padding" class="section-name selfRef">Padding</a>
         </h3>
-<p id="section-5.1-1">Given a message <code>M</code> of any length in bytes and a domain byte <code>D</code> with
+<p id="section-6.1-1">Given a message <code>M</code> of any length in bytes and a domain byte <code>D</code> with
 <code>0 &lt; D &lt; 0x80</code>, padding appends <code>D</code>, then zero bytes, then sets the most
 significant bit of the last byte, so that the padded length is the smallest
-positive multiple of <code>R</code> greater than <code>len(M)</code>:<a href="#section-5.1-1" class="pilcrow">¶</a></p>
-<div class="alignLeft art-text artwork" id="section-5.1-2">
+positive multiple of <code>R</code> greater than <code>len(M)</code>:<a href="#section-6.1-1" class="pilcrow">¶</a></p>
+<div class="alignLeft art-text artwork" id="section-6.1-2">
 <pre>
 q = R - (len(M) mod R)
 if q = 1:
     pad(M) = M || (D XOR 0x80)
 else:
     pad(M) = M || D || 0x00 * (q - 2) || 0x80
-</pre><a href="#section-5.1-2" class="pilcrow">¶</a>
+</pre><a href="#section-6.1-2" class="pilcrow">¶</a>
 </div>
-<p id="section-5.1-3">This is the multi-rate padding with a domain-separation suffix used by
-SHAKE <span>[<a href="#FIPS202" class="cite xref">FIPS202</a>]</span>.<a href="#section-5.1-3" class="pilcrow">¶</a></p>
+<p id="section-6.1-3">This is the multi-rate padding with a domain-separation suffix used by
+SHAKE <span>[<a href="#FIPS202" class="cite xref">FIPS202</a>]</span>.<a href="#section-6.1-3" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="absorbing-and-squeezing">
-<section id="section-5.2">
+<section id="section-6.2">
         <h3 id="name-absorbing-and-squeezing">
-<a href="#section-5.2" class="section-number selfRef">5.2. </a><a href="#name-absorbing-and-squeezing" class="section-name selfRef">Absorbing and Squeezing</a>
+<a href="#section-6.2" class="section-number selfRef">6.2. </a><a href="#name-absorbing-and-squeezing" class="section-name selfRef">Absorbing and Squeezing</a>
         </h3>
-<div class="alignLeft art-text artwork" id="section-5.2-1">
+<div class="alignLeft art-text artwork" id="section-6.2-1">
 <pre>
 PheroHash(M, L):
     S = 0 (all rows zero)
@@ -1690,99 +1795,100 @@ PheroHash(M, L):
         Z = Z || the 8 rate bytes of S
         if len(Z) &gt;= L: return the first L bytes of Z
         S = P(S)
-</pre><a href="#section-5.2-1" class="pilcrow">¶</a>
+</pre><a href="#section-6.2-1" class="pilcrow">¶</a>
 </div>
-<p id="section-5.2-2">The output for a shorter <code>L</code> is a prefix of the output for a longer one.
-Other domain bytes are reserved.<a href="#section-5.2-2" class="pilcrow">¶</a></p>
+<p id="section-6.2-2">The output for a shorter <code>L</code> is a prefix of the output for a longer one.
+Other domain bytes are reserved.<a href="#section-6.2-2" class="pilcrow">¶</a></p>
 </section>
 </div>
 </section>
 </div>
 <div id="analysis">
-<section id="section-6">
+<section id="section-7">
       <h2 id="name-what-has-been-proven">
-<a href="#section-6" class="section-number selfRef">6. </a><a href="#name-what-has-been-proven" class="section-name selfRef">What Has Been Proven</a>
+<a href="#section-7" class="section-number selfRef">7. </a><a href="#name-what-has-been-proven" class="section-name selfRef">What Has Been Proven</a>
       </h2>
 <div id="argument">
-<section id="section-6.1">
+<section id="section-7.1">
         <h3 id="name-the-argument">
-<a href="#section-6.1" class="section-number selfRef">6.1. </a><a href="#name-the-argument" class="section-name selfRef">The Argument</a>
+<a href="#section-7.1" class="section-number selfRef">7.1. </a><a href="#name-the-argument" class="section-name selfRef">The Argument</a>
         </h3>
-<p id="section-6.1-1">The strongest statement proven about PheroHash is:<a href="#section-6.1-1" class="pilcrow">¶</a></p>
+<p id="section-7.1-1">The strongest statement proven about PH-32.unconfirmed is:<a href="#section-7.1-1" class="pilcrow">¶</a></p>
 <ul class="normal ulEmpty">
-<li class="normal ulEmpty" id="section-6.1-2.1">
-            <p id="section-6.1-2.1.1">In any 3 consecutive rounds, every differential trail and every linear
-trail has weight at least 26 bits.<a href="#section-6.1-2.1.1" class="pilcrow">¶</a></p>
+<li class="normal ulEmpty" id="section-7.1-2.1">
+            <p id="section-7.1-2.1.1">PH-32.unconfirmed: in any 3 consecutive rounds, every differential trail
+and every linear trail has weight at least 26 bits.<a href="#section-7.1-2.1.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
-<p id="section-6.1-3">It holds whichever round the 3 rounds start at, and Lean has checked it.<a href="#section-6.1-3" class="pilcrow">¶</a></p>
-<p id="section-6.1-4">What it means: the two classic attacks on a permutation follow a pattern of
+<p id="section-7.1-3">It holds whichever round the 3 rounds start at, and Lean has checked it.<a href="#section-7.1-3" class="pilcrow">¶</a></p>
+<p id="section-7.1-4">What it means: the two classic attacks on a permutation follow a pattern of
 differences, or of correlations, from round to round. Such a pattern is a
 trail, and its weight is its cost: a trail of weight <code>w</code> holds with
 probability (or squared correlation) <code>2^-w</code>. A trail is of no use to an
-attacker once its weight reaches the size of the state, 128 bits.<a href="#section-6.1-4" class="pilcrow">¶</a></p>
-<p id="section-6.1-5">What follows: weights add up over rounds. The 44 rounds of PheroHash
+attacker once its weight reaches the size of the state, 128 bits.<a href="#section-7.1-4" class="pilcrow">¶</a></p>
+<p id="section-7.1-5">What follows: weights add up over rounds. The 44 rounds of the permutation
 contain 14 separate groups of 3 rounds, so every trail through the
 permutation has weight at least <code>14 * 26 = 364</code> bits. 15 rounds (5 groups,
-130 bits) would already pass 128; PheroHash uses 44, almost three times as
+130 bits) would already pass 128; the instance uses 44, almost three times as
 many, as margin for the attacks this argument does not cover
-(<a href="#beyond" class="auto internal xref">Section 6.3</a>).<a href="#section-6.1-5" class="pilcrow">¶</a></p>
-<p id="section-6.1-6">This is a statement about single trails. It is not a proof that PheroHash
-is secure.<a href="#section-6.1-6" class="pilcrow">¶</a></p>
+(<a href="#beyond" class="auto internal xref">Section 7.3</a>).<a href="#section-7.1-5" class="pilcrow">¶</a></p>
+<p id="section-7.1-6">This is a statement about single trails. It is not a proof that
+PH-32.unconfirmed is secure, and it does not confirm the 32-bit target:
+the name keeps its suffix.<a href="#section-7.1-6" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="method">
-<section id="section-6.2">
+<section id="section-7.2">
         <h3 id="name-how-it-is-proven">
-<a href="#section-6.2" class="section-number selfRef">6.2. </a><a href="#name-how-it-is-proven" class="section-name selfRef">How It Is Proven</a>
+<a href="#section-7.2" class="section-number selfRef">7.2. </a><a href="#name-how-it-is-proven" class="section-name selfRef">How It Is Proven</a>
         </h3>
-<ol start="1" type="1" class="normal type-1" id="section-6.2-1">
-<li id="section-6.2-1.1">
-            <p id="section-6.2-1.1.1"><strong>A model.</strong> The permutation is replaced by a simpler one that an
-attacker could only find easier:<a href="#section-6.2-1.1.1" class="pilcrow">¶</a></p>
+<ol start="1" type="1" class="normal type-1" id="section-7.2-1">
+<li id="section-7.2-1.1">
+            <p id="section-7.2-1.1.1"><strong>A model.</strong> The permutation is replaced by a simpler one that an
+attacker could only find easier:<a href="#section-7.2-1.1.1" class="pilcrow">¶</a></p>
 <ul class="normal">
-<li class="normal" id="section-6.2-1.1.2.1">
-                <p id="section-6.2-1.1.2.1.1">kappa: a cell is active at the output if and only if it is active at
+<li class="normal" id="section-7.2-1.1.2.1">
+                <p id="section-7.2-1.1.2.1.1">kappa: a cell is active at the output if and only if it is active at
 the input, at a cost of 2 bits. kappa's exact tables, checked
 exhaustively in Lean, give a best differential probability of 56/256
 (2.19 bits) and a best absolute correlation of 1/2 (2 bits), so 2 bits
-never overstates the cost.<a href="#section-6.2-1.1.2.1.1" class="pilcrow">¶</a></p>
+never overstates the cost.<a href="#section-7.2-1.1.2.1.1" class="pilcrow">¶</a></p>
 </li>
-              <li class="normal" id="section-6.2-1.1.2.2">
-                <p id="section-6.2-1.1.2.2.1">Hunt AND gates: an output bit may be active only if an input bit is;
-each active AND costs 1 bit (differential) or 2 bits (linear).<a href="#section-6.2-1.1.2.2.1" class="pilcrow">¶</a></p>
+              <li class="normal" id="section-7.2-1.1.2.2">
+                <p id="section-7.2-1.1.2.2.1">Hunt AND gates: an output bit may be active only if an input bit is;
+each active AND costs 1 bit (differential) or 2 bits (linear).<a href="#section-7.2-1.1.2.2.1" class="pilcrow">¶</a></p>
 </li>
-              <li class="normal" id="section-6.2-1.1.2.3">
-                <p id="section-6.2-1.1.2.3.1">Leak, spread and constants are exact (they are linear, or do not
-affect differences).<a href="#section-6.2-1.1.2.3.1" class="pilcrow">¶</a></p>
+              <li class="normal" id="section-7.2-1.1.2.3">
+                <p id="section-7.2-1.1.2.3.1">Leak, spread and constants are exact (they are linear, or do not
+affect differences).<a href="#section-7.2-1.1.2.3.1" class="pilcrow">¶</a></p>
 </li>
             </ul>
-<p id="section-6.2-1.1.3">
+<p id="section-7.2-1.1.3">
 Every real trail is a trail of the model with at most its real weight.
-The linear model is the transpose of the differential one.<a href="#section-6.2-1.1.3" class="pilcrow">¶</a></p>
+The linear model is the transpose of the differential one.<a href="#section-7.2-1.1.3" class="pilcrow">¶</a></p>
 </li>
-          <li id="section-6.2-1.2">
-            <p id="section-6.2-1.2.1"><strong>A solver.</strong> "Some trail over 3 rounds weighs less than 26 bits" is
+          <li id="section-7.2-1.2">
+            <p id="section-7.2-1.2.1"><strong>A solver.</strong> "Some trail over 3 rounds weighs less than 26 bits" is
 written as a formula (CNF, with a sequential-counter cardinality
 constraint <span>[<a href="#SINZ05" class="cite xref">SINZ05</a>]</span>) and given to the CaDiCaL SAT solver, which
 reports that it has no solution. Counting active S-boxes with solvers
 goes back to <span>[<a href="#MOUHA11" class="cite xref">MOUHA11</a>]</span>; bounds already proven for 2 rounds are added
 as extra clauses, in the spirit of Matsui's branch-and-bound
 <span>[<a href="#MATSUI94" class="cite xref">MATSUI94</a>]</span>. Because leak and spread depend on <code>r mod 4</code>, this is done
-for each of the 4 start rounds.<a href="#section-6.2-1.2.1" class="pilcrow">¶</a></p>
+for each of the 4 start rounds.<a href="#section-7.2-1.2.1" class="pilcrow">¶</a></p>
 </li>
-          <li id="section-6.2-1.3">
-            <p id="section-6.2-1.3.1"><strong>A check.</strong> The solver is not trusted. It writes a proof of "no
+          <li id="section-7.2-1.3">
+            <p id="section-7.2-1.3.1"><strong>A check.</strong> The solver is not trusted. It writes a proof of "no
 solution" (LRAT <span>[<a href="#LRAT" class="cite xref">LRAT</a>]</span>), and a Lean 4 <span>[<a href="#LEAN4" class="cite xref">LEAN4</a>]</span> program checks that
 proof with <code>verifyCert</code>, the checker behind Lean's <code>bv_decide</code> tactic,
-whose soundness is proven in Lean.<a href="#section-6.2-1.3.1" class="pilcrow">¶</a></p>
+whose soundness is proven in Lean.<a href="#section-7.2-1.3.1" class="pilcrow">¶</a></p>
 </li>
         </ol>
-<span id="name-certificates"></span><div id="tab-results">
-<table class="center" id="table-3">
+<span id="name-certificates-for-ph-32uncon"></span><div id="tab-results">
+<table class="center" id="table-4">
           <caption>
-<a href="#table-3" class="selfRef">Table 3</a>:
-<a href="#name-certificates" class="selfRef">Certificates</a>
+<a href="#table-4" class="selfRef">Table 4</a>:
+<a href="#name-certificates-for-ph-32uncon" class="selfRef">Certificates for PH-32.unconfirmed</a>
           </caption>
 <thead>
             <tr>
@@ -1815,43 +1921,43 @@ whose soundness is proven in Lean.<a href="#section-6.2-1.3.1" class="pilcrow">�
           </tbody>
         </table>
 </div>
-<p id="section-6.2-3">The 3-round bounds carry the argument; the 2-round bounds are the extra
+<p id="section-7.2-3">The 3-round bounds carry the argument; the 2-round bounds are the extra
 clauses of step 2. None of the four can be raised: at start round 0 a
-model trail of exactly that weight exists.<a href="#section-6.2-3" class="pilcrow">¶</a></p>
+model trail of exactly that weight exists.<a href="#section-7.2-3" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="beyond">
-<section id="section-6.3">
+<section id="section-7.3">
         <h3 id="name-what-is-not-proven">
-<a href="#section-6.3" class="section-number selfRef">6.3. </a><a href="#name-what-is-not-proven" class="section-name selfRef">What Is Not Proven</a>
+<a href="#section-7.3" class="section-number selfRef">7.3. </a><a href="#name-what-is-not-proven" class="section-name selfRef">What Is Not Proven</a>
         </h3>
 <ul class="normal">
-<li class="normal" id="section-6.3-1.1">
-            <p id="section-6.3-1.1.1"><strong>The model and the formula.</strong> That every real trail is a trail of the
+<li class="normal" id="section-7.3-1.1">
+            <p id="section-7.3-1.1.1"><strong>The model and the formula.</strong> That every real trail is a trail of the
 model, and that the formula given to the solver is the model, are tested
 in the Rust implementation but not yet proven in Lean. The same holds for
 the addition of weights over groups of rounds, and for the claim that the
-permutation is a bijection (argued in <a href="#permutation" class="auto internal xref">Section 4</a> and tested).<a href="#section-6.3-1.1.1" class="pilcrow">¶</a></p>
+permutation is a bijection (argued in <a href="#permutation" class="auto internal xref">Section 5</a> and tested).<a href="#section-7.3-1.1.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-6.3-1.2">
-            <p id="section-6.3-1.2.1"><strong>Many trails at once.</strong> kappa maps one input difference to between 12
+          <li class="normal" id="section-7.3-1.2">
+            <p id="section-7.3-1.2.1"><strong>Many trails at once.</strong> kappa maps one input difference to between 12
 and 99 output differences, so one model trail stands for many real ones.
-Single-trail bounds do not bound a differential or a linear hull.<a href="#section-6.3-1.2.1" class="pilcrow">¶</a></p>
+Single-trail bounds do not bound a differential or a linear hull.<a href="#section-7.3-1.2.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-6.3-1.3">
-            <p id="section-6.3-1.3.1"><strong>Algebraic attacks.</strong> No lower bound on the algebraic degree is proven,
-and integral or division-property distinguishers are not analysed.<a href="#section-6.3-1.3.1" class="pilcrow">¶</a></p>
+          <li class="normal" id="section-7.3-1.3">
+            <p id="section-7.3-1.3.1"><strong>Algebraic attacks.</strong> No lower bound on the algebraic degree is proven,
+and integral or division-property distinguishers are not analysed.<a href="#section-7.3-1.3.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-6.3-1.4">
-            <p id="section-6.3-1.4.1"><strong>Symmetry.</strong> Without constants, every step commutes with moving all
+          <li class="normal" id="section-7.3-1.4">
+            <p id="section-7.3-1.4.1"><strong>Symmetry.</strong> Without constants, every step commutes with moving all
 cells by the same amount. The round constants are what break this; it
 has been checked that no constant is left unchanged by any nonzero move,
-but no theorem excludes weaker invariants.<a href="#section-6.3-1.4.1" class="pilcrow">¶</a></p>
+but no theorem excludes weaker invariants.<a href="#section-7.3-1.4.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-6.3-1.5">
-            <p id="section-6.3-1.5.1"><strong>The sponge.</strong> Generic sponge security <span>[<a href="#SPONGE-INDIFF" class="cite xref">SPONGE-INDIFF</a>]</span> assumes an
+          <li class="normal" id="section-7.3-1.5">
+            <p id="section-7.3-1.5.1"><strong>The sponge.</strong> Generic sponge security <span>[<a href="#SPONGE-INDIFF" class="cite xref">SPONGE-INDIFF</a>]</span> assumes an
 ideal permutation. Attacks that start in the middle of the permutation
-are covered only by the margin in the round count.<a href="#section-6.3-1.5.1" class="pilcrow">¶</a></p>
+are covered only by the margin in the round count.<a href="#section-7.3-1.5.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
 </section>
@@ -1859,37 +1965,38 @@ are covered only by the margin in the round count.<a href="#section-6.3-1.5.1" c
 </section>
 </div>
 <div id="security-considerations">
-<section id="section-7">
+<section id="section-8">
       <h2 id="name-security-considerations">
-<a href="#section-7" class="section-number selfRef">7. </a><a href="#name-security-considerations" class="section-name selfRef">Security Considerations</a>
+<a href="#section-8" class="section-number selfRef">8. </a><a href="#name-security-considerations" class="section-name selfRef">Security Considerations</a>
       </h2>
-<p id="section-7-1">PheroHash is a research object. It has had no outside cryptanalysis and
-<span class="bcp14">MUST NOT</span> be used to protect data.<a href="#section-7-1" class="pilcrow">¶</a></p>
-<p id="section-7-2">The 64-bit capacity limits collision resistance to 32 bits and preimage
+<p id="section-8-1">PH-32.unconfirmed is a research object. It has had no outside
+cryptanalysis and <span class="bcp14">MUST NOT</span> be used to protect data.<a href="#section-8-1" class="pilcrow">¶</a></p>
+<p id="section-8-2">The 64-bit capacity limits collision resistance to 32 bits and preimage
 resistance to 64 bits even if the permutation were ideal; a collision can be
 found by brute force on a laptop. That is intended: the function is small so
 that its permutation can be tested exhaustively in places and proven
-thoroughly. The proven statements are those of <a href="#analysis" class="auto internal xref">Section 6</a> and nothing
-more. They concern single trails and are not a proof of security.<a href="#section-7-2" class="pilcrow">¶</a></p>
+thoroughly. The proven statements are those of <a href="#analysis" class="auto internal xref">Section 7</a> and nothing
+more. They concern single trails, are not a proof of security, and apply
+to this instance only.<a href="#section-8-2" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="iana-considerations">
-<section id="section-8">
+<section id="section-9">
       <h2 id="name-iana-considerations">
-<a href="#section-8" class="section-number selfRef">8. </a><a href="#name-iana-considerations" class="section-name selfRef">IANA Considerations</a>
+<a href="#section-9" class="section-number selfRef">9. </a><a href="#name-iana-considerations" class="section-name selfRef">IANA Considerations</a>
       </h2>
-<p id="section-8-1">This document has no IANA actions.<a href="#section-8-1" class="pilcrow">¶</a></p>
+<p id="section-9-1">This document has no IANA actions.<a href="#section-9-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="sec-combined-references">
-<section id="section-9">
+<section id="section-10">
       <h2 id="name-references">
-<a href="#section-9" class="section-number selfRef">9. </a><a href="#name-references" class="section-name selfRef">References</a>
+<a href="#section-10" class="section-number selfRef">10. </a><a href="#name-references" class="section-name selfRef">References</a>
       </h2>
 <div id="sec-normative-references">
-<section id="section-9.1">
+<section id="section-10.1">
         <h3 id="name-normative-references">
-<a href="#section-9.1" class="section-number selfRef">9.1. </a><a href="#name-normative-references" class="section-name selfRef">Normative References</a>
+<a href="#section-10.1" class="section-number selfRef">10.1. </a><a href="#name-normative-references" class="section-name selfRef">Normative References</a>
         </h3>
 <dl class="references">
 <dt id="RFC2119">[RFC2119]</dt>
@@ -1904,9 +2011,9 @@ more. They concern single trails and are not a proof of security.<a href="#secti
 </section>
 </div>
 <div id="sec-informative-references">
-<section id="section-9.2">
+<section id="section-10.2">
         <h3 id="name-informative-references">
-<a href="#section-9.2" class="section-number selfRef">9.2. </a><a href="#name-informative-references" class="section-name selfRef">Informative References</a>
+<a href="#section-10.2" class="section-number selfRef">10.2. </a><a href="#name-informative-references" class="section-name selfRef">Informative References</a>
         </h3>
 <dl class="references">
 <dt id="DAEMEN95">[DAEMEN95]</dt>
@@ -2016,7 +2123,7 @@ hunt=7/0/0.0/1/-2.-1;1/2/0.-1/3/-1.-1;5/6/0.-1/7/-1.0;
 </pre><a href="#appendix-B-2" class="pilcrow">¶</a>
 </div>
 <p id="appendix-B-3">The tools take it as a single line, with the line breaks and leading spaces
-removed (the file <code>designs/pherohash.txt</code> in <span>[<a href="#REPO" class="cite xref">REPO</a>]</span>).<a href="#appendix-B-3" class="pilcrow">¶</a></p>
+removed (the file <code>designs/ph-32.txt</code> in <span>[<a href="#REPO" class="cite xref">REPO</a>]</span>).<a href="#appendix-B-3" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="reproducing">
@@ -2027,18 +2134,18 @@ removed (the file <code>designs/pherohash.txt</code> in <span>[<a href="#REPO" c
 <p id="appendix-C-1">From the repository <span>[<a href="#REPO" class="cite xref">REPO</a>]</span>:<a href="#appendix-C-1" class="pilcrow">¶</a></p>
 <div class="alignLeft art-text artwork" id="appendix-C-2">
 <pre>
-lean/certify.sh 2 diff 15 designs/pherohash.txt lean/certs/small
-lean/certify.sh 2 lin 12 designs/pherohash.txt lean/certs/small
-ECO_KNOWN=2,15 lean/certify.sh 3 diff 26 designs/pherohash.txt \
-    lean/certs/small
-ECO_KNOWN=2,12 lean/certify.sh 3 lin 26 designs/pherohash.txt \
-    lean/certs/small
+lean/certify.sh 2 diff 15 designs/ph-32.txt lean/certs/ph-32
+lean/certify.sh 2 lin 12 designs/ph-32.txt lean/certs/ph-32
+ECO_KNOWN=2,15 lean/certify.sh 3 diff 26 designs/ph-32.txt \
+    lean/certs/ph-32
+ECO_KNOWN=2,12 lean/certify.sh 3 lin 26 designs/ph-32.txt \
+    lean/certs/ph-32
 </pre><a href="#appendix-C-2" class="pilcrow">¶</a>
 </div>
 <p id="appendix-C-3"><code>ECO_KNOWN</code> adds the proven 2-round bound as extra clauses. Each
 certificate takes between a few seconds and about 3 minutes to solve and
 check.<a href="#appendix-C-3" class="pilcrow">¶</a></p>
-<p id="appendix-C-4">CNF hashes and timings are recorded in <code>designs/certs.tsv</code>.<a href="#appendix-C-4" class="pilcrow">¶</a></p>
+<p id="appendix-C-4">CNF hashes and timings are recorded in <code>designs/ph-32-certs.tsv</code>.<a href="#appendix-C-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="acknowledgments">
