@@ -1718,9 +1718,9 @@ read.<a href="#section-5.6-5" class="pilcrow">¶</a></p>
 <a href="#section-5.7" class="section-number selfRef">5.7. </a><a href="#name-invertibility" class="section-name selfRef">Invertibility</a>
         </h3>
 <p id="section-5.7-1">Each step is invertible, so <code>P</code> is a permutation of the 128-bit state.
-This is a Lean theorem about the reference model (<code>permute_injective</code>:
-<code>P</code> is injective, and an injective map from a finite set to itself is a
-bijection). The reasons, step by step:<a href="#section-5.7-1" class="pilcrow">¶</a></p>
+This is proven in Lean for the reference model, with an explicit inverse
+<code>permuteInv</code>: <code>permuteInv(P(S)) = S</code> and <code>P(permuteInv(S)) = S</code> for every
+state. The reasons, step by step:<a href="#section-5.7-1" class="pilcrow">¶</a></p>
 <ul class="normal">
 <li class="normal" id="section-5.7-2.1">
             <p id="section-5.7-2.1.1">kappa is a bijection on a ring of 8 bits, because 8 is not a multiple of
@@ -1937,7 +1937,7 @@ model trail of exactly that weight exists.<a href="#section-7.2-3" class="pilcro
         <h3 id="name-other-lean-theorems">
 <a href="#section-7.3" class="section-number selfRef">7.3. </a><a href="#name-other-lean-theorems" class="section-name selfRef">Other Lean Theorems</a>
         </h3>
-<p id="section-7.3-1">Four more statements about PH-32.unconfirmed are Lean theorems:<a href="#section-7.3-1" class="pilcrow">¶</a></p>
+<p id="section-7.3-1">Five more statements about PH-32.unconfirmed are Lean theorems:<a href="#section-7.3-1" class="pilcrow">¶</a></p>
 <span id="name-lean-theorems-about-ph-32un"></span><div id="tab-lean">
 <table class="center" id="table-5">
           <caption>
@@ -1952,9 +1952,15 @@ model trail of exactly that weight exists.<a href="#section-7.2-3" class="pilcro
           </thead>
           <tbody>
             <tr>
-              <td class="text-left" rowspan="1" colspan="1">The permutation is injective, so it is a bijection</td>
+              <td class="text-left" rowspan="1" colspan="1">The permutation is a bijection, with an explicit inverse</td>
               <td class="text-left" rowspan="1" colspan="1">
-                <code>permute_injective</code>
+                <code>permuteInv_permute</code>, <code>permute_permuteInv</code>
+</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Leak, spread and add constant map an input difference to one fixed output difference, whatever the state</td>
+              <td class="text-left" rowspan="1" colspan="1">
+                <code>leakStep_xor</code>, <code>spreadStep_xor</code>, <code>addConstant_xor</code>
 </td>
             </tr>
             <tr>
@@ -1978,8 +1984,8 @@ model trail of exactly that weight exists.<a href="#section-7.2-3" class="pilcro
           </tbody>
         </table>
 </div>
-<p id="section-7.3-3">The first and third use a SAT solver or compiled evaluation inside Lean,
-with the same verified checker as the certificates.<a href="#section-7.3-3" class="pilcrow">¶</a></p>
+<p id="section-7.3-3">The first, second and fourth use a SAT solver or compiled evaluation
+inside Lean, with the same verified checker as the certificates.<a href="#section-7.3-3" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="beyond">

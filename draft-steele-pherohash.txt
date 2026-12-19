@@ -349,9 +349,9 @@ Table of Contents
 5.7.  Invertibility
 
    Each step is invertible, so P is a permutation of the 128-bit state.
-   This is a Lean theorem about the reference model (permute_injective:
-   P is injective, and an injective map from a finite set to itself is a
-   bijection).  The reasons, step by step:
+   This is proven in Lean for the reference model, with an explicit
+   inverse permuteInv: permuteInv(P(S)) = S and P(permuteInv(S)) = S for
+   every state.  The reasons, step by step:
 
    *  kappa is a bijection on a ring of 8 bits, because 8 is not a
       multiple of 6 [KK26].
@@ -502,20 +502,25 @@ Table of Contents
 
 7.3.  Other Lean Theorems
 
-   Four more statements about PH-32.unconfirmed are Lean theorems:
+   Five more statements about PH-32.unconfirmed are Lean theorems:
 
    +====================================+==============================+
    | Statement                          | Theorem                      |
    +====================================+==============================+
-   | The permutation is                 | permute_injective            |
-   | injective, so it is a              |                              |
-   | bijection                          |                              |
+   | The permutation is a               | permuteInv_permute,          |
+   | bijection, with an explicit        | permute_permuteInv           |
+   | inverse                            |                              |
    +------------------------------------+------------------------------+
-   | If every 3 consecutive             | weight_44, weight_15         |
-   | rounds of a trail weigh at         |                              |
-   | least 26 bits, the 44 rounds       |                              |
-   | weigh at least 364 bits, and       |                              |
-   | any 15 rounds more than 128        |                              |
+   | Leak, spread and add constant      | leakStep_xor,                |
+   | map an input difference to         | spreadStep_xor,              |
+   | one fixed output difference,       | addConstant_xor              |
+   | whatever the state                 |                              |
+   +------------------------------------+------------------------------+
+   | If every 3 consecutive rounds      | weight_44, weight_15         |
+   | of a trail weigh at least 26       |                              |
+   | bits, the 44 rounds weigh at       |                              |
+   | least 364 bits, and any 15         |                              |
+   | rounds more than 128               |                              |
    +------------------------------------+------------------------------+
    | In every round, each of the        | constants_break_translations |
    | 15 nonzero moves of the grid       |                              |
@@ -529,8 +534,8 @@ Table of Contents
 
                Table 5: Lean theorems about PH-32.unconfirmed
 
-   The first and third use a SAT solver or compiled evaluation inside
-   Lean, with the same verified checker as the certificates.
+   The first, second and fourth use a SAT solver or compiled evaluation
+   inside Lean, with the same verified checker as the certificates.
 
 7.4.  What Is Not Proven
 
