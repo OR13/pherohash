@@ -375,10 +375,13 @@ read.
 
 ## Invertibility
 
-Each step is invertible, so `P` is a permutation of the 128-bit state:
+Each step is invertible, so `P` is a permutation of the 128-bit state.
+This is a Lean theorem about the reference model (`permute_injective`:
+`P` is injective, and an injective map from a finite set to itself is a
+bijection). The reasons, step by step:
 
 * kappa is a bijection on a ring of 8 bits, because 8 is not a multiple of
-  6 {{KK26}}; this is also checked exhaustively in Lean.
+  6 {{KK26}}.
 * A hunt changes row `p` by a function of rows `q` and `o`, neither equal to
   `p`.
 * A leak step changes one row by a function of a different row.
@@ -507,22 +510,38 @@ The 3-round bounds carry the argument; the 2-round bounds are the extra
 clauses of step 2. None of the four can be raised: at start round 0 a
 model trail of exactly that weight exists.
 
+## Other Lean Theorems {#lean}
+
+Four more statements about PH-32.unconfirmed are Lean theorems:
+
+| Statement | Theorem |
+|---|---|
+| The permutation is injective, so it is a bijection | `permute_injective` |
+| If every 3 consecutive rounds of a trail weigh at least 26 bits, the 44 rounds weigh at least 364 bits, and any 15 rounds more than 128 | `weight_44`, `weight_15` |
+| In every round, each of the 15 nonzero moves of the grid changes the round constant | `constants_break_translations` |
+| A hunt's AND gate costs an active differential at least 1 bit and has correlation exactly 1/2 (2 bits) | `gate_diff`, `gate_cor` |
+{: #tab-lean title="Lean theorems about PH-32.unconfirmed"}
+
+The first and third use a SAT solver or compiled evaluation inside Lean,
+with the same verified checker as the certificates.
+
 ## What Is Not Proven {#beyond}
 
 * **The model and the formula.** That every real trail is a trail of the
   model, and that the formula given to the solver is the model, are tested
-  in the Rust implementation but not yet proven in Lean. The same holds for
-  the addition of weights over groups of rounds, and for the claim that the
-  permutation is a bijection (argued in {{permutation}} and tested).
+  in the Rust implementation but not yet proven in Lean. Until they are,
+  the 26-bit bound is a Lean-checked statement about a formula, and its
+  link to the permutation is trusted. Only some of the facts the model
+  rests on are Lean theorems so far ({{lean}}).
 * **Many trails at once.** kappa maps one input difference to between 12
   and 99 output differences, so one model trail stands for many real ones.
   Single-trail bounds do not bound a differential or a linear hull.
 * **Algebraic attacks.** No lower bound on the algebraic degree is proven,
   and integral or division-property distinguishers are not analysed.
 * **Symmetry.** Without constants, every step commutes with moving all
-  cells by the same amount. The round constants are what break this; it
-  has been checked that no constant is left unchanged by any nonzero move,
-  but no theorem excludes weaker invariants.
+  cells by the same amount. The round constants are what break this: no
+  constant is left unchanged by any nonzero move ({{lean}}). No theorem
+  excludes weaker invariants.
 * **The sponge.** Generic sponge security {{SPONGE-INDIFF}} assumes an
   ideal permutation. Attacks that start in the middle of the permutation
   are covered only by the margin in the round count.

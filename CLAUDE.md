@@ -38,7 +38,9 @@ reintroduce components from deployed designs unless the user asks.
 - `lean/`: Lean 4.36.0, no Mathlib. `PheroHash/Spec.lean` is the reference
   model, `Vectors.lean` checks the shared vectors (`native_decide`),
   `Kappa.lean`, `Proofs.lean` and `Tables.lean` hold κ and its exhaustive
-  facts, `Certs.lean` with the `checkcert` executable
+  facts, `Bijection.lean` proves the permutation injective, `Rounds.lean`
+  the round-count arithmetic, `Constants.lean` that the constants break
+  every translation, `Gates.lean` the cost of a hunt gate, `Certs.lean` with the `checkcert` executable
   checks LRAT proofs of SAT bounds. `lean/certify.sh` regenerates and checks
   one certificate per start round.
 

@@ -1,6 +1,10 @@
 import PheroHash.Kappa
 import PheroHash.Spec
 import PheroHash.Proofs
+import PheroHash.Bijection
+import PheroHash.Constants
+import PheroHash.Rounds
+import PheroHash.Gates
 import PheroHash.Vectors
 import PheroHash.Certs
 import PheroHash.Tables

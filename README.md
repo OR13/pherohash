@@ -11,13 +11,6 @@ properties can be proven by machine before anything larger is built.
 
 **[Read the draft](https://OR13.github.io/pherohash/draft-steele-pherohash.html)**
 
-## Names
-
-Each version is named `PH-<strength>`, where the strength is the number of
-bits of security it aims for. The name ends in `.unconfirmed` until that
-strength has been confirmed. Everything below is about PH-32.unconfirmed;
-a result for one version says nothing about another.
-
 ## How it works
 
 The state is a 4 by 4 grid of 16 cells. Each cell holds 8 "chemicals", one
@@ -31,9 +24,12 @@ One round has two steps:
 The hash takes in the message 8 bytes at a time and runs 44 rounds after
 each piece.
 
+The name says how strong a version aims to be: PH-32 aims for 32 bits of
+security. It ends in `.unconfirmed` until that strength has been confirmed.
+
 ## What is proven
 
-One result, checked by machine:
+The main result, checked by machine:
 
 > Any differential or linear attack path through 3 rounds costs at least
 > 26 bits.
@@ -45,6 +41,17 @@ Costs add up over rounds, so across all 44 rounds every path costs at least
 364 bits. The state is only 128 bits, so no single path is useful to an
 attacker.
 
-This covers one attack path at a time. It does not cover attacks that
-combine many paths, or other kinds of attack, so it does not prove the hash
-is secure.
+Also checked by machine:
+
+- The mixing never loses information: two different states never become
+  the same state.
+- The adding up over rounds, from 26 bits to 364.
+- No round treats the grid the same after it is shifted.
+
+What is not proven:
+
+- The main result is checked on a simplified model of the hash. That the
+  model matches the hash is tested, not yet proven.
+- Attacks that combine many paths, and other kinds of attack.
+
+So this does not prove the hash is secure.
