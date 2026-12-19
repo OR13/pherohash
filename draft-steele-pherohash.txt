@@ -91,7 +91,8 @@ Table of Contents
    7.  What Has Been Proven
      7.1.  The Argument
      7.2.  How It Is Proven
-     7.3.  What Is Not Proven
+     7.3.  Other Lean Theorems
+     7.4.  What Is Not Proven
    8.  Security Considerations
    9.  IANA Considerations
    10. References
@@ -347,10 +348,13 @@ Table of Contents
 
 5.7.  Invertibility
 
-   Each step is invertible, so P is a permutation of the 128-bit state:
+   Each step is invertible, so P is a permutation of the 128-bit state.
+   This is a Lean theorem about the reference model (permute_injective:
+   P is injective, and an injective map from a finite set to itself is a
+   bijection).  The reasons, step by step:
 
    *  kappa is a bijection on a ring of 8 bits, because 8 is not a
-      multiple of 6 [KK26]; this is also checked exhaustively in Lean.
+      multiple of 6 [KK26].
 
    *  A hunt changes row p by a function of rows q and o, neither equal
       to p.
@@ -431,7 +435,7 @@ Table of Contents
    through the permutation has weight at least 14 * 26 = 364 bits. 15
    rounds (5 groups, 130 bits) would already pass 128; the instance uses
    44, almost three times as many, as margin for the attacks this
-   argument does not cover (Section 7.3).
+   argument does not cover (Section 7.4).
 
    This is a statement about single trails.  It is not a proof that PH-
    32.unconfirmed is secure, and it does not confirm the 32-bit target:
@@ -496,14 +500,47 @@ Table of Contents
    extra clauses of step 2.  None of the four can be raised: at start
    round 0 a model trail of exactly that weight exists.
 
-7.3.  What Is Not Proven
+7.3.  Other Lean Theorems
+
+   Four more statements about PH-32.unconfirmed are Lean theorems:
+
+   +====================================+==============================+
+   | Statement                          | Theorem                      |
+   +====================================+==============================+
+   | The permutation is                 | permute_injective            |
+   | injective, so it is a              |                              |
+   | bijection                          |                              |
+   +------------------------------------+------------------------------+
+   | If every 3 consecutive             | weight_44, weight_15         |
+   | rounds of a trail weigh at         |                              |
+   | least 26 bits, the 44 rounds       |                              |
+   | weigh at least 364 bits, and       |                              |
+   | any 15 rounds more than 128        |                              |
+   +------------------------------------+------------------------------+
+   | In every round, each of the        | constants_break_translations |
+   | 15 nonzero moves of the grid       |                              |
+   | changes the round constant         |                              |
+   +------------------------------------+------------------------------+
+   | A hunt's AND gate costs an         | gate_diff, gate_cor          |
+   | active differential at least       |                              |
+   | 1 bit and has correlation          |                              |
+   | exactly 1/2 (2 bits)               |                              |
+   +------------------------------------+------------------------------+
+
+               Table 5: Lean theorems about PH-32.unconfirmed
+
+   The first and third use a SAT solver or compiled evaluation inside
+   Lean, with the same verified checker as the certificates.
+
+7.4.  What Is Not Proven
 
    *  *The model and the formula.* That every real trail is a trail of
       the model, and that the formula given to the solver is the model,
       are tested in the Rust implementation but not yet proven in Lean.
-      The same holds for the addition of weights over groups of rounds,
-      and for the claim that the permutation is a bijection (argued in
-      Section 5 and tested).
+      Until they are, the 26-bit bound is a Lean-checked statement about
+      a formula, and its link to the permutation is trusted.  Only some
+      of the facts the model rests on are Lean theorems so far
+      (Section 7.3).
 
    *  *Many trails at once.* kappa maps one input difference to between
       12 and 99 output differences, so one model trail stands for many
@@ -516,8 +553,8 @@ Table of Contents
 
    *  *Symmetry.* Without constants, every step commutes with moving all
       cells by the same amount.  The round constants are what break
-      this; it has been checked that no constant is left unchanged by
-      any nonzero move, but no theorem excludes weaker invariants.
+      this: no constant is left unchanged by any nonzero move
+      (Section 7.3).  No theorem excludes weaker invariants.
 
    *  *The sponge.* Generic sponge security [SPONGE-INDIFF] assumes an
       ideal permutation.  Attacks that start in the middle of the
