@@ -1,6 +1,6 @@
 # PheroHash
 
-![PheroHash: coloured pheromone trails mixing on a grid of cells](docs/pherohash.jpg)
+![PheroHash: coloured pheromone trails mixing on a grid of cells](docs/pherohash-banner.jpg)
 
 > **Experimental and for educational purposes only.** PheroHash is a learning
 > project (Internet-Draft writing, Lean 4, Rust). It has had no public
