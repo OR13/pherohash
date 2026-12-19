@@ -6,19 +6,20 @@
 <meta content="initial-scale=1.0" name="viewport">
 <title>PheroHash: A Small Hash Function from a Cellular Automaton and Pheromones</title>
 <meta content="Orie Steele" name="author">
-<meta content='
+<meta content="
        This document specifies PheroHash, a small experimental hash function, and
 reports what has been proven about it. Its 128-bit permutation is built from
 two parts only: an invertible degree-3 cellular automaton rule (kappa) that
-reacts the 8 bits inside each of 16 cells, and a "pheromone" layer of moved
+reacts the 8 bits inside each of 16 cells, and a &quot;pheromone&quot; layer of moved
 copies, XORs and a few AND gates that carries bits between cells on a 4 by 4
-torus. The permutation is used in a sponge. Lower bounds on the weight of
-differential and linear trails are obtained from a SAT model, and every
-unsatisfiability result is checked by a verified checker in Lean 4. 
+torus. The permutation is used in a sponge. The main result is that every
+differential and every linear trail over 3 rounds has weight at least 26
+bits; it comes from a SAT solver, and each of the solver's proofs is
+checked by a verified checker in Lean 4. 
        PheroHash is deliberately small so that it can be tested and proven
 thoroughly before anything larger is built. It offers at most 32 bits of
 collision resistance and  MUST NOT  be used to protect data. 
-    ' name="description">
+    " name="description">
 <meta content="xml2rfc 3.35.0" name="generator">
 <meta content="hash function" name="keyword">
 <meta content="sponge" name="keyword">
@@ -1094,9 +1095,10 @@ reports what has been proven about it. Its 128-bit permutation is built from
 two parts only: an invertible degree-3 cellular automaton rule (kappa) that
 reacts the 8 bits inside each of 16 cells, and a "pheromone" layer of moved
 copies, XORs and a few AND gates that carries bits between cells on a 4 by 4
-torus. The permutation is used in a sponge. Lower bounds on the weight of
-differential and linear trails are obtained from a SAT model, and every
-unsatisfiability result is checked by a verified checker in Lean 4.<a href="#section-abstract-1" class="pilcrow">¶</a></p>
+torus. The permutation is used in a sponge. The main result is that every
+differential and every linear trail over 3 rounds has weight at least 26
+bits; it comes from a SAT solver, and each of the solver's proofs is
+checked by a verified checker in Lean 4.<a href="#section-abstract-1" class="pilcrow">¶</a></p>
 <p id="section-abstract-2">PheroHash is deliberately small so that it can be tested and proven
 thoroughly before anything larger is built. It offers at most 32 bits of
 collision resistance and <span class="bcp14">MUST NOT</span> be used to protect data.<a href="#section-abstract-2" class="pilcrow">¶</a></p>
@@ -1207,19 +1209,13 @@ collision resistance and <span class="bcp14">MUST NOT</span> be used to protect 
             <p id="section-toc.1-1.6.1"><a href="#section-6" class="auto internal xref">6</a>.  <a href="#name-what-has-been-proven" class="internal xref">What Has Been Proven</a></p>
 <ul class="compact toc ulBare ulEmpty">
 <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.1">
-                <p id="section-toc.1-1.6.2.1.1"><a href="#section-6.1" class="auto internal xref">6.1</a>.  <a href="#name-trail-model" class="internal xref">Trail Model</a></p>
+                <p id="section-toc.1-1.6.2.1.1"><a href="#section-6.1" class="auto internal xref">6.1</a>.  <a href="#name-the-argument" class="internal xref">The Argument</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.2">
-                <p id="section-toc.1-1.6.2.2.1"><a href="#section-6.2" class="auto internal xref">6.2</a>.  <a href="#name-sat-encoding-and-checking" class="internal xref">SAT Encoding and Checking</a></p>
+                <p id="section-toc.1-1.6.2.2.1"><a href="#section-6.2" class="auto internal xref">6.2</a>.  <a href="#name-how-it-is-proven" class="internal xref">How It Is Proven</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.3">
-                <p id="section-toc.1-1.6.2.3.1"><a href="#section-6.3" class="auto internal xref">6.3</a>.  <a href="#name-results" class="internal xref">Results</a></p>
-</li>
-              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.4">
-                <p id="section-toc.1-1.6.2.4.1"><a href="#section-6.4" class="auto internal xref">6.4</a>.  <a href="#name-round-count" class="internal xref">Round Count</a></p>
-</li>
-              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.5">
-                <p id="section-toc.1-1.6.2.5.1"><a href="#section-6.5" class="auto internal xref">6.5</a>.  <a href="#name-what-is-not-proven" class="internal xref">What Is Not Proven</a></p>
+                <p id="section-toc.1-1.6.2.3.1"><a href="#section-6.3" class="auto internal xref">6.3</a>.  <a href="#name-what-is-not-proven" class="internal xref">What Is Not Proven</a></p>
 </li>
             </ul>
 </li>
@@ -1714,150 +1710,155 @@ Other domain bytes are reserved.<a href="#section-5.2-2" class="pilcrow">¶</a><
       <h2 id="name-what-has-been-proven">
 <a href="#section-6" class="section-number selfRef">6. </a><a href="#name-what-has-been-proven" class="section-name selfRef">What Has Been Proven</a>
       </h2>
-<div id="trail-model">
+<div id="argument">
 <section id="section-6.1">
-        <h3 id="name-trail-model">
-<a href="#section-6.1" class="section-number selfRef">6.1. </a><a href="#name-trail-model" class="section-name selfRef">Trail Model</a>
+        <h3 id="name-the-argument">
+<a href="#section-6.1" class="section-number selfRef">6.1. </a><a href="#name-the-argument" class="section-name selfRef">The Argument</a>
         </h3>
-<p id="section-6.1-1">A differential (or linear) trail assigns a difference (or mask) to the state
-before every round. The model relaxes the permutation as follows:<a href="#section-6.1-1" class="pilcrow">¶</a></p>
-<ul class="normal">
-<li class="normal" id="section-6.1-2.1">
-            <p id="section-6.1-2.1.1">kappa: a cell is active at the output if and only if it is active at the
-input, at a cost of 2 bits. kappa's exact tables, checked exhaustively in
-Lean, give a best differential probability of 56/256 (2.19 bits) and a
-best absolute correlation of 1/2 (2 bits), so 2 bits is a lower bound in
-both cases.<a href="#section-6.1-2.1.1" class="pilcrow">¶</a></p>
-</li>
-          <li class="normal" id="section-6.1-2.2">
-            <p id="section-6.1-2.2.1">Hunt AND gates: an output bit may be active only if an input bit is; each
-active AND costs 1 bit (differential) or 2 bits (linear).<a href="#section-6.1-2.2.1" class="pilcrow">¶</a></p>
-</li>
-          <li class="normal" id="section-6.1-2.3">
-            <p id="section-6.1-2.3.1">Leak, spread and constants are exact (linear, or no effect on
-differences).<a href="#section-6.1-2.3.1" class="pilcrow">¶</a></p>
+<p id="section-6.1-1">The strongest statement proven about PheroHash is:<a href="#section-6.1-1" class="pilcrow">¶</a></p>
+<ul class="normal ulEmpty">
+<li class="normal ulEmpty" id="section-6.1-2.1">
+            <p id="section-6.1-2.1.1">In any 3 consecutive rounds, every differential trail and every linear
+trail has weight at least 26 bits.<a href="#section-6.1-2.1.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
-<p id="section-6.1-3">Every real trail satisfies the model with at most its real weight, so "no
-model trail of weight below W" implies "no real trail of weight below W".
-The linear model is the transpose of the differential one.<a href="#section-6.1-3" class="pilcrow">¶</a></p>
+<p id="section-6.1-3">It holds whichever round the 3 rounds start at, and Lean has checked it.<a href="#section-6.1-3" class="pilcrow">¶</a></p>
+<p id="section-6.1-4">What it means: the two classic attacks on a permutation follow a pattern of
+differences, or of correlations, from round to round. Such a pattern is a
+trail, and its weight is its cost: a trail of weight <code>w</code> holds with
+probability (or squared correlation) <code>2^-w</code>. A trail is of no use to an
+attacker once its weight reaches the size of the state, 128 bits.<a href="#section-6.1-4" class="pilcrow">¶</a></p>
+<p id="section-6.1-5">What follows: weights add up over rounds. The 44 rounds of PheroHash
+contain 14 separate groups of 3 rounds, so every trail through the
+permutation has weight at least <code>14 * 26 = 364</code> bits. 15 rounds (5 groups,
+130 bits) would already pass 128; PheroHash uses 44, almost three times as
+many, as margin for the attacks this argument does not cover
+(<a href="#beyond" class="auto internal xref">Section 6.3</a>).<a href="#section-6.1-5" class="pilcrow">¶</a></p>
+<p id="section-6.1-6">This is a statement about single trails. It is not a proof that PheroHash
+is secure.<a href="#section-6.1-6" class="pilcrow">¶</a></p>
 </section>
 </div>
-<div id="sat-encoding-and-checking">
+<div id="method">
 <section id="section-6.2">
-        <h3 id="name-sat-encoding-and-checking">
-<a href="#section-6.2" class="section-number selfRef">6.2. </a><a href="#name-sat-encoding-and-checking" class="section-name selfRef">SAT Encoding and Checking</a>
+        <h3 id="name-how-it-is-proven">
+<a href="#section-6.2" class="section-number selfRef">6.2. </a><a href="#name-how-it-is-proven" class="section-name selfRef">How It Is Proven</a>
         </h3>
-<p id="section-6.2-1">The model over <code>n</code> rounds from start round <code>s</code> is written as CNF, with the
-weight bound as a sequential-counter cardinality constraint <span>[<a href="#SINZ05" class="cite xref">SINZ05</a>]</span>, and
-solved with the CaDiCaL solver bundled with Lean. Bounds already proven for
-shorter windows cap the weight of every sub-window, in the spirit of
-Matsui's branch-and-bound <span>[<a href="#MATSUI94" class="cite xref">MATSUI94</a>]</span>; counting active S-boxes with solvers
-goes back to <span>[<a href="#MOUHA11" class="cite xref">MOUHA11</a>]</span>. Because leak and spread depend on <code>r mod 4</code>, each
-bound is proven for each of the 4 start rounds.<a href="#section-6.2-1" class="pilcrow">¶</a></p>
-<p id="section-6.2-2">CaDiCaL writes an LRAT proof <span>[<a href="#LRAT" class="cite xref">LRAT</a>]</span> for each unsatisfiable CNF. A Lean 4
-<span>[<a href="#LEAN4" class="cite xref">LEAN4</a>]</span> program checks it with <code>verifyCert</code>, the checker behind Lean's
-<code>bv_decide</code> tactic, whose soundness is proven in Lean. The solver is
-therefore not trusted.<a href="#section-6.2-2" class="pilcrow">¶</a></p>
-</section>
-</div>
-<div id="results">
-<section id="section-6.3">
-        <h3 id="name-results">
-<a href="#section-6.3" class="section-number selfRef">6.3. </a><a href="#name-results" class="section-name selfRef">Results</a>
-        </h3>
-<span id="name-proven-single-trail-bounds"></span><div id="tab-results">
+<ol start="1" type="1" class="normal type-1" id="section-6.2-1">
+<li id="section-6.2-1.1">
+            <p id="section-6.2-1.1.1"><strong>A model.</strong> The permutation is replaced by a simpler one that an
+attacker could only find easier:<a href="#section-6.2-1.1.1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-6.2-1.1.2.1">
+                <p id="section-6.2-1.1.2.1.1">kappa: a cell is active at the output if and only if it is active at
+the input, at a cost of 2 bits. kappa's exact tables, checked
+exhaustively in Lean, give a best differential probability of 56/256
+(2.19 bits) and a best absolute correlation of 1/2 (2 bits), so 2 bits
+never overstates the cost.<a href="#section-6.2-1.1.2.1.1" class="pilcrow">¶</a></p>
+</li>
+              <li class="normal" id="section-6.2-1.1.2.2">
+                <p id="section-6.2-1.1.2.2.1">Hunt AND gates: an output bit may be active only if an input bit is;
+each active AND costs 1 bit (differential) or 2 bits (linear).<a href="#section-6.2-1.1.2.2.1" class="pilcrow">¶</a></p>
+</li>
+              <li class="normal" id="section-6.2-1.1.2.3">
+                <p id="section-6.2-1.1.2.3.1">Leak, spread and constants are exact (they are linear, or do not
+affect differences).<a href="#section-6.2-1.1.2.3.1" class="pilcrow">¶</a></p>
+</li>
+            </ul>
+<p id="section-6.2-1.1.3">
+Every real trail is a trail of the model with at most its real weight.
+The linear model is the transpose of the differential one.<a href="#section-6.2-1.1.3" class="pilcrow">¶</a></p>
+</li>
+          <li id="section-6.2-1.2">
+            <p id="section-6.2-1.2.1"><strong>A solver.</strong> "Some trail over 3 rounds weighs less than 26 bits" is
+written as a formula (CNF, with a sequential-counter cardinality
+constraint <span>[<a href="#SINZ05" class="cite xref">SINZ05</a>]</span>) and given to the CaDiCaL SAT solver, which
+reports that it has no solution. Counting active S-boxes with solvers
+goes back to <span>[<a href="#MOUHA11" class="cite xref">MOUHA11</a>]</span>; bounds already proven for 2 rounds are added
+as extra clauses, in the spirit of Matsui's branch-and-bound
+<span>[<a href="#MATSUI94" class="cite xref">MATSUI94</a>]</span>. Because leak and spread depend on <code>r mod 4</code>, this is done
+for each of the 4 start rounds.<a href="#section-6.2-1.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="section-6.2-1.3">
+            <p id="section-6.2-1.3.1"><strong>A check.</strong> The solver is not trusted. It writes a proof of "no
+solution" (LRAT <span>[<a href="#LRAT" class="cite xref">LRAT</a>]</span>), and a Lean 4 <span>[<a href="#LEAN4" class="cite xref">LEAN4</a>]</span> program checks that
+proof with <code>verifyCert</code>, the checker behind Lean's <code>bv_decide</code> tactic,
+whose soundness is proven in Lean.<a href="#section-6.2-1.3.1" class="pilcrow">¶</a></p>
+</li>
+        </ol>
+<span id="name-certificates"></span><div id="tab-results">
 <table class="center" id="table-3">
           <caption>
 <a href="#table-3" class="selfRef">Table 3</a>:
-<a href="#name-proven-single-trail-bounds" class="selfRef">Proven single-trail bounds</a>
+<a href="#name-certificates" class="selfRef">Certificates</a>
           </caption>
 <thead>
             <tr>
-              <th class="text-left" rowspan="1" colspan="1">Bound</th>
+              <th class="text-left" rowspan="1" colspan="1">Certificate</th>
               <th class="text-left" rowspan="1" colspan="1">Start rounds</th>
-              <th class="text-left" rowspan="1" colspan="1">Status</th>
+              <th class="text-left" rowspan="1" colspan="1">Checked in Lean</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td class="text-left" rowspan="1" colspan="1">2-round differential &gt;= 15 bits</td>
+              <td class="text-left" rowspan="1" colspan="1">3-round differential trails weigh at least 26 bits</td>
               <td class="text-left" rowspan="1" colspan="1">all 4</td>
-              <td class="text-left" rowspan="1" colspan="1">Lean-checked (4 certificates)</td>
+              <td class="text-left" rowspan="1" colspan="1">yes</td>
             </tr>
             <tr>
-              <td class="text-left" rowspan="1" colspan="1">2-round linear &gt;= 12 bits</td>
+              <td class="text-left" rowspan="1" colspan="1">3-round linear trails weigh at least 26 bits</td>
               <td class="text-left" rowspan="1" colspan="1">all 4</td>
-              <td class="text-left" rowspan="1" colspan="1">Lean-checked (4 certificates)</td>
+              <td class="text-left" rowspan="1" colspan="1">yes</td>
             </tr>
             <tr>
-              <td class="text-left" rowspan="1" colspan="1">3-round differential &gt;= 26 bits</td>
+              <td class="text-left" rowspan="1" colspan="1">2-round differential trails weigh at least 15 bits</td>
               <td class="text-left" rowspan="1" colspan="1">all 4</td>
-              <td class="text-left" rowspan="1" colspan="1">Lean-checked (4 certificates)</td>
+              <td class="text-left" rowspan="1" colspan="1">yes</td>
             </tr>
             <tr>
-              <td class="text-left" rowspan="1" colspan="1">3-round linear</td>
-              <td class="text-left" rowspan="1" colspan="1">none</td>
-              <td class="text-left" rowspan="1" colspan="1">not yet proven</td>
+              <td class="text-left" rowspan="1" colspan="1">2-round linear trails weigh at least 12 bits</td>
+              <td class="text-left" rowspan="1" colspan="1">all 4</td>
+              <td class="text-left" rowspan="1" colspan="1">yes</td>
             </tr>
           </tbody>
         </table>
 </div>
-<p id="section-6.3-2">Both 2-round bounds are tight in the model: model trails of 15 bits
-(differential) and 12 bits (linear) exist. The 3-round
-differential bound is tight at start round 0 (a model trail of 26 bits
-exists).<a href="#section-6.3-2" class="pilcrow">¶</a></p>
-</section>
-</div>
-<div id="rounds">
-<section id="section-6.4">
-        <h3 id="name-round-count">
-<a href="#section-6.4" class="section-number selfRef">6.4. </a><a href="#name-round-count" class="section-name selfRef">Round Count</a>
-        </h3>
-<p id="section-6.4-1">Weights add over disjoint windows, so a proven bound of <code>w</code> bits per <code>n</code>
-rounds gives every trail over <code>n * ceil(128 / w)</code> rounds a weight of at
-least 128 bits, the size of the state. The 2-round bounds give
-<code>2 * ceil(128 / 15) = 18</code> rounds for differential trails and
-<code>2 * ceil(128 / 12) = 22</code> rounds for linear trails; the 3-round
-differential bound lowers the differential figure to
-<code>3 * ceil(128 / 26) = 15</code>. The larger figure, 22,
-is doubled to allow for attacks that start in the middle of the
-permutation, which gives the 44 rounds of <a href="#permutation" class="auto internal xref">Section 4</a>.<a href="#section-6.4-1" class="pilcrow">¶</a></p>
-<p id="section-6.4-2">This figure covers single trails only and is not a security claim.<a href="#section-6.4-2" class="pilcrow">¶</a></p>
+<p id="section-6.2-3">The 3-round bounds carry the argument; the 2-round bounds are the extra
+clauses of step 2. None of the four can be raised: at start round 0 a
+model trail of exactly that weight exists.<a href="#section-6.2-3" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="beyond">
-<section id="section-6.5">
+<section id="section-6.3">
         <h3 id="name-what-is-not-proven">
-<a href="#section-6.5" class="section-number selfRef">6.5. </a><a href="#name-what-is-not-proven" class="section-name selfRef">What Is Not Proven</a>
+<a href="#section-6.3" class="section-number selfRef">6.3. </a><a href="#name-what-is-not-proven" class="section-name selfRef">What Is Not Proven</a>
         </h3>
 <ul class="normal">
-<li class="normal" id="section-6.5-1.1">
-            <p id="section-6.5-1.1.1"><strong>The model and its encoding.</strong> That the CNF is the trail model, and that
-the model lower-bounds real trails, are tested in the Rust implementation
-but not yet proven in Lean. So are the arithmetic that composes windows
-into a round count and the claim that the permutation is a bijection
-(argued in <a href="#permutation" class="auto internal xref">Section 4</a>, tested, not yet a Lean theorem).<a href="#section-6.5-1.1.1" class="pilcrow">¶</a></p>
+<li class="normal" id="section-6.3-1.1">
+            <p id="section-6.3-1.1.1"><strong>The model and the formula.</strong> That every real trail is a trail of the
+model, and that the formula given to the solver is the model, are tested
+in the Rust implementation but not yet proven in Lean. The same holds for
+the addition of weights over groups of rounds, and for the claim that the
+permutation is a bijection (argued in <a href="#permutation" class="auto internal xref">Section 4</a> and tested).<a href="#section-6.3-1.1.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-6.5-1.2">
-            <p id="section-6.5-1.2.1"><strong>Many trails at once.</strong> kappa maps one input difference to between 12
+          <li class="normal" id="section-6.3-1.2">
+            <p id="section-6.3-1.2.1"><strong>Many trails at once.</strong> kappa maps one input difference to between 12
 and 99 output differences, so one model trail stands for many real ones.
-Single-trail bounds do not bound a differential or a linear hull.<a href="#section-6.5-1.2.1" class="pilcrow">¶</a></p>
+Single-trail bounds do not bound a differential or a linear hull.<a href="#section-6.3-1.2.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-6.5-1.3">
-            <p id="section-6.5-1.3.1"><strong>Algebraic attacks.</strong> No lower bound on the algebraic degree is proven,
-and integral or division-property distinguishers are not analysed.<a href="#section-6.5-1.3.1" class="pilcrow">¶</a></p>
+          <li class="normal" id="section-6.3-1.3">
+            <p id="section-6.3-1.3.1"><strong>Algebraic attacks.</strong> No lower bound on the algebraic degree is proven,
+and integral or division-property distinguishers are not analysed.<a href="#section-6.3-1.3.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-6.5-1.4">
-            <p id="section-6.5-1.4.1"><strong>Symmetry.</strong> Without constants, every step commutes with moving all
+          <li class="normal" id="section-6.3-1.4">
+            <p id="section-6.3-1.4.1"><strong>Symmetry.</strong> Without constants, every step commutes with moving all
 cells by the same amount. The round constants are what break this; it
 has been checked that no constant is left unchanged by any nonzero move,
-but no theorem excludes weaker invariants.<a href="#section-6.5-1.4.1" class="pilcrow">¶</a></p>
+but no theorem excludes weaker invariants.<a href="#section-6.3-1.4.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-6.5-1.5">
-            <p id="section-6.5-1.5.1"><strong>The sponge.</strong> Generic sponge security <span>[<a href="#SPONGE-INDIFF" class="cite xref">SPONGE-INDIFF</a>]</span> assumes an
+          <li class="normal" id="section-6.3-1.5">
+            <p id="section-6.3-1.5.1"><strong>The sponge.</strong> Generic sponge security <span>[<a href="#SPONGE-INDIFF" class="cite xref">SPONGE-INDIFF</a>]</span> assumes an
 ideal permutation. Attacks that start in the middle of the permutation
-are covered only by the factor 2 in the round count.<a href="#section-6.5-1.5.1" class="pilcrow">¶</a></p>
+are covered only by the margin in the round count.<a href="#section-6.3-1.5.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
 </section>
@@ -2100,10 +2101,13 @@ lean/certify.sh 2 diff 15 designs/pherohash.txt lean/certs/small
 lean/certify.sh 2 lin 12 designs/pherohash.txt lean/certs/small
 ECO_KNOWN=2,15 lean/certify.sh 3 diff 26 designs/pherohash.txt \
     lean/certs/small
+ECO_KNOWN=2,12 lean/certify.sh 3 lin 26 designs/pherohash.txt \
+    lean/certs/small
 </pre><a href="#appendix-D-2" class="pilcrow">¶</a>
 </div>
-<p id="appendix-D-3"><code>ECO_KNOWN=2,15</code> adds the proven 2-round bound as redundant clauses.
-Each certificate takes seconds to about 2 minutes to solve and check.<a href="#appendix-D-3" class="pilcrow">¶</a></p>
+<p id="appendix-D-3"><code>ECO_KNOWN</code> adds the proven 2-round bound as extra clauses. Each
+certificate takes between a few seconds and about 3 minutes to solve and
+check.<a href="#appendix-D-3" class="pilcrow">¶</a></p>
 <p id="appendix-D-4">CNF hashes and timings are recorded in <code>designs/certs.tsv</code>.<a href="#appendix-D-4" class="pilcrow">¶</a></p>
 </section>
 </div>
