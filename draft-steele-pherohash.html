@@ -1878,15 +1878,15 @@ The linear model is the transpose of the differential one.<a href="#section-7.2-
 written as a formula (CNF, with a sequential-counter cardinality
 constraint <span>[<a href="#SINZ05" class="cite xref">SINZ05</a>]</span>) and given to the CaDiCaL SAT solver, which
 reports that it has no solution. Counting active S-boxes with solvers
-goes back to <span>[<a href="#MOUHA11" class="cite xref">MOUHA11</a>]</span>; bounds already proven for 2 rounds are added
-as extra clauses, in the spirit of Matsui's branch-and-bound
-<span>[<a href="#MATSUI94" class="cite xref">MATSUI94</a>]</span>. Because leak and spread depend on <code>r mod 4</code>, this is done
-for each of the 4 start rounds.<a href="#section-7.2-1.2.1" class="pilcrow">¶</a></p>
+goes back to <span>[<a href="#MOUHA11" class="cite xref">MOUHA11</a>]</span>. The formula contains the model and the weight
+limit and nothing else. Because leak and spread depend on <code>r mod 4</code>,
+this is done for each of the 4 start rounds.<a href="#section-7.2-1.2.1" class="pilcrow">¶</a></p>
 </li>
           <li id="section-7.2-1.3">
-            <p id="section-7.2-1.3.1"><strong>A check.</strong> The solver is not trusted. It writes a proof of "no
-solution" (LRAT <span>[<a href="#LRAT" class="cite xref">LRAT</a>]</span>), and a Lean 4 <span>[<a href="#LEAN4" class="cite xref">LEAN4</a>]</span> program checks that
-proof with <code>verifyCert</code>, the checker behind Lean's <code>bv_decide</code> tactic,
+            <p id="section-7.2-1.3.1"><strong>A check.</strong> Neither the solver nor the program that wrote the formula
+is trusted: Lean builds the formula itself. The solver writes a proof
+of "no solution" (LRAT <span>[<a href="#LRAT" class="cite xref">LRAT</a>]</span>), and a Lean 4 <span>[<a href="#LEAN4" class="cite xref">LEAN4</a>]</span> program checks
+that proof against Lean's formula with <code>verifyCert</code>, the checker behind Lean's <code>bv_decide</code> tactic,
 whose soundness is proven in Lean.<a href="#section-7.2-1.3.1" class="pilcrow">¶</a></p>
 </li>
         </ol>
@@ -1927,8 +1927,11 @@ whose soundness is proven in Lean.<a href="#section-7.2-1.3.1" class="pilcrow">�
           </tbody>
         </table>
 </div>
-<p id="section-7.2-3">The 3-round bounds carry the argument; the 2-round bounds are the extra
-clauses of step 2. None of the four can be raised: at start round 0 a
+<p id="section-7.2-3">The 3-round bounds carry the argument; the 2-round bounds are independent
+results. When searching for a bound, the tool adds bounds already proven
+for shorter windows as extra clauses, in the spirit of Matsui's
+branch-and-bound <span>[<a href="#MATSUI94" class="cite xref">MATSUI94</a>]</span>; the certificates do not use them. None of
+the four can be raised: at start round 0 a
 model trail of exactly that weight exists.<a href="#section-7.2-3" class="pilcrow">¶</a></p>
 </section>
 </div>
@@ -1995,12 +1998,13 @@ inside Lean, with the same verified checker as the certificates.<a href="#sectio
         </h3>
 <ul class="normal">
 <li class="normal" id="section-7.4-1.1">
-            <p id="section-7.4-1.1.1"><strong>The model and the formula.</strong> That every real trail is a trail of the
-model, and that the formula given to the solver is the model, are tested
-in the Rust implementation but not yet proven in Lean. Until they are,
-the 26-bit bound is a Lean-checked statement about a formula, and its
-link to the permutation is trusted. Only some of the facts the model
-rests on are Lean theorems so far (<a href="#lean" class="auto internal xref">Section 7.3</a>).<a href="#section-7.4-1.1.1" class="pilcrow">¶</a></p>
+            <p id="section-7.4-1.1.1"><strong>The model.</strong> The formula for each certificate is built in Lean from
+the same tables as the reference model, and the proof is checked against
+that formula. What is not proven is that the formula's clauses express
+the trail model as described above, and that every real trail obeys the
+model. Until they are, the 26-bit bound is a Lean-checked statement
+about a formula, and its link to the permutation is trusted. Only some
+of the facts the model rests on are Lean theorems so far (<a href="#lean" class="auto internal xref">Section 7.3</a>).<a href="#section-7.4-1.1.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-7.4-1.2">
             <p id="section-7.4-1.2.1"><strong>Many trails at once.</strong> kappa maps one input difference to between 12
@@ -2199,13 +2203,11 @@ removed (the file <code>designs/ph-32.txt</code> in <span>[<a href="#REPO" class
 <pre>
 lean/certify.sh 2 diff 15 designs/ph-32.txt lean/certs/ph-32
 lean/certify.sh 2 lin 12 designs/ph-32.txt lean/certs/ph-32
-ECO_KNOWN=2,15 lean/certify.sh 3 diff 26 designs/ph-32.txt \
-    lean/certs/ph-32
-ECO_KNOWN=2,12 lean/certify.sh 3 lin 26 designs/ph-32.txt \
-    lean/certs/ph-32
+lean/certify.sh 3 diff 26 designs/ph-32.txt lean/certs/ph-32
+lean/certify.sh 3 lin 26 designs/ph-32.txt lean/certs/ph-32
 </pre><a href="#appendix-C-2" class="pilcrow">¶</a>
 </div>
-<p id="appendix-C-3"><code>ECO_KNOWN</code> adds the proven 2-round bound as extra clauses. Each
+<p id="appendix-C-3">Each
 certificate takes between a few seconds and about 3 minutes to solve and
 check.<a href="#appendix-C-3" class="pilcrow">¶</a></p>
 <p id="appendix-C-4">CNF hashes and timings are recorded in <code>designs/ph-32-certs.tsv</code>.<a href="#appendix-C-4" class="pilcrow">¶</a></p>
