@@ -2,6 +2,8 @@ import PheroHash.Kappa
 import PheroHash.Spec
 import PheroHash.Proofs
 import PheroHash.Bijection
+import PheroHash.Inverse
+import PheroHash.Linear
 import PheroHash.Constants
 import PheroHash.Rounds
 import PheroHash.Gates

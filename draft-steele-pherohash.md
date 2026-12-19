@@ -376,9 +376,9 @@ read.
 ## Invertibility
 
 Each step is invertible, so `P` is a permutation of the 128-bit state.
-This is a Lean theorem about the reference model (`permute_injective`:
-`P` is injective, and an injective map from a finite set to itself is a
-bijection). The reasons, step by step:
+This is proven in Lean for the reference model, with an explicit inverse
+`permuteInv`: `permuteInv(P(S)) = S` and `P(permuteInv(S)) = S` for every
+state. The reasons, step by step:
 
 * kappa is a bijection on a ring of 8 bits, because 8 is not a multiple of
   6 {{KK26}}.
@@ -512,18 +512,19 @@ model trail of exactly that weight exists.
 
 ## Other Lean Theorems {#lean}
 
-Four more statements about PH-32.unconfirmed are Lean theorems:
+Five more statements about PH-32.unconfirmed are Lean theorems:
 
 | Statement | Theorem |
 |---|---|
-| The permutation is injective, so it is a bijection | `permute_injective` |
+| The permutation is a bijection, with an explicit inverse | `permuteInv_permute`, `permute_permuteInv` |
+| Leak, spread and add constant map an input difference to one fixed output difference, whatever the state | `leakStep_xor`, `spreadStep_xor`, `addConstant_xor` |
 | If every 3 consecutive rounds of a trail weigh at least 26 bits, the 44 rounds weigh at least 364 bits, and any 15 rounds more than 128 | `weight_44`, `weight_15` |
 | In every round, each of the 15 nonzero moves of the grid changes the round constant | `constants_break_translations` |
 | A hunt's AND gate costs an active differential at least 1 bit and has correlation exactly 1/2 (2 bits) | `gate_diff`, `gate_cor` |
 {: #tab-lean title="Lean theorems about PH-32.unconfirmed"}
 
-The first and third use a SAT solver or compiled evaluation inside Lean,
-with the same verified checker as the certificates.
+The first, second and fourth use a SAT solver or compiled evaluation
+inside Lean, with the same verified checker as the certificates.
 
 ## What Is Not Proven {#beyond}
 

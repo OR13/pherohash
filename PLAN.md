@@ -61,7 +61,8 @@ trail bound.
 | If every 3 rounds weigh ≥ 26 bits, the 44 rounds weigh ≥ 364 and any 15 more than 128 | **Lean theorem** (`weight_44`, `weight_15`) |
 | Real trails obey the model, and the solver's formula is the model | tested Rust, **not proven**: the trusted link |
 | 44 rounds | kept from the 2-round figure (2·22) as margin; the 3-round rule would allow 30 (decided 2026-12-19) |
-| The permutation is a bijection | **Lean theorem** (`permute_injective`) |
+| The permutation is a bijection | **Lean theorem**, with an explicit inverse (`permuteInv_permute`, `permute_permuteInv`) |
+| Leak, spread and add constant pass differences through exactly | **Lean theorem** (`Linear.lean`) |
 | Round constants break all 15 translations in every round | **Lean theorem** (`constants_break_translations`) |
 | Degree | upper bounds only: 3, 27, then the trivial 127 from round 3; proves nothing about the true degree |
 | Any security level | **not claimed** |
@@ -85,11 +86,13 @@ Each item is tested today and should become a Lean theorem about
 `Spec.lean`.
 
 - [x] **The permutation is a bijection** (`Bijection.lean`,
-      `permute_injective`): every step is injective, for every round.
+      `Inverse.lean`): every step is injective and has an explicit
+      inverse, for every round.
 - [ ] **The model lower-bounds real trails.** Per component: an active κ
       cell costs at least 2 bits (in `Tables.lean`), an active AND at
       least 1 bit (differential) or 2 (linear) (done, `Gates.lean`), and
-      the linear steps propagate differences and masks exactly (open).
+      the linear steps propagate differences exactly (done,
+      `Linear.lean`) and masks exactly (open).
       Still open: defining a trail of the real permutation in Lean and
       composing these facts into one theorem. This is the largest item.
 - [ ] **The CNF is the model.** A Lean encoder, with the checker comparing
