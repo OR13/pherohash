@@ -66,7 +66,7 @@ D=$(cat ../designs/pherohash.txt)
 cargo run --release --example eco -- bound 2 "$D"       # exact 2-round bounds
 cargo run --release --example eco -- score "$D"
 cargo run --release --example eco -- symmetry "$D"
-cargo run --release --example eco -- climb 4x4 ITERS SEED   # search; appends to ../hillclimb/eco.tsv
+cargo run --release --example eco -- climb ITERS SEED   # search; appends to ../hillclimb/eco.tsv
 ```
 
 ## Certificates
@@ -79,6 +79,3 @@ writes one CNF and LRAT proof per start round, checks each in Lean and
 appends a line to `lean/certs/small/manifest.tsv`; copy the checked lines
 into `designs/certs.tsv`. Set `ECO_KNOWN=2,W2` to add the proven 2-round bound `W2`
 as extra clauses (needed for 3-round certificates to finish quickly). Proofs (`lean/certs/`) are not kept in git.
-
-`lean/certify3.sh START...` is the 3-round driver for the 512-bit scale-up
-design (about 180 GB of disk and 2.3 hours per start round).

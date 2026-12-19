@@ -12,7 +12,3 @@ root = "Main"
 [[lean_exe]]
 name = "checkcert"
 root = "CheckCert"
-
-[[lean_exe]]
-name = "checkcubes"
-root = "CheckCubes"

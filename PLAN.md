@@ -13,9 +13,7 @@ the way. Not for real use.
 PheroHash is specified small: 16 cells of 8 chemicals, a 128-bit state.
 Small is what makes proofs and exhaustive tests practical on one machine
 (10 cores, 64 GB RAM). Only when the small algorithm has the proofs listed
-below does the project scale it up. A 512-bit design of the same kind
-already exists with Lean-checked bounds (`designs/scaleup-8x8.txt`); it is
-parked, not developed.
+below does the project consider a larger version.
 
 Rules:
 
@@ -40,10 +38,6 @@ No one can prove a concrete hash function secure. What can be established:
 | Everything else | Nobody breaks it after public scrutiny. | Evidence, never proof |
 
 ## Where we are (2026-12-19)
-
-The project was reduced to one algorithm on 2026-12-19. The earlier
-AES-style baseline, the first ring design and the separate analysis draft
-were removed (they are in the git history and in `hillclimb/JOURNAL.md`).
 
 PheroHash is the 4x4 design in `designs/pherohash.txt`, found by a short
 hill climb (11 steps) scored by exact 2-round bounds. 44 rounds, rate 8
@@ -118,11 +112,8 @@ assuming only the definition in `Spec.lean`.
 
 ### E. Scale up (not started, on purpose)
 
-Only after A to C. The 512-bit design `designs/scaleup-8x8.txt` has
-Lean-checked bounds at all 8 start rounds: 2-round differential ≥ 16 bits,
-2-round linear ≥ 19 bits, 3-round differential ≥ 31 bits
-(`designs/scaleup-8x8-certs*.tsv`). What the small algorithm teaches decides
-whether that design, or a new one, becomes the larger hash.
+Only after A to C. Nothing larger exists in the tree; a larger design would
+be searched for and proven afresh, using what the small algorithm teaches.
 
 ## Caveats
 

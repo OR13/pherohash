@@ -163,10 +163,8 @@ on a small state. This document therefore specifies a small PheroHash, with
 a 128-bit state, and treats it as the object of study:
 
 * {{state}} to {{sponge}} specify it precisely enough that independent
-  implementations agree;
-* {{analysis}} states what has been proven, how, and what has not; and
-* {{scaleup}} records a 512-bit design of the same kind, with its proofs,
-  as the starting point for a later, larger version.
+  implementations agree; and
+* {{analysis}} states what has been proven, how, and what has not.
 
 > **Status.** PheroHash has had no outside cryptanalysis. With a 64-bit
 > capacity, the best possible collision resistance is 32 bits. Do not use it
@@ -550,46 +548,6 @@ hunt=7/0/0.0/1/-2.-1;1/2/0.-1/3/-1.-1;5/6/0.-1/7/-1.0;
 
 The tools take it as a single line, with the line breaks and leading spaces
 removed (the file `designs/pherohash.txt` in {{REPO}}).
-
-# Scaling Up {#scaleup}
-
-A larger design of the same kind exists and is recorded here as the
-starting point for a later version. It is not a hash function: no round
-count, sponge or test vectors are defined for it, and it will not be
-developed until the small algorithm above is better understood.
-
-It uses 64 cells on an 8 by 8 torus (64-bit rows, a 512-bit state), the same
-five steps, `J = 3`, four hunts, and moves taken modulo 8, so its leak and
-spread depend on `r mod 8`:
-
-~~~
-geo=8x8
-jump=3
-leak=1.-3;2.2,1.-4;2.3,-4.-1;-4.-4,2.-1,2.-4;-3.-3,2.-3;2.0;
-     -2.0,-4.2,1.-1;1.0,1.-4,-3.-2
-ldrift=2.-2;0.0;0.0;0.0;-1.3;-1.-3;0.0;0.0
-spread=2.0,1.-1,-4.3,1.1;-4.-2,0.-4;1.-1,3.-1;3.2,-2.-4,-2.2,1.-2;
-       3.1,-4.1,-4.3,-1.-3;-1.0,-4.1,-1.3,2.2;-1.1,3.-3;-3.0,1.2
-sdrift=2.-4;0.0;0.0;-1.3;1.-3;3.-3;-1.-1;0.0
-hunt=3/1/-4.3/5/3.2;0/1/2.3/4/1.-3;3/5/-2.-4/0/3.1;7/0/2.-2/1/-2.0
-~~~
-
-For this design the following single-trail bounds are Lean-checked at all 8
-start rounds, with the same model and method:
-
-| Bound | Certificates |
-|---|---|
-| 2-round differential >= 16 bits | 8 |
-| 2-round linear >= 19 bits | 8 |
-| 3-round differential >= 31 bits | 8 x 343 cubes |
-{: #tab-scaleup title="Proven bounds for the 512-bit design"}
-
-The 3-round bound was split into cubes, one per vector of active-cell
-counts per round; a second Lean program enumerates the cubes itself and
-requires a checked proof for each. It cost about 19 hours of solving and
-checking on a 10-core machine, with up to 183 GB of proofs per start round.
-A 3-round linear bound did not fit on that machine. The cost of these
-proofs is the reason this document specifies a small algorithm first.
 
 # Reproducing the Results {#reproducing}
 

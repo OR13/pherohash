@@ -1,7 +1,7 @@
 //! The design-space tool: generic designs made of the automaton (κ reacting
 //! inside each cell) and the pheromone (hunts, leak between chemicals,
-//! spread along trails, drifts that move the trails each round), on 16 or
-//! 64 cells of 8 chemicals. It holds the trail model, the SAT encoder and
+//! spread along trails, drifts that move the trails each round), on the 16
+//! cells of the 4 by 4 torus, 8 chemicals each. It holds the trail model, the SAT encoder and
 //! the search that found the design in `designs/pherohash.txt`. It is not
 //! part of the hash; `rust/tests/pherohash.rs` checks that the hash's round
 //! function is the design this tool proves things about.
@@ -25,34 +25,10 @@
 
 /// Number of rows (chemicals).
 pub const ROWS: usize = 8;
-/// A state in the tool: eight rows of up to 64 cells (a 16-cell design uses
-/// the low 16 bits of each row).
-pub type State = [u64; ROWS];
-/// Rounds for which the tool has round constants.
-pub const RC_ROUNDS: usize = 256;
-
-const fn make_rc() -> [[u64; ROWS]; RC_ROUNDS] {
-    let mut rc = [[0u64; ROWS]; RC_ROUNDS];
-    let mut s = crate::RC_SEED;
-    let mut r = 0;
-    while r < RC_ROUNDS {
-        let mut i = 0;
-        while i < ROWS {
-            let mut k = 0;
-            while k < 64 {
-                s = (s << 1) ^ if s >> 63 == 1 { crate::RC_POLY } else { 0 };
-                k += 1;
-            }
-            rc[r][i] = s;
-            i += 1;
-        }
-        r += 1;
-    }
-    rc
-}
-/// The round-constant stream of the specification, 64 bits per constant; a
-/// design with 16 cells uses the low 16 bits.
-pub static RC: [[u64; ROWS]; RC_ROUNDS] = make_rc();
+/// Number of cells.
+pub const CELLS: usize = 16;
+/// A state: eight rows, bit `c` of row `i` is chemical `i` of cell `c`.
+pub type State = crate::State;
 
 /// κ on the 8 chemicals of every cell at once.
 pub fn kappa_columns(s: &mut State) {
@@ -73,69 +49,39 @@ pub fn next_rand(seed: &mut u64) -> u64 {
 use std::prelude::rust_2024::*;
 use std::{format, process::Command, vec};
 
-/// A move: an offset in each dimension of the geometry (unused ones 0).
-pub type Mv = [i32; 3];
+/// A move: an offset `[a, b]` along x and y.
+pub type Mv = [i32; 2];
 
-/// The cells: a torus with the given side lengths (innermost first), whose
-/// product is 64. Cell `j` has coordinates `j = x + n0 (y + n1 z)`.
+/// The cells: the 4 by 4 torus. Cell `j` has coordinates `j = x + 4 y`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Geo {
     pub dims: Vec<u32>,
 }
 
-/// Replicate the low `p` bits of `pat` across the word.
-fn rep(pat: u64, p: u32) -> u64 {
-    if p == 64 { pat } else { pat.wrapping_mul(u64::MAX / ((1u64 << p) - 1)) }
-}
-
-/// Rotate each `p`-bit block left by `k`: cell `c` of a block moves to
-/// `c + k mod p`.
-fn block_rot(x: u64, p: u32, k: u32) -> u64 {
-    if k == 0 {
-        return x;
-    }
-    if p == 64 {
-        return x.rotate_left(k);
-    }
-    let lo = rep((1u64 << (p - k)) - 1, p);
-    ((x & lo) << k) | ((x & !lo) >> (p - k))
-}
-
 impl Geo {
     pub fn parse(s: &str) -> Option<Geo> {
         let dims: Vec<u32> = s.split('x').map(|d| d.parse().ok()).collect::<Option<_>>()?;
-        (dims.len() <= 3 && [16, 64].contains(&dims.iter().product::<u32>()) && dims.iter().all(|d| d.is_power_of_two()))
-            .then_some(Geo { dims })
+        (dims == [4, 4]).then_some(Geo { dims })
     }
-    /// Number of cells: 16 or 64.
+    /// Number of cells: 16.
     pub fn cells(&self) -> usize {
         self.dims.iter().product::<u32>() as usize
-    }
-    /// The bits of a row that hold cells.
-    pub fn mask(&self) -> u64 {
-        if self.cells() == 64 { u64::MAX } else { (1u64 << self.cells()) - 1 }
     }
     pub fn name(&self) -> String {
         self.dims.iter().map(|d| d.to_string()).collect::<Vec<_>>().join("x")
     }
-    fn norm(&self, m: &Mv) -> [u32; 3] {
+    fn norm(&self, m: &Mv) -> [u32; 2] {
         core::array::from_fn(|d| self.dims.get(d).map_or(0, |&n| m[d].rem_euclid(n as i32) as u32))
     }
     pub fn is_zero(&self, m: &Mv) -> bool {
-        self.norm(m) == [0; 3]
+        self.norm(m) == [0; 2]
     }
     pub fn same(&self, a: &Mv, b: &Mv) -> bool {
         self.norm(a) == self.norm(b)
     }
     /// Move every cell's content by `m`.
-    pub fn mv(&self, mut x: u64, m: &Mv) -> u64 {
-        let k = self.norm(m);
-        let mut b = 1;
-        for (d, &n) in self.dims.iter().enumerate() {
-            x = block_rot(x, b * n, b * k[d]);
-            b *= n;
-        }
-        x
+    pub fn mv(&self, x: u16, m: &Mv) -> u16 {
+        (0..CELLS).filter(|c| (x >> c) & 1 == 1).fold(0, |y, c| y | 1 << self.add(c, m))
     }
     /// The cell that cell `c` moves to under `m`.
     pub fn add(&self, c: usize, m: &Mv) -> usize {
@@ -188,20 +134,20 @@ pub struct Design {
 }
 
 impl Design {
-    /// The first design, v0, with κ across the cells only (v0 also ran κ
-    /// along the rows on odd rounds).
-    pub fn v0() -> Design {
-        const LEAK: [(i32, i32); 8] = [(1, -3), (3, -7), (7, -15), (15, -2), (2, -5), (5, -11), (11, -23), (23, -1)];
-        const SPREAD: [(i32, i32); 8] = [(1, 4), (2, 11), (5, 19), (7, 30), (9, 23), (13, 41), (17, 50), (3, 29)];
-        // v0's rot(x, a) takes cell j from cell j + a: a move by -a.
-        let m = |a: i32| [-a, 0, 0];
+    /// PheroHash's design (`designs/pherohash.txt`).
+    pub fn pherohash() -> Design {
+        Design::decode(include_str!("../../designs/pherohash.txt").trim()).expect("designs/pherohash.txt")
+    }
+
+    /// No moves, no drifts, no hunts.
+    fn blank() -> Design {
         Design {
-            geo: Geo { dims: vec![64] },
-            leak: LEAK.iter().map(|&(a, b)| vec![m(a), m(b)]).collect(),
+            geo: Geo { dims: vec![4, 4] },
+            leak: vec![vec![]; 8],
             jump: 1,
-            spread: SPREAD.iter().map(|&(a, b)| vec![m(a), m(b)]).collect(),
-            ldrift: vec![[0; 3]; 8],
-            sdrift: vec![[0; 3]; 8],
+            spread: vec![vec![]; 8],
+            ldrift: vec![[0; 2]; 8],
+            sdrift: vec![[0; 2]; 8],
             hunts: vec![],
         }
     }
@@ -275,7 +221,7 @@ impl Design {
     /// round `r`. `deg[i][c]` is the bound for row `i`, cell `c`. Sound by
     /// the rules deg(a ^ b) <= max, deg(a & b) <= deg a + deg b, deg(!a) =
     /// deg a, and a bijection on n bits has degree <= n - 1 per bit.
-    pub fn degree_round(&self, deg: &mut [[u16; 64]; ROWS], r: usize) {
+    pub fn degree_round(&self, deg: &mut [[u16; CELLS]; ROWS], r: usize) {
         let g = &self.geo;
         let nc = g.cells();
         let cap = (8 * nc - 1) as u16;
@@ -288,8 +234,8 @@ impl Design {
             }
         }
         // src[p] = the cell whose content a move by `m` puts at cell `p`.
-        let src = |m: &Mv| -> [usize; 64] {
-            let mut t = [0; 64];
+        let src = |m: &Mv| -> [usize; CELLS] {
+            let mut t = [0; CELLS];
             for c in 0..nc {
                 t[g.add(c, m)] = c;
             }
@@ -324,10 +270,10 @@ impl Design {
     }
 
     /// The proven degree bounds after `1..=rounds` rounds starting at round
-    /// `r0`, from degree-1 inputs: `(lowest, highest)` bound over the 512
+    /// `r0`, from degree-1 inputs: `(lowest, highest)` bound over the
     /// output bits.
     pub fn degree_bounds(&self, r0: usize, rounds: usize) -> Vec<(u16, u16)> {
-        let mut deg = [[1u16; 64]; ROWS];
+        let mut deg = [[1u16; CELLS]; ROWS];
         (0..rounds)
             .map(|t| {
                 self.degree_round(&mut deg, r0 + t);
@@ -343,7 +289,7 @@ impl Design {
         kappa_columns(s);
         self.pheromone(s, r);
         for i in 0..ROWS {
-            s[i] ^= RC[r % RC_ROUNDS][i] & self.geo.mask();
+            s[i] ^= crate::RC[r % crate::ROUNDS][i];
         }
     }
 
@@ -376,10 +322,10 @@ impl Design {
         )
     }
     pub fn decode(s: &str) -> Option<Design> {
-        let mut d = Design::v0();
+        let mut d = Design::blank();
         let mvp = |t: &str| -> Option<Mv> {
             let v: Vec<i32> = t.split('.').map(|x| x.parse().ok()).collect::<Option<_>>()?;
-            (v.len() <= 3).then(|| core::array::from_fn(|i| v.get(i).copied().unwrap_or(0)))
+            (v.len() == 2).then(|| core::array::from_fn(|i| v.get(i).copied().unwrap_or(0)))
         };
         let list = |t: &str| -> Option<Vec<Mv>> {
             if t.is_empty() { Some(vec![]) } else { t.split(',').map(mvp).collect() }
@@ -531,7 +477,7 @@ impl Cnf {
     }
 }
 
-/// A symbolic state: one literal per bit, index `row * 64 + cell`.
+/// A symbolic state: one literal per bit, index `row * CELLS + cell`.
 type Sym = Vec<i32>;
 
 impl Design {
@@ -540,13 +486,13 @@ impl Design {
         let g = &self.geo;
         for h in &self.hunts {
             for c in 0..self.geo.cells() {
-                let (p, o) = (s[h.pred * 64 + g.add(c, &neg(&h.pm))], s[h.other * 64 + g.add(c, &neg(&h.om))]);
+                let (p, o) = (s[h.pred * CELLS + g.add(c, &neg(&h.pm))], s[h.other * CELLS + g.add(c, &neg(&h.om))]);
                 // An AND with an active input passes each output value with
                 // probability 1/2: 1 bit.
                 let active = f.or(&[p, o]);
                 cost.push(active);
                 let z = f.maybe(&[active]);
-                s[h.prey * 64 + c] = f.xor(&[s[h.prey * 64 + c], z]);
+                s[h.prey * CELLS + c] = f.xor(&[s[h.prey * CELLS + c], z]);
             }
         }
         for k in 0..8 {
@@ -555,20 +501,20 @@ impl Design {
             if ms.is_empty() {
                 continue;
             }
-            let src: Vec<i32> = s[k * 64..k * 64 + 64].to_vec();
+            let src: Vec<i32> = s[k * CELLS..(k + 1) * CELLS].to_vec();
             for c in 0..self.geo.cells() {
-                let mut xs = vec![s[dst * 64 + c]];
+                let mut xs = vec![s[dst * CELLS + c]];
                 xs.extend(ms.iter().map(|m| src[g.add(c, &neg(m))]));
-                s[dst * 64 + c] = f.xor(&xs);
+                s[dst * CELLS + c] = f.xor(&xs);
             }
         }
         for i in 0..8 {
             let ms = self.spread_moves(i, r);
-            let old: Vec<i32> = s[i * 64..i * 64 + 64].to_vec();
+            let old: Vec<i32> = s[i * CELLS..(i + 1) * CELLS].to_vec();
             for c in 0..self.geo.cells() {
                 let mut xs = vec![old[c]];
                 xs.extend(ms.iter().map(|m| old[g.add(c, &neg(m))]));
-                s[i * 64 + c] = f.xor(&xs);
+                s[i * CELLS + c] = f.xor(&xs);
             }
         }
         s
@@ -580,11 +526,11 @@ impl Design {
         let g = &self.geo;
         for i in 0..8 {
             let ms = self.spread_moves(i, r);
-            let old: Vec<i32> = s[i * 64..i * 64 + 64].to_vec();
+            let old: Vec<i32> = s[i * CELLS..(i + 1) * CELLS].to_vec();
             for c in 0..self.geo.cells() {
                 let mut xs = vec![old[c]];
                 xs.extend(ms.iter().map(|m| old[g.add(c, m)]));
-                s[i * 64 + c] = f.xor(&xs);
+                s[i * CELLS + c] = f.xor(&xs);
             }
         }
         for k in (0..8).rev() {
@@ -594,22 +540,22 @@ impl Design {
                 continue;
             }
             for c in 0..self.geo.cells() {
-                let mut xs = vec![s[k * 64 + c]];
-                xs.extend(ms.iter().map(|m| s[dst * 64 + g.add(c, m)]));
-                s[k * 64 + c] = f.xor(&xs);
+                let mut xs = vec![s[k * CELLS + c]];
+                xs.extend(ms.iter().map(|m| s[dst * CELLS + g.add(c, m)]));
+                s[k * CELLS + c] = f.xor(&xs);
             }
         }
         for h in self.hunts.iter().rev() {
             for c in 0..self.geo.cells() {
-                let u = s[h.prey * 64 + c];
+                let u = s[h.prey * CELLS + c];
                 // An AND under an active mask has correlation ±1/2: 2 bits.
                 cost.push(u);
                 cost.push(u);
                 let (pc, oc) = (g.add(c, &neg(&h.pm)), g.add(c, &neg(&h.om)));
                 let w = f.maybe(&[u]);
-                s[h.pred * 64 + pc] = f.xor(&[s[h.pred * 64 + pc], w]);
+                s[h.pred * CELLS + pc] = f.xor(&[s[h.pred * CELLS + pc], w]);
                 let w = f.maybe(&[u]);
-                s[h.other * 64 + oc] = f.xor(&[s[h.other * 64 + oc], w]);
+                s[h.other * CELLS + oc] = f.xor(&[s[h.other * CELLS + oc], w]);
             }
         }
         s
@@ -653,9 +599,9 @@ impl Design {
     ) -> (Cnf, Vec<i32>, Vec<Sym>, Vec<Sym>) {
         let mut f = Cnf::default();
         let cell_or = |f: &mut Cnf, s: &Sym| -> Vec<i32> {
-            (0..self.geo.cells()).map(|c| f.or(&(0..8).map(|i| s[i * 64 + c]).collect::<Vec<_>>())).collect()
+            (0..self.geo.cells()).map(|c| f.or(&(0..8).map(|i| s[i * CELLS + c]).collect::<Vec<_>>())).collect()
         };
-        let mut a: Vec<Sym> = vec![f.vars(512)];
+        let mut a: Vec<Sym> = vec![f.vars(8 * CELLS)];
         let mut es: Vec<Sym> = Vec::new();
         let mut units = Vec::new();
         // Where each round's κ cost starts in `units`, and where it ends.
@@ -680,12 +626,12 @@ impl Design {
             // e: the other side of κ in round t.
             let (e, next) = match kind {
                 Kind::Differential => {
-                    let e = f.vars(512);
+                    let e = f.vars(8 * CELLS);
                     let next = self.sym_forward(&mut f, e.clone(), r, &mut units);
                     (e, next)
                 }
                 Kind::Linear => {
-                    let next = f.vars(512);
+                    let next = f.vars(8 * CELLS);
                     let e = self.sym_backward(&mut f, next.clone(), r, &mut units);
                     (e, next)
                 }
@@ -883,13 +829,6 @@ pub fn at_least(d: &Design, n: usize, start: usize, kind: Kind, w: usize, known:
     }
 }
 
-/// [`at_least`], split into cubes by the number of active cells in each
-/// round (see [`Design::model_full`]), solved `jobs` at a time. Every
-/// round has an active cell (see [`Design::model_full`]). Cubes that the known windows
-/// already rule out are skipped: in any window the hunts weigh at least
-/// what the window's bound leaves after its cells, and the windows
-/// `[t, t + 1]` hold disjoint hunts. `log` sees each cube's answer and
-/// seconds. Also returns the lightest trail weight a cube found.
 /// The cubes `at_least_cubes` solves for "some `n`-round trail weighs at
 /// most `k` bits": every vector of per-round active-cell counts in `1..=k/2`
 /// with `2 * sum <= k`, except those [`cube_pruned`] rules out.
@@ -917,35 +856,10 @@ pub fn cube_pruned(c: &[usize], k: usize, two: usize) -> bool {
     cells + hunts(0).max(hunts(1)) > k
 }
 
-/// Writes `dir/c<counts>.cnf` and an LRAT proof `dir/c<counts>.lrat` for
-/// every cube of [`cube_list`]: the capped model (windows bounded by
-/// `known`) restricted to that cube. Returns the cubes whose CNF is UNSAT.
-#[allow(clippy::too_many_arguments)]
-pub fn certify_cubes(d: &Design, n: usize, start: usize, kind: Kind, w: usize, known: &[usize], dir: &str, jobs: usize) -> (usize, Vec<Vec<usize>>) {
-    let k = w - 1;
-    let cubes = cube_list(n, k, known.get(2).copied().unwrap_or(0));
-    let next = std::sync::atomic::AtomicUsize::new(0);
-    let bad = std::sync::Mutex::new(Vec::new());
-    std::thread::scope(|s| {
-        for _ in 0..jobs {
-            s.spawn(|| {
-                loop {
-                    let i = next.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-                    let Some(c) = cubes.get(i) else { break };
-                    let stem = format!("{dir}/c{}", c.iter().map(|x| x.to_string()).collect::<Vec<_>>().join("-"));
-                    let (f, _, _, _) = d.model_full(n, start, k, kind, known, Some(c));
-                    std::fs::write(format!("{stem}.cnf"), f.dimacs()).unwrap();
-                    let out = Command::new(cadical()).args(["-q", "--lrat=true", "--binary=false", &format!("{stem}.cnf"), &format!("{stem}.lrat")]).output().expect("run cadical");
-                    if out.status.code() != Some(20) {
-                        bad.lock().unwrap().push(c.clone());
-                    }
-                }
-            });
-        }
-    });
-    (cubes.len(), bad.into_inner().unwrap())
-}
-
+/// [`at_least`], split into cubes by the number of active cells in each
+/// round (see [`Design::model_full`]), solved `jobs` at a time. Cubes that
+/// the known windows already rule out are skipped. `log` sees each cube's
+/// answer and seconds. Also returns the lightest trail weight a cube found.
 #[allow(clippy::too_many_arguments)]
 pub fn at_least_cubes(
     d: &Design,
@@ -1009,54 +923,6 @@ pub fn at_least_cubes(
     }
 }
 
-/// One pheromone layer, linear masks, hunt-free designs: the fewest active
-/// cells on one side when the other side has exactly `s` active cells.
-/// `before = true`: masks `x` after the layer with `s` cells, count the
-/// cells of `L^T x` (the κ outputs a round earlier); `false`: `L^T y`
-/// has `s` cells, count the cells of `y`. Ascends from `from` and returns
-/// the proven bound (`lo`) and, if found, the minimum (`hi == lo`).
-pub fn one_layer_min(d: &Design, s: usize, before: bool, from: usize, timeout: u32) -> Bound {
-    let mut m = from;
-    loop {
-        match one_layer(d, s, before, m, timeout) {
-            Answer::Unsat => m += 1,
-            Answer::Sat(c, _) => return Bound { lo: m.min(c), hi: c },
-            Answer::Unknown => return Bound { lo: m, hi: usize::MAX },
-        }
-    }
-}
-
-/// [`one_layer_min`]'s question for one bound: is the counted side at
-/// least `w` cells? `Some(true)` is a proof.
-pub fn one_layer_at_least(d: &Design, s: usize, before: bool, w: usize, timeout: u32) -> Option<bool> {
-    match one_layer(d, s, before, w - 1, timeout) {
-        Answer::Unsat => Some(true),
-        Answer::Sat(..) => Some(false),
-        Answer::Unknown => None,
-    }
-}
-
-fn one_layer(d: &Design, s: usize, before: bool, m: usize, timeout: u32) -> Answer {
-    assert!(d.hunts.is_empty() && d.period() == 1, "needs a linear pheromone");
-    {
-        let mut f = Cnf::default();
-        let x = f.vars(512);
-        let mut cost = Vec::new();
-        let y = d.sym_backward(&mut f, x.clone(), 0, &mut cost);
-        let cells = |f: &mut Cnf, v: &Sym| -> Vec<i32> {
-            (0..d.geo.cells()).map(|c| f.or(&(0..8).map(|i| v[i * 64 + c]).collect::<Vec<_>>())).collect()
-        };
-        let (cx, cy) = (cells(&mut f, &x), cells(&mut f, &y));
-        let (fixed, counted) = if before { (cx, cy) } else { (cy, cx) };
-        // Cell 0 of the fixed side is active (translation symmetry).
-        f.add(vec![fixed[0]]);
-        f.at_most(&fixed, s);
-        f.at_most(&fixed.iter().map(|v| -v).collect::<Vec<_>>(), d.geo.cells() - s);
-        f.at_most(&counted, m);
-        solve(&f, &counted, timeout)
-    }
-}
-
 /// Write the CNF for "every `n`-round trail weighs at least `w` bits" to
 /// `stem.cnf` and, if CaDiCaL finds it UNSAT, its text LRAT proof to
 /// `stem.lrat`, for checking in Lean (`lean/PheroHash/Certs.lean`).
@@ -1088,39 +954,38 @@ mod tests {
     #[test]
     fn moves_agree_with_cell_map() {
         let mut seed = 3u64;
-        for geo in ["64", "8x8", "4x4x4", "4x16", "2x4x8"] {
-            let g = Geo::parse(geo).unwrap();
-            for _ in 0..50 {
-                seed = next_rand(&mut seed);
-                let m: Mv = core::array::from_fn(|d| (seed >> (8 * d)) as i32 % 9 - 4);
-                let x = next_rand(&mut seed);
-                let y = g.mv(x, &m);
-                for c in 0..64 {
-                    assert_eq!((x >> c) & 1, (y >> g.add(c, &m)) & 1, "{geo} {m:?}");
-                }
+        let g = Geo::parse("4x4").unwrap();
+        for _ in 0..200 {
+            seed = next_rand(&mut seed);
+            let m: Mv = core::array::from_fn(|d| (seed >> (8 * d)) as i32 % 9 - 4);
+            let x = next_rand(&mut seed) as u16;
+            let y = g.mv(x, &m);
+            assert_eq!(y, crate::mv(x, (m[0], m[1])));
+            for c in 0..16 {
+                assert_eq!((x >> c) & 1, (y >> g.add(c, &m)) & 1, "{m:?}");
             }
         }
     }
 
     #[test]
     fn window_bounds_match_the_plain_search() {
-        // v0's 2-round differential minimum is 12 bits, exactly.
-        let d = Design::v0();
-        let plain = min_active(&d, 2, 0, Kind::Differential, 120);
-        let w = window_bounds(&d, 2, Kind::Differential, 120, 4, &[], &mut |_, _| {});
-        assert_eq!(plain, Bound { lo: 12, hi: 12 });
-        assert_eq!(w[2].lo, 12);
+        // The 2-round differential minimum is 15 bits, exactly.
+        let d = Design::pherohash();
+        let plain = min_active(&d, 2, 0, Kind::Differential, 300);
+        let w = window_bounds(&d, 2, Kind::Differential, 300, 4, &[], &mut |_, _| {});
+        assert_eq!(plain, Bound { lo: 15, hi: 15 });
+        assert_eq!(w[2].lo, 15);
     }
 
     #[test]
     fn cubes_agree_with_one_call() {
-        // v0, 2 rounds: at least 12 bits (proven), not at least 13.
-        let d = Design::v0();
+        // 2 rounds: at least 15 bits (proven), not at least 16.
+        let d = Design::pherohash();
         let known = [0, 2];
-        let q = |w| at_least_cubes(&d, 2, 0, Kind::Differential, w, &known, 120, 4, &|_, _, _| {});
-        assert_eq!(q(12), (Some(true), None));
-        assert_eq!(q(13), (Some(false), Some(12)));
-        assert_eq!(at_least(&d, 2, 0, Kind::Differential, 12, &known, 120), (Some(true), None));
+        let q = |w| at_least_cubes(&d, 2, 0, Kind::Differential, w, &known, 300, 4, &|_, _, _| {});
+        assert_eq!(q(15), (Some(true), None));
+        assert_eq!(q(16), (Some(false), Some(15)));
+        assert_eq!(at_least(&d, 2, 0, Kind::Differential, 15, &known, 300), (Some(true), None));
     }
 
     #[test]
@@ -1128,14 +993,12 @@ mod tests {
         // 1 round: every trail has an active cell, so >= 2 bits, not >= 3.
         let dir = std::env::temp_dir().join(format!("pherohash-cert-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let stem = dir.join("v0").to_string_lossy().into_owned();
-        let d = Design::v0();
+        let stem = dir.join("d").to_string_lossy().into_owned();
+        let d = Design::pherohash();
         assert!(certify(&d, 1, 0, Kind::Differential, 2, &stem));
         assert!(std::fs::metadata(format!("{stem}.lrat")).unwrap().len() > 0);
         assert!(!certify(&d, 1, 0, Kind::Differential, 3, &stem));
-        // A drifting design gets a different CNF at each start round.
-        let mut d = Design::v0();
-        d.ldrift[0] = [1, 0, 0];
+        // The design drifts, so each start round has its own CNF.
         let cnf = |s| {
             assert!(certify(&d, 2, s, Kind::Differential, 2, &stem));
             std::fs::read(format!("{stem}.cnf")).unwrap()
@@ -1150,29 +1013,28 @@ mod tests {
         // degree of each output bit by a Moebius transform: it can never
         // exceed the bound (restriction only lowers degree).
         let mut seed = 0x1234_5678_9abc_def1u64;
-        let mut d = Design::v0();
-        d.hunts.push(Hunt { prey: 2, pred: 5, pm: [1, 0, 0], other: 6, om: [-2, 0, 0] });
+        let d = Design::pherohash();
         for rounds in 1..=2 {
             let bound = {
-                let mut deg = [[1u16; 64]; ROWS];
+                let mut deg = [[1u16; CELLS]; ROWS];
                 for t in 0..rounds {
                     d.degree_round(&mut deg, t);
                 }
                 deg
             };
-            let base: State = core::array::from_fn(|_| next_rand(&mut seed));
-            let vars: Vec<usize> = (0..14).map(|_| (next_rand(&mut seed) % 512) as usize).collect();
+            let base: State = core::array::from_fn(|_| next_rand(&mut seed) as u16);
+            let vars: Vec<usize> = (0..14).map(|_| (next_rand(&mut seed) % 128) as usize).collect();
             let mut vars = vars;
             vars.sort();
             vars.dedup();
             let m = vars.len();
-            // truth tables of the 512 output bits over the m free input bits
-            let mut tt = vec![[0u64; 8]; 1 << m];
+            // truth tables of the output bits over the m free input bits
+            let mut tt = vec![[0u16; 8]; 1 << m];
             for (x, out) in tt.iter_mut().enumerate() {
                 let mut s = base;
                 for (j, &v) in vars.iter().enumerate() {
-                    let bit = ((x >> j) & 1) as u64;
-                    s[v / 64] = (s[v / 64] & !(1 << (v % 64))) | (bit << (v % 64));
+                    let bit = ((x >> j) & 1) as u16;
+                    s[v / CELLS] = (s[v / CELLS] & !(1 << (v % CELLS))) | (bit << (v % CELLS));
                 }
                 for t in 0..rounds {
                     d.round(&mut s, t);
@@ -1180,7 +1042,7 @@ mod tests {
                 *out = s;
             }
             for i in 0..ROWS {
-                for c in 0..64 {
+                for c in 0..CELLS {
                     let mut f: Vec<u8> = tt.iter().map(|o| ((o[i] >> c) & 1) as u8).collect();
                     for j in 0..m {
                         for x in 0..f.len() {
@@ -1198,13 +1060,13 @@ mod tests {
 
     #[test]
     fn text_form_round_trips() {
-        let mut d = Design::v0();
-        d.geo = Geo::parse("8x8").unwrap();
-        d.leak[0] = vec![[1, -2, 0]];
-        d.ldrift[3] = [1, 1, 0];
-        d.hunts = vec![Hunt { prey: 2, pred: 5, pm: [1, 0, 0], other: 6, om: [0, 3, 0] }];
+        let text = include_str!("../../designs/pherohash.txt").trim();
+        let mut d = Design::pherohash();
+        assert_eq!(d.encode(), text);
+        d.leak[0] = vec![[1, -2]];
+        d.ldrift[3] = [1, 1];
+        d.hunts = vec![Hunt { prey: 2, pred: 5, pm: [1, 0], other: 6, om: [0, 3] }];
         assert_eq!(Design::decode(&d.encode()).unwrap(), d);
-        assert_eq!(Design::decode(&Design::v0().encode()).unwrap(), Design::v0());
     }
 
     /// Real pairs through a real round satisfy the differential model, so
@@ -1212,26 +1074,26 @@ mod tests {
     #[test]
     fn model_admits_real_trails() {
         let mut seed = 11u64;
-        let mut d = Design::random(Geo::parse("8x8").unwrap(), &mut seed);
-        d.ldrift[2] = [1, 0, 0];
-        d.sdrift[5] = [0, 1, 0];
+        let mut d = Design::random(&mut seed);
+        d.ldrift[2] = [1, 0];
+        d.sdrift[5] = [0, 1];
         d.hunts = vec![
-            Hunt { prey: 1, pred: 4, pm: [1, 2, 0], other: 6, om: [3, 0, 0] },
-            Hunt { prey: 6, pred: 1, pm: [0, 1, 0], other: 1, om: [5, 5, 0] },
+            Hunt { prey: 1, pred: 4, pm: [1, 2], other: 6, om: [3, 0] },
+            Hunt { prey: 6, pred: 1, pm: [0, 1], other: 1, om: [1, 3] },
         ];
         d.check().unwrap();
         let fix = |f: &mut Cnf, sym: &Sym, v: &State| {
-            for b in 0..512 {
-                let bit = (v[b / 64] >> (b % 64)) & 1 == 1;
+            for b in 0..8 * CELLS {
+                let bit = (v[b / CELLS] >> (b % CELLS)) & 1 == 1;
                 f.add(vec![if bit { sym[b] } else { -sym[b] }]);
             }
         };
         for r in 0..6usize {
-            let x: State = core::array::from_fn(|_| next_rand(&mut seed));
+            let x: State = core::array::from_fn(|_| next_rand(&mut seed) as u16);
             // Cell 0 active (the model fixes it), plus one more bit.
-            let mut dx = [0u64; 8];
+            let mut dx = [0u16; 8];
             dx[r % 8] |= 1;
-            dx[3] |= 1 << ((r * 7 + 9) % 64);
+            dx[3] |= 1 << ((r * 7 + 9) % 16);
             let y: State = core::array::from_fn(|i| x[i] ^ dx[i]);
             let (mut kx, mut ky) = (x, y);
             kappa_columns(&mut kx);
@@ -1253,29 +1115,29 @@ mod tests {
     #[test]
     fn linear_model_is_the_transpose() {
         let mut seed = 5u64;
-        let mut d = Design::random(Geo::parse("4x4x4").unwrap(), &mut seed);
-        d.ldrift[1] = [1, 0, 1];
+        let mut d = Design::random(&mut seed);
+        d.ldrift[1] = [1, 1];
         d.check().unwrap();
         let r = 3;
-        let mut u = [0u64; 8];
+        let mut u = [0u16; 8];
         u[0] = 1;
-        u[5] = 0x8000_0000_0001_0000;
+        u[5] = 0x8100;
         let (mut f, units, a, e) = d.model_full(2, r, 100_000, Kind::Linear, &[], None);
-        for b in 0..512 {
-            let bit = (u[b / 64] >> (b % 64)) & 1 == 1;
+        for b in 0..8 * CELLS {
+            let bit = (u[b / CELLS] >> (b % CELLS)) & 1 == 1;
             f.add(vec![if bit { a[1][b] } else { -a[1][b] }]);
         }
         let Answer::Sat(_, val) = solve(&f, &units, 60) else { core::panic!("unsat") };
         let lit = |l: i32| if l > 0 { val[l as usize] } else { !val[(-l) as usize] };
-        let mut ltu = [0u64; 8];
-        for b in 0..512 {
+        let mut ltu = [0u16; 8];
+        for b in 0..8 * CELLS {
             if lit(e[0][b]) {
-                ltu[b / 64] |= 1 << (b % 64);
+                ltu[b / CELLS] |= 1 << (b % CELLS);
             }
         }
         let dot = |p: &State, q: &State| p.iter().zip(q).map(|(x, y)| (x & y).count_ones()).sum::<u32>() % 2;
         for _ in 0..64 {
-            let x: State = core::array::from_fn(|_| next_rand(&mut seed));
+            let x: State = core::array::from_fn(|_| next_rand(&mut seed) as u16);
             let mut lx = x;
             d.pheromone(&mut lx, r);
             assert_eq!(dot(&u, &lx), dot(&ltu, &x));
@@ -1284,7 +1146,7 @@ mod tests {
 
     #[test]
     fn spread_parity_rule() {
-        let mut d = Design::v0();
+        let mut d = Design::pherohash();
         assert!(d.check().is_ok());
         d.spread[0].pop();
         assert!(d.check().is_err());
@@ -1296,7 +1158,7 @@ mod tests {
 // ---------------------------------------------------------------------------
 
 /// Proven trail weight a design must reach: the state width.
-pub const TARGET_BITS: usize = 512;
+pub const TARGET_BITS: usize = 128;
 
 /// Score of a design: proven 2-round weights and the rounds they imply,
 /// plus the lightest 3-round trails a short search finds (upper bounds,
@@ -1309,7 +1171,7 @@ pub struct Score {
     /// ([`lightest_found`]); `usize::MAX` when none was found.
     pub diff3: usize,
     pub lin3: usize,
-    /// Rounds for a proven 512-bit bound on every differential and linear
+    /// Rounds for a proven 128-bit bound on every differential and linear
     /// trail, composing 2-round windows (w(a + b) >= w(a) + w(b)).
     pub rounds: usize,
 }
@@ -1343,17 +1205,12 @@ pub fn lightest_found(d: &Design, n: usize, kind: Kind, timeout: u32) -> usize {
 }
 
 impl Score {
-    /// The 3-round filter: no lighter 3-round trail found than the
-    /// weaker of `base` (v0) and `best` (the climb's current design), so a
-    /// climb from a weak start can move while it does not get worse at 3
-    /// rounds, and a climb from v0 cannot trade 3-round strength away.
-    pub fn passes(&self, base: &Score, best: &Score) -> bool {
-        self.diff3 >= base.diff3.min(best.diff3) && self.lin3 >= base.lin3.min(best.lin3)
+    /// The 3-round filter: no lighter 3-round trail found than for `best`
+    /// (the climb's current design), so a climb cannot trade 3-round
+    /// strength for 2-round bits.
+    pub fn passes(&self, best: &Score) -> bool {
+        self.diff3 >= best.diff3 && self.lin3 >= best.lin3
     }
-}
-
-pub fn rounds_for(bits_per_2: usize) -> usize {
-    rounds_for_bits(bits_per_2, TARGET_BITS)
 }
 
 /// Rounds for every trail to weigh at least `target` bits, composing
@@ -1372,14 +1229,7 @@ pub fn score(d: &Design, timeout: u32, filter: u32) -> Score {
         let e = s.spawn(|| lightest_found(d, 3, Kind::Linear, filter));
         (a.join().unwrap(), b.join().unwrap(), c.join().unwrap(), e.join().unwrap())
     });
-    Score { diff, lin, diff3, lin3, rounds: rounds_for_bits(diff.lo, 8 * d.geo.cells()).max(rounds_for_bits(lin.lo, 8 * d.geo.cells())) }
-}
-
-/// What a climb may change.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Freedoms {
-    pub ants: bool,
-    pub predators: bool,
+    Score { diff, lin, diff3, lin3, rounds: rounds_for_bits(diff.lo, TARGET_BITS).max(rounds_for_bits(lin.lo, TARGET_BITS)) }
 }
 
 fn rnd(seed: &mut u64, n: u64) -> u64 {
@@ -1394,10 +1244,10 @@ impl Design {
     }
 
     /// A random valid neighbour.
-    pub fn mutate(&self, fr: Freedoms, seed: &mut u64) -> Design {
+    pub fn mutate(&self, seed: &mut u64) -> Design {
         loop {
             let mut d = self.clone();
-            let kinds = 5 + if fr.ants { 2 } else { 0 } + if fr.predators { 3 } else { 0 };
+            let kinds = 10;
             let i = rnd(seed, 8) as usize;
             let mut pick = rnd(seed, kinds);
             match pick {
@@ -1428,10 +1278,10 @@ impl Design {
                 }
                 _ => {
                     pick -= 5;
-                    if fr.ants && pick < 2 {
+                    if pick < 2 {
                         let m = d.random_move(seed);
                         if pick == 0 { d.ldrift[i] = m } else { d.sdrift[i] = m }
-                    } else if fr.predators {
+                    } else {
                         if d.hunts.is_empty() || (d.hunts.len() < 4 && rnd(seed, 3) == 0) {
                             let (pm, om) = (d.random_move(seed), d.random_move(seed));
                             d.hunts.push(Hunt { prey: i, pred: (i + 1) % 8, pm, other: (i + 2) % 8, om });
@@ -1462,11 +1312,10 @@ impl Design {
         }
     }
 
-    /// A random design in geometry `g`: one leak move and two spread
-    /// moves per chemical.
-    pub fn random(g: Geo, seed: &mut u64) -> Design {
-        let mut d = Design::v0();
-        d.geo = g;
+    /// A random design: two leak moves and two spread moves per chemical,
+    /// no drifts, no hunts.
+    pub fn random(seed: &mut u64) -> Design {
+        let mut d = Design::blank();
         loop {
             for i in 0..8 {
                 d.leak[i] = vec![d.random_move(seed), d.random_move(seed)];

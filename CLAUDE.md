@@ -27,21 +27,17 @@ reintroduce components from deployed designs unless the user asks.
   Never edit a block between `BEGIN TABLES`/`END TABLES` or
   `BEGIN VECTORS`/`END VECTORS` by hand.
 - `rust/src/lib.rs`: the hash (permutation, inverse, sponge).
-  `rust/src/eco.rs`: the design-space tool (generic designs on 16 or 64
-  cells, the trail model, the SAT encoder, the search); not part of the
+  `rust/src/eco.rs`: the design-space tool (designs on the 4 by 4 torus, the trail model, the SAT encoder, the search); not part of the
   hash. `rust/tests/pherohash.rs` checks that the hash's round function is
   the design the tool proves things about.
 - `lean/`: Lean 4.36.0, no Mathlib. `PheroHash/Spec.lean` is the reference
   model, `Vectors.lean` checks the shared vectors (`native_decide`),
   `Kappa.lean`, `Proofs.lean` and `Tables.lean` hold κ and its exhaustive
-  facts, `Certs.lean` with the `checkcert` and `checkcubes` executables
+  facts, `Certs.lean` with the `checkcert` executable
   checks LRAT proofs of SAT bounds. `lean/certify.sh` regenerates and checks
   one certificate per start round.
-- `designs/scaleup-8x8.txt` with its `-certs*.tsv` files: a 512-bit design
-  of the same kind and its Lean-checked bounds, kept as the starting point
-  for a later, larger version. It is not a hash and has no round count.
-- `hillclimb/`: the search log (`eco.tsv`) and lab journal (`JOURNAL.md`).
-  They include earlier designs that are no longer in the tree.
+- `hillclimb/`: the search log (`eco.tsv`) and lab journal (`JOURNAL.md`)
+  for this design.
 
 ## Invariants
 

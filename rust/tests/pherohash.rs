@@ -22,10 +22,10 @@ fn round_is_the_proven_design() {
     let mut seed = 7;
     for r in 0..ROUNDS {
         let mut s = random_state(&mut seed);
-        let mut t: eco::State = core::array::from_fn(|i| s[i] as u64);
+        let mut t = s;
         round(&mut s, r);
         d.round(&mut t, r);
-        assert_eq!(t, core::array::from_fn(|i| s[i] as u64), "round {r}");
+        assert_eq!(t, s, "round {r}");
     }
 }
 

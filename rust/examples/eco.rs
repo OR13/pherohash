@@ -1,23 +1,24 @@
-//! Proven trail bounds for ecosystem designs (`src/eco.rs`) and the climb.
+//! The design tool: proven trail bounds for a design (`src/eco.rs`), and the
+//! search that found PheroHash's design. DESIGN is the one-line text form;
+//! it defaults to `designs/pherohash.txt`.
 //!
 //! ```text
-//! cargo run --release --example eco -- bound ROUNDS [DESIGN]     # default v0
+//! cargo run --release --example eco -- bound ROUNDS [DESIGN]
 //! cargo run --release --example eco -- windows ROUNDS diff|lin [DESIGN]  # pruned, parallel
-//! cargo run --release --example eco -- prove ROUNDS diff|lin W [DESIGN]  # one call, ECO_KNOWN=2,18
+//! cargo run --release --example eco -- prove ROUNDS diff|lin W [DESIGN]  # one call, ECO_KNOWN=2,15
 //! cargo run --release --example eco -- cert ROUNDS diff|lin W STEM [DESIGN]  # LRAT, ECO_START=S
 //! cargo run --release --example eco -- cnf ROUNDS diff|lin W [DESIGN]  # stdout, no solving
-//! cargo run --release --example eco -- cubes ROUNDS diff|lin W DIR [DESIGN]  # per-cube LRAT, ECO_KNOWN
 //! cargo run --release --example eco -- period [DESIGN]           # start rounds to certify
+//! cargo run --release --example eco -- symmetry [DESIGN]
+//! cargo run --release --example eco -- degree ROUNDS [DESIGN]
+//! cargo run --release --example eco -- kappa
 //! cargo run --release --example eco -- score [DESIGN]
-//! cargo run --release --example eco -- climb EXP ITERS SEED      # appends to ../hillclimb/eco.tsv
+//! cargo run --release --example eco -- climb ITERS SEED          # appends to ../hillclimb/eco.tsv
 //! ```
 //!
-//! EXP: `ring` (v0's space), `ants` (+ moving ants), `predators`
-//! (+ hunts), `ants+predators`, or a geometry such as `8x8`, `4x4x4`
-//! (everything allowed). The climb starts from the best logged design of
-//! that experiment, else from v0 (ring) or a random design.
+//! The climb starts from the best logged design, else from a random one.
 
-use pherohash::eco::{Design, Freedoms, Geo, Kind, Score, min_active, score, window_bounds};
+use pherohash::eco::{Design, Kind, Score, min_active, score, window_bounds};
 use std::io::Write;
 use std::{env, fs, time::Instant};
 
@@ -45,6 +46,15 @@ fn filter() -> u32 {
     env::var("ECO_FILTER").ok().and_then(|t| t.parse().ok()).unwrap_or(30)
 }
 
+/// `diff` or `lin`; anything else is an error.
+fn kind_of(s: &str) -> Kind {
+    match s {
+        "diff" => Kind::Differential,
+        "lin" => Kind::Linear,
+        k => panic!("kind must be diff or lin, got {k:?}"),
+    }
+}
+
 fn line(kind: &str, exp: &str, s: &Score, d: &Design) -> String {
     format!(
         "{kind}\t{exp}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
@@ -64,7 +74,6 @@ fn best_logged(exp: &str) -> Option<(Score, Design)> {
     let mut best: Option<(Score, Design)> = None;
     for l in text.lines().skip(1) {
         let f: Vec<&str> = l.split('\t').collect();
-        // Lines before the 3-round filter (8 fields) are not comparable.
         if f.len() != 10 || f[1] != exp || !(f[0] == "keep" || f[0] == "base") {
             continue;
         }
@@ -91,7 +100,7 @@ fn main() {
     let args: Vec<String> = env::args().skip(1).collect();
     let design = |i: usize| {
         args.get(i)
-            .map_or_else(Design::v0, |s| Design::decode(s).expect("design"))
+            .map_or_else(Design::pherohash, |s| Design::decode(s).expect("design"))
     };
     match args.first().map(String::as_str) {
         Some("bound") => {
@@ -130,7 +139,7 @@ fn main() {
         Some("prove") => {
             // One solver call: is every ROUNDS-round trail at least W bits?
             let n: usize = args[1].parse().unwrap();
-            let kind = if args[2] == "lin" { Kind::Linear } else { Kind::Differential };
+            let kind = kind_of(&args[2]);
             let w: usize = args[3].parse().unwrap();
             let d = design(4);
             d.check().unwrap();
@@ -155,236 +164,9 @@ fn main() {
             };
             println!("{kind:?} {n} rounds >= {w} bits: {what} {:.1}s", t.elapsed().as_secs_f64());
         }
-        Some("lin3") => {
-            // Designs without hunts: a 3-round linear trail is fixed by
-            // the middle round. Its masks a1 give the first round's cells
-            // (κ outputs L^T a1); κ outputs e1 on the same cells give the
-            // last round's (L^-T e1). Exhaustive over middle rounds with
-            // up to MAX active cells (up to translation).
-            let max: usize = args[1].parse().unwrap();
-            let d = design(2);
-            d.check().unwrap();
-            assert!(d.hunts.is_empty() && d.period() == 1, "needs a linear pheromone");
-            let unit = |k: usize| {
-                let mut e = [0u64; 8];
-                e[k / 64] = 1 << (k % 64);
-                e
-            };
-            let mut fwd = vec![[0u64; 8]; 512];
-            for k in 0..512 {
-                let mut e = unit(k);
-                d.pheromone(&mut e, 0);
-                fwd[k] = e;
-            }
-            // tr[k] = L^T e_k: bit o of row k of the transpose = bit k of L e_o.
-            let tr: Vec<[u64; 8]> = (0..512)
-                .map(|k| {
-                    let mut y = [0u64; 8];
-                    for o in 0..512 {
-                        if (fwd[o][k / 64] >> (k % 64)) & 1 == 1 {
-                            y[o / 64] |= 1 << (o % 64);
-                        }
-                    }
-                    y
-                })
-                .collect();
-            // L^-T = (L^-1)^T: L^-1 e_k by Gauss on columns of L.
-            let inv_tr = {
-                // Solve L^T x = e_k for every k: Gauss-Jordan on [tr-matrix | I].
-                let mut rows: Vec<([u64; 8], [u64; 8])> = (0..512).map(|k| (tr[k], unit(k))).collect();
-                // rows[k] holds L^T e_k (a column of L^T); find x with
-                // sum x_k L^T e_k = e_j for every j.
-                let mut piv: Vec<Option<usize>> = vec![None; 512];
-                let mut basis: Vec<([u64; 8], [u64; 8])> = Vec::new();
-                for (v, c) in rows.drain(..) {
-                    let (mut v, mut c) = (v, c);
-                    for (b, (bv, bc)) in basis.iter().enumerate() {
-                        let p = piv[b].unwrap();
-                        if (v[p / 64] >> (p % 64)) & 1 == 1 {
-                            for i in 0..8 {
-                                v[i] ^= bv[i];
-                                c[i] ^= bc[i];
-                            }
-                        }
-                    }
-                    let p = (0..512).find(|&p| (v[p / 64] >> (p % 64)) & 1 == 1).expect("invertible");
-                    for (b, (bv, bc)) in basis.iter_mut().enumerate() {
-                        let _ = b;
-                        if (bv[p / 64] >> (p % 64)) & 1 == 1 {
-                            for i in 0..8 {
-                                bv[i] ^= v[i];
-                                bc[i] ^= c[i];
-                            }
-                        }
-                    }
-                    piv[basis.len()] = Some(p);
-                    basis.push((v, c));
-                }
-                let mut out = vec![[0u64; 8]; 512];
-                for (b, (_, c)) in basis.iter().enumerate() {
-                    // basis vector = unit(piv[b]) = L^T c, so L^-T e_p = c.
-                    out[piv[b].unwrap()] = *c;
-                }
-                out
-            };
-            // Check: L^T (L^-T e_k) = e_k.
-            for k in (0..512).step_by(37) {
-                let mut y = [0u64; 8];
-                for o in 0..512 {
-                    if (inv_tr[k][o / 64] >> (o % 64)) & 1 == 1 {
-                        for i in 0..8 {
-                            y[i] ^= tr[o][i];
-                        }
-                    }
-                }
-                assert_eq!(y, unit(k), "inverse transpose");
-            }
-            let cells = |x: &[u64; 8]| x.iter().fold(0, |a, r| a | r).count_ones() as usize;
-            // Best value for a set of cells under map m.
-            let best = |m: &Vec<[u64; 8]>, set: &[usize]| -> (usize, Vec<u8>) {
-                let n = set.len();
-                let mut bestc = (usize::MAX, vec![]);
-                let mut vals = vec![1u8; n];
-                loop {
-                    let mut y = [0u64; 8];
-                    for (j, &c) in set.iter().enumerate() {
-                        for r in 0..8 {
-                            if (vals[j] >> r) & 1 == 1 {
-                                let u = &m[r * 64 + c];
-                                for i in 0..8 {
-                                    y[i] ^= u[i];
-                                }
-                            }
-                        }
-                    }
-                    let w = cells(&y);
-                    if w < bestc.0 {
-                        bestc = (w, vals.clone());
-                    }
-                    let mut j = 0;
-                    loop {
-                        if j == n {
-                            return bestc;
-                        }
-                        if vals[j] == 255 {
-                            vals[j] = 1;
-                            j += 1;
-                        } else {
-                            vals[j] += 1;
-                            break;
-                        }
-                    }
-                }
-            };
-            let mut overall = usize::MAX;
-            let mut sets: Vec<Vec<usize>> = vec![vec![0]];
-            for size in 1..=max {
-                if size > 1 {
-                    sets = sets
-                        .iter()
-                        .flat_map(|s| (s.last().unwrap() + 1..64).map(move |c| [s.clone(), vec![c]].concat()))
-                        .collect();
-                }
-                let mut low = usize::MAX;
-                for s in &sets {
-                    let (a0, _) = best(&tr, s);
-                    let (a2, _) = best(&inv_tr, s);
-                    let w = 2 * (a0 + s.len() + a2);
-                    if w < low {
-                        low = w;
-                        println!("  middle {s:?}: first {a0} cells, last {a2} cells, {w} bits");
-                    }
-                }
-                overall = overall.min(low);
-                println!("middle round with {size} active cells: lightest {low} bits (overall {overall})");
-            }
-        }
-        Some("lin3bound") => {
-            // Proven 3-round linear bound for a hunt-free design:
-            // min over s of 2 (s + F(s) + G(s)), F and G one layer each.
-            let target: usize = args[1].parse().unwrap();
-            let d = design(2);
-            d.check().unwrap();
-            let mut lowest = usize::MAX;
-            for s in 1..=target / 2 {
-                let (f, g) = std::thread::scope(|sc| {
-                    let a = sc.spawn(|| pherohash::eco::one_layer_min(&d, s, true, 1, timeout()));
-                    let b = sc.spawn(|| pherohash::eco::one_layer_min(&d, s, false, 1, timeout()));
-                    (a.join().unwrap(), b.join().unwrap())
-                });
-                let w = 2 * (s + f.lo + g.lo);
-                lowest = lowest.min(w);
-                println!("s={s}: F >= {} (min {:?}), G >= {} (min {:?}): >= {w} bits", f.lo, (f.hi != usize::MAX).then_some(f.hi), g.lo, (g.hi != usize::MAX).then_some(g.hi));
-                if 2 * s >= lowest {
-                    break;
-                }
-            }
-            println!("3-round linear: proven >= {lowest} bits");
-        }
-        Some("lin3prove") => {
-            // Prove every 3-round linear trail of a hunt-free design weighs
-            // at least W: for every middle size s, s + F(s) + G(s) >= W/2,
-            // F >= 1 and G >= 1 always. One call per s, JOBS at a time.
-            let w: usize = args[1].parse().unwrap();
-            let need = w.div_ceil(2);
-            let d = design(2);
-            d.check().unwrap();
-            let jobs: usize = env::var("ECO_JOBS").ok().and_then(|j| j.parse().ok()).unwrap_or(10);
-            let next = std::sync::atomic::AtomicUsize::new(1);
-            let ok = std::sync::atomic::AtomicBool::new(true);
-            let t = Instant::now();
-            std::thread::scope(|sc| {
-                for _ in 0..jobs {
-                    sc.spawn(|| loop {
-                        let s = next.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-                        if s + 2 > need {
-                            break;
-                        }
-                        // G >= need - s - 1 with F >= 1; else F >= 2 and G >= need - s - 2, ...
-                        let mut done = None;
-                        for fl in 1..need - s {
-                            let gl = need - s - fl;
-                            let f_ok = fl == 1 || pherohash::eco::one_layer_at_least(&d, s, true, fl, timeout()) == Some(true);
-                            if !f_ok {
-                                break;
-                            }
-                            if pherohash::eco::one_layer_at_least(&d, s, false, gl, timeout()) == Some(true) {
-                                done = Some((fl, gl));
-                                break;
-                            }
-                        }
-                        match done {
-                            Some((fl, gl)) => println!("s={s}: F >= {fl}, G >= {gl}: proven ({:.0}s)", t.elapsed().as_secs_f64()),
-                            None => {
-                                ok.store(false, std::sync::atomic::Ordering::SeqCst);
-                                println!("s={s}: NOT proven ({:.0}s)", t.elapsed().as_secs_f64());
-                            }
-                        }
-                    });
-                }
-            });
-            let ok = ok.load(std::sync::atomic::Ordering::SeqCst);
-            println!("3-round linear >= {w} bits: {}", if ok { "PROVEN" } else { "not proven" });
-        }
         Some("period") => {
             // Start rounds a trail can begin on: drifts repeat after this.
             println!("{}", design(1).period());
-        }
-        Some("cubes") => {
-            // One CNF and LRAT proof per cube: ROUNDS diff|lin W DIR [DESIGN].
-            // ECO_KNOWN=2,TWO (proven window bounds), ECO_JOBS, ECO_START.
-            let n: usize = args[1].parse().unwrap();
-            let kind = if args[2] == "lin" { Kind::Linear } else { Kind::Differential };
-            let w: usize = args[3].parse().unwrap();
-            let dir = &args[4];
-            let d = design(5);
-            d.check().unwrap();
-            let start: usize = env::var("ECO_START").map(|s| s.parse().expect("ECO_START")).unwrap_or(0);
-            let jobs: usize = env::var("ECO_JOBS").ok().and_then(|j| j.parse().ok()).unwrap_or(4);
-            fs::create_dir_all(dir).unwrap();
-            let t = Instant::now();
-            let (total, bad) = pherohash::eco::certify_cubes(&d, n, start, kind, w, &known(), dir, jobs);
-            println!("{kind:?} {n} rounds start {start} >= {w}: {total} cubes, {} not UNSAT {:?} {:.1}s", bad.len(), bad, t.elapsed().as_secs_f64());
         }
         Some("degree") => {
             // Proven algebraic-degree upper bounds per round, every start
@@ -451,20 +233,12 @@ fn main() {
             d.check().unwrap();
             let mut seed = 0x9e37_79b9_7f4a_7c15u64;
             let mut trans = Vec::new();
-            for c in 1..d.geo.cells() {
-                let mut m = [0i32; 3];
-                let (mut rest, mut dim) = (c as u32, 0);
-                for (i, &n) in d.geo.dims.iter().enumerate() {
-                    m[i] = (rest % n) as i32;
-                    rest /= n;
-                    dim = i;
-                }
-                let _ = dim;
-                trans.push(m);
+            for c in 1..d.geo.cells() as i32 {
+                trans.push([c % 4, c / 4]);
             }
             let mut commute = 0;
             for &m in &trans {
-                let x: pherohash::eco::State = core::array::from_fn(|_| pherohash::eco::next_rand(&mut seed));
+                let x: pherohash::eco::State = core::array::from_fn(|_| pherohash::eco::next_rand(&mut seed) as u16);
                 let tx: pherohash::eco::State = core::array::from_fn(|i| d.geo.mv(x[i], &m));
                 // Pheromone layer only (κ acts on columns, so it also commutes with moves
                 // only when a column maps to a column, which is the case here by layout).
@@ -476,8 +250,8 @@ fn main() {
             }
             println!("pheromone layer commutes with {commute} of {} translations (round 0: the layer is translation-equivariant)", trans.len());
             let mut worst = 0;
-            for r in 0..pherohash::eco::RC_ROUNDS {
-                let kept = trans.iter().filter(|m| (0..8).all(|i| { let c = pherohash::eco::RC[r][i] & d.geo.mask(); d.geo.mv(c, m) == c })).count();
+            for r in 0..pherohash::ROUNDS {
+                let kept = trans.iter().filter(|m| (0..8).all(|i| { let c = pherohash::RC[r][i]; d.geo.mv(c, m) == c })).count();
                 worst = worst.max(kept);
             }
             println!("round constants left unchanged by a nonzero translation, any round: {worst} of {} (0 = constants break every translation in every round)", trans.len());
@@ -485,7 +259,7 @@ fn main() {
         Some("cnf") => {
             // The CNF `cert` would write, without solving: ROUNDS diff|lin W [DESIGN].
             let n: usize = args[1].parse().unwrap();
-            let kind = if args[2] == "lin" { Kind::Linear } else { Kind::Differential };
+            let kind = kind_of(&args[2]);
             let w: usize = args[3].parse().unwrap();
             let d = design(4);
             let start: usize = env::var("ECO_START").map(|s| s.parse().expect("ECO_START")).unwrap_or(0);
@@ -495,7 +269,7 @@ fn main() {
             // CNF and LRAT proof that every ROUNDS-round trail weighs at
             // least W bits, written to STEM.cnf and STEM.lrat.
             let n: usize = args[1].parse().unwrap();
-            let kind = if args[2] == "lin" { Kind::Linear } else { Kind::Differential };
+            let kind = kind_of(&args[2]);
             let w: usize = args[3].parse().unwrap();
             // ECO_START: start round in the period (default 0).
             let stem = &args[4];
@@ -514,77 +288,19 @@ fn main() {
             println!("rounds {} diff {:?} lin {:?} 3-round found diff {} lin {}", s.rounds, s.diff, s.lin, s.diff3, s.lin3);
         }
         Some("climb") => {
-            let exp = args[1].clone();
-            let iters: usize = args[2].parse().unwrap();
-            let mut seed: u64 = args[3]
-                .parse::<u64>()
-                .unwrap()
-                .wrapping_mul(0x9E37_79B9_7F4A_7C15)
-                | 1;
-            let (fr, geo) = match exp.as_str() {
-                "ring" => (
-                    Freedoms {
-                        ants: false,
-                        predators: false,
-                    },
-                    None,
-                ),
-                "ants" => (
-                    Freedoms {
-                        ants: true,
-                        predators: false,
-                    },
-                    None,
-                ),
-                "predators" => (
-                    Freedoms {
-                        ants: false,
-                        predators: true,
-                    },
-                    None,
-                ),
-                "ants+predators" => (
-                    Freedoms {
-                        ants: true,
-                        predators: true,
-                    },
-                    None,
-                ),
-                g => (
-                    Freedoms {
-                        ants: true,
-                        predators: true,
-                    },
-                    Some(Geo::parse(g).expect("experiment")),
-                ),
-            };
+            let exp = "4x4".to_string();
+            let iters: usize = args[1].parse().unwrap();
+            let mut seed: u64 = args[2].parse::<u64>().unwrap().wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1;
             if !std::path::Path::new(LOG).exists() {
-                fs::write(
-                    LOG,
-                    "kind\texp\trounds\tdiff_lo\tdiff_hi\tlin_lo\tlin_hi\tdesign\n",
-                )
-                .unwrap();
+                fs::write(LOG, "kind\texp\trounds\tdiff_lo\tdiff_hi\tlin_lo\tlin_hi\tdiff3_found\tlin3_found\tdesign\n").unwrap();
             }
             let mut log = fs::OpenOptions::new().append(true).open(LOG).unwrap();
-            // The filter's reference: v0 scored the same way, logged once.
-            let base = match best_logged("v0") {
-                Some((s, _)) => s,
-                None => {
-                    let s = score(&Design::v0(), timeout(), filter());
-                    log.write_all(line("base", "v0", &s, &Design::v0()).as_bytes()).unwrap();
-                    s
-                }
-            };
-            println!("filter: 3-round found diff >= {}, lin >= {}", base.diff3, base.lin3);
             let (mut best_s, mut best) = match best_logged(&exp) {
                 Some(b) => b,
                 None => {
-                    let d = geo
-                        .clone()
-                        .map_or_else(Design::v0, |g| Design::random(g, &mut seed));
+                    let d = Design::random(&mut seed);
                     let s = score(&d, timeout(), filter());
-                    log.write_all(line("base", &exp, &s, &d).as_bytes())
-                        .unwrap();
+                    log.write_all(line("base", &exp, &s, &d).as_bytes()).unwrap();
                     (s, d)
                 }
             };
@@ -596,9 +312,9 @@ fn main() {
             for it in 0..iters {
                 let cands: Vec<Design> = (0..BATCH)
                     .map(|_| {
-                        let mut c = best.mutate(fr, &mut seed);
+                        let mut c = best.mutate(&mut seed);
                         if pherohash::eco::next_rand(&mut seed) % 2 == 0 {
-                            c = c.mutate(fr, &mut seed);
+                            c = c.mutate(&mut seed);
                         }
                         c
                     })
@@ -612,7 +328,7 @@ fn main() {
                 });
                 let mut kept = false;
                 for (c, s) in cands.iter().zip(&scores) {
-                    let pass = s.passes(&base, &best_s);
+                    let pass = s.passes(&best_s);
                     let keep = pass && s.better_than(&best_s);
                     let kind = if keep { "keep" } else if pass { "drop" } else { "fail3" };
                     log.write_all(line(kind, &exp, s, c).as_bytes())
@@ -633,6 +349,6 @@ fn main() {
             }
             println!("best: {}", best.encode());
         }
-        _ => eprintln!("usage: eco bound ROUNDS [DESIGN] | score [DESIGN] | climb EXP ITERS SEED"),
+        _ => eprintln!("usage: eco bound ROUNDS [DESIGN] | score [DESIGN] | climb ITERS SEED (see the file header)"),
     }
 }
