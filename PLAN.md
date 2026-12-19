@@ -59,7 +59,8 @@ trail bound.
 | **Main result:** every differential and every linear trail over 3 rounds weighs ≥ 26 bits, all 4 start rounds | **Lean-checked** (`designs/ph-32-certs.tsv`); tight at start 0 |
 | 2-round differential ≥ 15 bits and linear ≥ 12 bits, all 4 start rounds | **Lean-checked**, independent of the 3-round certificates |
 | If every 3 rounds weigh ≥ 26 bits, the 44 rounds weigh ≥ 364 and any 15 more than 128 | **Lean theorem** (`weight_44`, `weight_15`) |
-| Real trails obey the model, and the solver's formula is the model | tested Rust, **not proven**: the trusted link |
+| The certificate formulas are built by Lean, not by Rust | done (`Encoder.lean`, `lean/check_encoder.sh`) |
+| Real trails obey the model, and the formula's clauses mean the model | **not proven**: the trusted link |
 | 44 rounds | kept from the 2-round figure (2·22) as margin; the 3-round rule would allow 30 (decided 2026-12-19) |
 | The permutation is a bijection | **Lean theorem**, with an explicit inverse (`permuteInv_permute`, `permute_permuteInv`) |
 | Leak, spread and add constant pass differences through exactly | **Lean theorem** (`Linear.lean`) |
@@ -95,8 +96,11 @@ Each item is tested today and should become a Lean theorem about
       `Linear.lean`) and masks exactly (open).
       Still open: defining a trail of the real permutation in Lean and
       composing these facts into one theorem. This is the largest item.
-- [ ] **The CNF is the model.** A Lean encoder, with the checker comparing
-      each CNF against it, so the Rust encoder leaves the trusted base.
+- [x] **The formulas are defined in Lean** (`Encoder.lean`): the checker
+      builds each formula itself, so the Rust encoder and CaDiCaL are not
+      trusted. All 16 match the Rust output byte for byte.
+- [ ] **The formula means the model.** A Lean definition of the trail
+      model, and a proof that the encoder's clauses express it.
 - [x] **Window arithmetic** (`Rounds.lean`): 26 bits per 3 rounds gives
       at least 364 bits over 44 rounds and more than 128 over any 15.
 

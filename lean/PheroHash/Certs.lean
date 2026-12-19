@@ -1,13 +1,11 @@
 /-
-Checking the SAT bounds of `rust/src/eco.rs` with Lean's verified LRAT
-checker.
+Checking a CNF file against an LRAT proof with Lean's verified checker.
 
-`rust/examples/eco.rs cert` writes a CNF (DIMACS) saying "some trail weighs
-less than `w` bits" and CaDiCaL's LRAT proof that it is unsatisfiable.
 `verifyCert` is the checker `bv_decide` uses; `verifyCert_correct` proves
-that it only accepts unsatisfiable formulas. What this does *not* check:
-that the CNF encodes the trail model faithfully (that is the Rust encoder,
-tested in `eco.rs`), nor that the model's weights bound real trails.
+that it only accepts unsatisfiable formulas. This file checks any CNF file.
+The certificates of PH-32.unconfirmed are checked against formulas that
+Lean builds itself (`Encoder.lean`, `checkcert --gen`). What neither
+checks: that the trail model's weights bound real trails.
 -/
 import Std.Tactic.BVDecide
 

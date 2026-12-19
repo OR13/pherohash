@@ -492,9 +492,10 @@ the name keeps its suffix.
    limit and nothing else. Because leak and spread depend on `r mod 4`,
    this is done for each of the 4 start rounds.
 
-3. **A check.** The solver is not trusted. It writes a proof of "no
-   solution" (LRAT {{LRAT}}), and a Lean 4 {{LEAN4}} program checks that
-   proof with `verifyCert`, the checker behind Lean's `bv_decide` tactic,
+3. **A check.** Neither the solver nor the program that wrote the formula
+   is trusted: Lean builds the formula itself. The solver writes a proof
+   of "no solution" (LRAT {{LRAT}}), and a Lean 4 {{LEAN4}} program checks
+   that proof against Lean's formula with `verifyCert`, the checker behind Lean's `bv_decide` tactic,
    whose soundness is proven in Lean.
 
 | Certificate | Start rounds | Checked in Lean |
@@ -530,12 +531,13 @@ inside Lean, with the same verified checker as the certificates.
 
 ## What Is Not Proven {#beyond}
 
-* **The model and the formula.** That every real trail is a trail of the
-  model, and that the formula given to the solver is the model, are tested
-  in the Rust implementation but not yet proven in Lean. Until they are,
-  the 26-bit bound is a Lean-checked statement about a formula, and its
-  link to the permutation is trusted. Only some of the facts the model
-  rests on are Lean theorems so far ({{lean}}).
+* **The model.** The formula for each certificate is built in Lean from
+  the same tables as the reference model, and the proof is checked against
+  that formula. What is not proven is that the formula's clauses express
+  the trail model as described above, and that every real trail obeys the
+  model. Until they are, the 26-bit bound is a Lean-checked statement
+  about a formula, and its link to the permutation is trusted. Only some
+  of the facts the model rests on are Lean theorems so far ({{lean}}).
 * **Many trails at once.** kappa maps one input difference to between 12
   and 99 output differences, so one model trail stands for many real ones.
   Single-trail bounds do not bound a differential or a linear hull.

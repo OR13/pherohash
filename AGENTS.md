@@ -76,7 +76,8 @@ cargo run --release --example eco -- windows 3 diff "$D" # exact bounds up to 3 
 lean/certify.sh ROUNDS diff|lin W designs/ph-32.txt lean/certs/ph-32 [START...]
 ```
 
-writes one CNF and LRAT proof per start round, checks each in Lean and
+builds each formula in Lean (`gencnf`), has CaDiCaL write an LRAT proof per
+start round, checks each proof in Lean against the Lean-built formula and
 appends a line to `lean/certs/ph-32/manifest.tsv`; copy the checked lines
 into `designs/ph-32-certs.tsv`. Certificates use the plain model: `ECO_KNOWN` affects only the search
 commands (`windows`, `prove`), not `cert` or `cnf`. Proofs (`lean/certs/`) are not kept in git.

@@ -41,8 +41,9 @@ reintroduce components from deployed designs unless the user asks.
   facts, `Bijection.lean` and `Inverse.lean` prove the permutation a bijection,
   `Linear.lean` that leak and spread are exact on differences, `Rounds.lean`
   the round-count arithmetic, `Constants.lean` that the constants break
-  every translation, `Gates.lean` the cost of a hunt gate, `Certs.lean` with the `checkcert` executable
-  checks LRAT proofs of SAT bounds. `lean/certify.sh` regenerates and checks
+  every translation, `Gates.lean` the cost of a hunt gate, `Encoder.lean` builds the trail-model formulas (`gencnf`), and
+  `Certs.lean` with the `checkcert` executable checks LRAT proofs against
+  them. `lean/certify.sh` regenerates and checks
   one certificate per start round.
 
 ## Invariants
@@ -55,8 +56,10 @@ reintroduce components from deployed designs unless the user asks.
 - Every security statement is either proven (Lean, or a SAT bound whose
   LRAT proof Lean checked) or labelled as evidence. Searched trail weights
   are upper bounds, never proofs. Proven bounds are for single trails.
-- A Lean check of a certificate covers only "this CNF is unsatisfiable";
-  the CNF encoding of the trail model is trusted Rust (tested, not proven)
+- A Lean check of a certificate covers "the formula `Encoder.lean` builds
+  is unsatisfiable". That the formula says what the trail model means, and
+  that real trails obey the model, are not proven; the Rust encoder is no
+  longer trusted, only compared (`lean/check_encoder.sh`). This stands
   until `PLAN.md` step B is done.
 - Toolchain: Lean, Rust, and the CaDiCaL bundled with Lean. No new solvers.
 - Security over speed: rounds may grow as far as proofs need.
