@@ -8,9 +8,17 @@ well enough that every statement about its strength is either proven or
 labelled as evidence. Learning Internet-Draft writing, Lean 4 and Rust on
 the way. Not for real use.
 
+## Names
+
+The family is PheroHash. An instance is `PH-<strength>`, the strength in
+bits it aims for (half its sponge capacity), with `.unconfirmed` on the end
+until that strength is confirmed. The only instance is **PH-32.unconfirmed**.
+Every result names its instance, and no result carries over to another
+instance. What it takes to drop `.unconfirmed` is not decided yet.
+
 ## Method: small first
 
-PheroHash is specified small: 16 cells of 8 chemicals, a 128-bit state.
+PH-32.unconfirmed is small: 16 cells of 8 chemicals, a 128-bit state.
 Small is what makes proofs and exhaustive tests practical on one machine
 (10 cores, 64 GB RAM). Only when the small algorithm has the proofs listed
 below does the project consider a larger version.
@@ -39,7 +47,7 @@ No one can prove a concrete hash function secure. What can be established:
 
 ## Where we are (2026-12-19)
 
-PheroHash is the 4x4 design in `designs/pherohash.txt`, found by a short
+PH-32.unconfirmed is the 4x4 design in `designs/ph-32.txt`, found by a short
 hill climb (11 steps) scored by exact 2-round bounds. 44 rounds, rate 8
 bytes, capacity 64 bits. The draft presents one argument: the 3-round
 trail bound.
@@ -47,7 +55,7 @@ trail bound.
 | Claim | Status |
 |---|---|
 | Draft, Rust and Lean describe the same function | checked: shared vectors, generated tables, and an implementation written from the draft alone (`tools/check_draft.py`) |
-| **Main result:** every differential and every linear trail over 3 rounds weighs ≥ 26 bits, all 4 start rounds | **Lean-checked** (`designs/certs.tsv`); tight at start 0 |
+| **Main result:** every differential and every linear trail over 3 rounds weighs ≥ 26 bits, all 4 start rounds | **Lean-checked** (`designs/ph-32-certs.tsv`); tight at start 0 |
 | 2-round differential ≥ 15 bits and linear ≥ 12 bits, all 4 start rounds | **Lean-checked**; used as extra clauses for the 3-round proofs |
 | Every trail over the 44 rounds weighs ≥ 14·26 = 364 bits (15 rounds already give 130 ≥ 128) | arithmetic on the checked bounds, not in Lean |
 | 44 rounds | kept from the 2-round figure (2·22) as margin; the 3-round rule would allow 30 (decided 2026-12-19) |

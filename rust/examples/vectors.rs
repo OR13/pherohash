@@ -1,5 +1,5 @@
-//! Print the test vectors (the content of `designs/vectors.txt`).
-//!   cargo run --release --example vectors > ../designs/vectors.txt
+//! Print the test vectors (the content of `designs/ph-32-vectors.txt`).
+//!   cargo run --release --example vectors > ../designs/ph-32-vectors.txt
 use pherohash::*;
 
 fn hex(b: &[u8]) -> String {

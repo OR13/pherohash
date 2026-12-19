@@ -31,3 +31,8 @@ linear trail over 3 rounds weighs at least 26 bits, at all 4 start rounds.
 By the 3-round rule 15 rounds reach 128 bits (30 doubled); the round count
 stays 44 as margin (user's decision). The draft now leads with this one
 statement.
+
+## 2026-12-19: instance names
+
+Instances are named `PH-<strength>` with `.unconfirmed` until the strength
+is confirmed. Everything above is about PH-32.unconfirmed (files `ph-32*`).

@@ -25,7 +25,7 @@ jobs:
       - run: cargo test --release
       - name: Generated tables and vectors are up to date
         run: |
-          cargo run -q --release --example vectors | diff - ../designs/vectors.txt
+          cargo run -q --release --example vectors | diff - ../designs/ph-32-vectors.txt
           python3 ../tools/gen.py --check
           python3 ../tools/check_draft.py
 

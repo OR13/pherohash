@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Regenerate the design tables in the Rust, Lean and draft sources from
-designs/pherohash.txt, so the three always describe the same algorithm.
+designs/ph-32.txt, so the three always describe the same algorithm.
 
     python3 tools/gen.py            # rewrite the blocks between the markers
     python3 tools/gen.py --check    # exit 1 if any block is out of date
 
-Inputs: designs/pherohash.txt (the design), designs/rounds.txt (the round
-count) and designs/vectors.txt (written by the Rust `vectors` example).
+Inputs: designs/ph-32.txt (the design), designs/ph-32-rounds.txt (the round
+count) and designs/ph-32-vectors.txt (written by the Rust `vectors` example).
 Blocks are delimited by lines containing "BEGIN TABLES" / "END TABLES" and
 "BEGIN VECTORS" / "END VECTORS".
 """
@@ -29,7 +29,7 @@ def parse(text):
 def rust(d):
     m = lambda t: f"({t[0]}, {t[1]})"
     ms = lambda l: "&[" + ", ".join(m(t) for t in l) + "]"
-    out = ["/// Number of rounds of the permutation (designs/rounds.txt).",
+    out = ["/// Number of rounds of the permutation (designs/ph-32-rounds.txt).",
            f"pub const ROUNDS: usize = {d['rounds']};",
            f"pub const JUMP: usize = {d['jump']};",
            "pub const LEAK: [&[Move]; 8] = [" + ", ".join(ms(l) for l in d["leak"]) + "];",
@@ -103,12 +103,12 @@ def patch(path, body, check, tag="TABLES"):
 
 if __name__ == "__main__":
     check = "--check" in sys.argv
-    d = parse((ROOT / "designs/pherohash.txt").read_text().strip())
-    d["rounds"] = int((ROOT / "designs/rounds.txt").read_text().strip())
+    d = parse((ROOT / "designs/ph-32.txt").read_text().strip())
+    d["rounds"] = int((ROOT / "designs/ph-32-rounds.txt").read_text().strip())
     bad = patch("rust/src/lib.rs", rust(d), check) + patch("lean/PheroHash/Spec.lean", lean(d), check)
     # Vectors come from the Rust implementation; run it after the tables change:
-    #   (cd rust && cargo run -q --release --example vectors > ../designs/vectors.txt)
-    v = dict(l.split(" ", 1) for l in (ROOT / "designs/vectors.txt").read_text().strip().split("\n"))
+    #   (cd rust && cargo run -q --release --example vectors > ../designs/ph-32-vectors.txt)
+    v = dict(l.split(" ", 1) for l in (ROOT / "designs/ph-32-vectors.txt").read_text().strip().split("\n"))
     bad += patch("lean/PheroHash/Vectors.lean", lean_vectors(v), check, "VECTORS")
     if "--no-draft" not in sys.argv:
         bad += patch("draft-steele-pherohash.md", draft(d), check) \

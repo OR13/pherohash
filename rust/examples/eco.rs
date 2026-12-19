@@ -1,6 +1,6 @@
 //! The design tool: proven trail bounds for a design (`src/eco.rs`), and the
 //! search that found PheroHash's design. DESIGN is the one-line text form;
-//! it defaults to `designs/pherohash.txt`.
+//! it defaults to `designs/ph-32.txt`.
 //!
 //! ```text
 //! cargo run --release --example eco -- bound ROUNDS [DESIGN]

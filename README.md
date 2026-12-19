@@ -1,7 +1,8 @@
 ![PheroHash](docs/pherohash-banner.jpg)
 
-> **Experimental. Not for production use.** PheroHash is a small research
-> hash with at most 32 bits of collision resistance and no outside
+> **Experimental. Not for production use.** The only version so far is
+> **PH-32.unconfirmed**: a small research hash that aims for 32 bits of
+> strength, has not confirmed even that, and has had no outside
 > cryptanalysis. To protect real data, use SHA-3, SHAKE or BLAKE3.
 
 PheroHash is a hash function built from two things only: a cellular
@@ -9,6 +10,13 @@ automaton and pheromones. It is kept small on purpose, so that its
 properties can be proven by machine before anything larger is built.
 
 **[Read the draft](https://OR13.github.io/pherohash/draft-steele-pherohash.html)**
+
+## Names
+
+Each version is named `PH-<strength>`, where the strength is the number of
+bits of security it aims for. The name ends in `.unconfirmed` until that
+strength has been confirmed. Everything below is about PH-32.unconfirmed;
+a result for one version says nothing about another.
 
 ## How it works
 
@@ -28,7 +36,7 @@ bytes at a time and can produce output of any length.
 
 The main result, checked by Lean 4:
 
-> In any 3 consecutive rounds, every differential trail and every linear
+> PH-32.unconfirmed: in any 3 consecutive rounds, every differential trail and every linear
 > trail costs at least 26 bits.
 
 A trail is the path an attacker follows through the rounds, and its cost is
@@ -48,6 +56,7 @@ What is not proven yet:
 
 - that the trail model and its SAT encoding are correct (they are tested);
 - anything about many trails acting together, or algebraic attacks;
+- the 32-bit strength in the name, which is why the name says unconfirmed;
 - that a larger version would be safe.
 
 The draft lists these open problems, and [`PLAN.md`](PLAN.md) says what

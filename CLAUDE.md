@@ -7,8 +7,12 @@ leak and spread between the 16 cells of a 4 by 4 torus). Nothing here is
 for real use. Build, test and run commands are in `AGENTS.md`; the road map
 is `PLAN.md`.
 
-The project has one algorithm. It is kept small (128-bit state) so that it
-can be tested and proven thoroughly. Do not scale it up, add variants or
+The project has one algorithm, the instance **PH-32.unconfirmed** of the
+PheroHash family. Instances are named `PH-<strength>` (bits of strength
+aimed for, half the sponge capacity) with `.unconfirmed` appended until the
+strength is confirmed; every result must name its instance, and no result
+carries over to another instance. It is kept small (128-bit state) so that
+it can be tested and proven thoroughly. Do not scale it up, add variants or
 reintroduce components from deployed designs unless the user asks.
 
 ## Layout
@@ -16,9 +20,10 @@ reintroduce components from deployed designs unless the user asks.
 - `draft-steele-pherohash.md`: the only draft. It specifies the algorithm
   and reports what is proven about it (kramdown-rfc, i-d-template; `make`
   builds the `.html` and `.txt`; `lib/` is the cloned template).
-- `designs/pherohash.txt`: the design (moves, drifts, hunts) in the one-line
-  form the tools read. `designs/rounds.txt`: the round count.
-  `designs/vectors.txt`: the test vectors. `designs/certs.tsv`: the checked
+- `designs/ph-32.txt`: PH-32.unconfirmed's design (moves, drifts, hunts)
+  in the one-line form the tools read. Files of an instance are prefixed
+  with its name in lower case, without the suffix. `designs/ph-32-rounds.txt`: the round count.
+  `designs/ph-32-vectors.txt`: the test vectors. `designs/ph-32-certs.tsv`: the checked
   certificates.
 - `tools/gen.py`: writes the parameter tables and test vectors into the
   Rust source, the Lean model and the draft from the `designs/` files.

@@ -1,6 +1,8 @@
 # Working on PheroHash
 
-How to build, test and change the project. Layout and invariants are in
+The project's one algorithm is the instance **PH-32.unconfirmed** (naming
+rule in `CLAUDE.md`); its files are prefixed `ph-32`. How to build, test
+and change the project. Layout and invariants are in
 [`CLAUDE.md`](CLAUDE.md); the road map is [`PLAN.md`](PLAN.md).
 
 ## Draft
@@ -42,12 +44,12 @@ changes to the specification do not rebuild it.
 
 ## Changing the design
 
-The design lives in `designs/pherohash.txt` and `designs/rounds.txt`. After
+The design lives in `designs/ph-32.txt` and `designs/ph-32-rounds.txt`. After
 changing either:
 
 ```sh
 python3 tools/gen.py --no-draft                                        # tables into Rust and Lean
-(cd rust && cargo run -q --release --example vectors > ../designs/vectors.txt)
+(cd rust && cargo run -q --release --example vectors > ../designs/ph-32-vectors.txt)
 python3 tools/gen.py                                                   # vectors and tables everywhere
 (cd rust && cargo test --release) && (cd lean && lake build) && make
 ```
@@ -55,14 +57,14 @@ python3 tools/gen.py                                                   # vectors
 `python3 tools/gen.py --check` fails if any generated block is stale.
 `python3 tools/check_draft.py` re-implements the hash from the draft's text
 alone and compares it with the vectors; run it after any change to the
-draft's specification sections. CI runs both. Any change to the design invalidates `designs/certs.tsv`: redo the
+draft's specification sections. CI runs both. Any change to the design invalidates `designs/ph-32-certs.tsv`: redo the
 certificates.
 
 ## The design tool
 
 ```sh
 cd rust
-D=$(cat ../designs/pherohash.txt)
+D=$(cat ../designs/ph-32.txt)
 cargo run --release --example eco -- bound 2 "$D"       # exact 2-round bounds
 cargo run --release --example eco -- score "$D"
 cargo run --release --example eco -- symmetry "$D"
@@ -72,10 +74,10 @@ cargo run --release --example eco -- climb ITERS SEED   # search; appends to ../
 ## Certificates
 
 ```sh
-lean/certify.sh ROUNDS diff|lin W designs/pherohash.txt lean/certs/small [START...]
+lean/certify.sh ROUNDS diff|lin W designs/ph-32.txt lean/certs/ph-32 [START...]
 ```
 
 writes one CNF and LRAT proof per start round, checks each in Lean and
-appends a line to `lean/certs/small/manifest.tsv`; copy the checked lines
-into `designs/certs.tsv`. Set `ECO_KNOWN=2,W2` to add the proven 2-round bound `W2`
+appends a line to `lean/certs/ph-32/manifest.tsv`; copy the checked lines
+into `designs/ph-32-certs.tsv`. Set `ECO_KNOWN=2,W2` to add the proven 2-round bound `W2`
 as extra clauses (needed for 3-round certificates to finish quickly). Proofs (`lean/certs/`) are not kept in git.

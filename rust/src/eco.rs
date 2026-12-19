@@ -2,7 +2,7 @@
 //! inside each cell) and the pheromone (hunts, leak between chemicals,
 //! spread along trails, drifts that move the trails each round), on the 16
 //! cells of the 4 by 4 torus, 8 chemicals each. It holds the trail model, the SAT encoder and
-//! the search that found the design in `designs/pherohash.txt`. It is not
+//! the search that found the design in `designs/ph-32.txt`. It is not
 //! part of the hash; `rust/tests/pherohash.rs` checks that the hash's round
 //! function is the design this tool proves things about.
 //!
@@ -134,9 +134,9 @@ pub struct Design {
 }
 
 impl Design {
-    /// PheroHash's design (`designs/pherohash.txt`).
+    /// PheroHash's design (`designs/ph-32.txt`).
     pub fn pherohash() -> Design {
-        Design::decode(include_str!("../../designs/pherohash.txt").trim()).expect("designs/pherohash.txt")
+        Design::decode(include_str!("../../designs/ph-32.txt").trim()).expect("designs/ph-32.txt")
     }
 
     /// No moves, no drifts, no hunts.
@@ -1060,7 +1060,7 @@ mod tests {
 
     #[test]
     fn text_form_round_trips() {
-        let text = include_str!("../../designs/pherohash.txt").trim();
+        let text = include_str!("../../designs/ph-32.txt").trim();
         let mut d = Design::pherohash();
         assert_eq!(d.encode(), text);
         d.leak[0] = vec![[1, -2]];

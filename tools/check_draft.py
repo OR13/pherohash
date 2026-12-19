@@ -3,7 +3,7 @@
 
 An independent implementation, written from the draft's prose with every
 parameter parsed from the draft's own text and tables, must reproduce the
-test vectors in the draft's appendix and in designs/vectors.txt (which the
+test vectors in the draft's appendix and in designs/ph-32-vectors.txt (which the
 Rust tests and the Lean model also reproduce).
 
     python3 tools/check_draft.py
@@ -106,7 +106,7 @@ seq = bytes(range(256))
 mine = {"permute_zero": " ".join(f"{w:04x}" for w in P([0] * 8)), "xof_empty_32": phero(b"", 32),
         "xof_abc_16": phero(b"abc", 16), "xof_seq7_16": phero(seq[:7], 16),
         "xof_seq8_16": phero(seq[:8], 16), "xof_seq64_16": phero(seq[:64], 16)}
-want = dict(l.split(" ", 1) for l in (ROOT / "designs/vectors.txt").read_text().strip().split("\n"))
+want = dict(l.split(" ", 1) for l in (ROOT / "designs/ph-32-vectors.txt").read_text().strip().split("\n"))
 appendix = md[md.index("# Test Vectors"):]
 bad = 0
 for k in want:
@@ -114,6 +114,6 @@ for k in want:
     bad += not ok
     print("MATCH   " if ok else "MISMATCH", k)
 form = " ".join(re.sub(r"\n\s+", "", re.search(r"~~~\n(geo=4x4.*?)~~~", md, re.S).group(1)).split())
-same = form == (ROOT / "designs/pherohash.txt").read_text().strip()
-print("text form equals designs/pherohash.txt:", same)
+same = form == (ROOT / "designs/ph-32.txt").read_text().strip()
+print("text form equals designs/ph-32.txt:", same)
 sys.exit(bad + (not same))

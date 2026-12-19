@@ -1,10 +1,10 @@
-//! Tests of the hash: it is the design in `designs/pherohash.txt`, it is a
+//! Tests of the hash: it is the design in `designs/ph-32.txt`, it is a
 //! bijection, and it produces the shared test vectors.
 use pherohash::eco::{self, Design};
 use pherohash::*;
 
 fn design() -> Design {
-    let d = Design::decode(include_str!("../../designs/pherohash.txt").trim()).expect("design parses");
+    let d = Design::decode(include_str!("../../designs/ph-32.txt").trim()).expect("design parses");
     d.check().expect("design is invertible");
     d
 }
@@ -98,7 +98,7 @@ fn vectors() {
     let hex = |b: &[u8]| b.iter().map(|x| format!("{x:02x}")).collect::<String>();
     let seq: Vec<u8> = (0..=255u8).collect();
     let mut seen = 0;
-    for line in include_str!("../../designs/vectors.txt").lines() {
+    for line in include_str!("../../designs/ph-32-vectors.txt").lines() {
         let (name, want) = line.split_once(' ').unwrap();
         let got = match name {
             "permute_zero" => {
