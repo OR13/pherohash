@@ -1243,16 +1243,13 @@ collision resistance and <span class="bcp14">MUST NOT</span> be used to protect 
             <p id="section-toc.1-1.11.1"><a href="#appendix-B" class="auto internal xref">Appendix B</a>.  <a href="#name-the-design-in-text-form" class="internal xref">The Design in Text Form</a></p>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12">
-            <p id="section-toc.1-1.12.1"><a href="#appendix-C" class="auto internal xref">Appendix C</a>.  <a href="#name-scaling-up" class="internal xref">Scaling Up</a></p>
+            <p id="section-toc.1-1.12.1"><a href="#appendix-C" class="auto internal xref">Appendix C</a>.  <a href="#name-reproducing-the-results" class="internal xref">Reproducing the Results</a></p>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13">
-            <p id="section-toc.1-1.13.1"><a href="#appendix-D" class="auto internal xref">Appendix D</a>.  <a href="#name-reproducing-the-results" class="internal xref">Reproducing the Results</a></p>
+            <p id="section-toc.1-1.13.1"><a href="#appendix-D" class="auto internal xref"></a><a href="#name-acknowledgments" class="internal xref">Acknowledgments</a></p>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.14">
-            <p id="section-toc.1-1.14.1"><a href="#appendix-E" class="auto internal xref"></a><a href="#name-acknowledgments" class="internal xref">Acknowledgments</a></p>
-</li>
-          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.15">
-            <p id="section-toc.1-1.15.1"><a href="#appendix-F" class="auto internal xref"></a><a href="#name-authors-address" class="internal xref">Author's Address</a></p>
+            <p id="section-toc.1-1.14.1"><a href="#appendix-E" class="auto internal xref"></a><a href="#name-authors-address" class="internal xref">Author's Address</a></p>
 </li>
         </ul>
 </nav>
@@ -1280,14 +1277,10 @@ a 128-bit state, and treats it as the object of study:<a href="#section-1-3" cla
 <ul class="normal">
 <li class="normal" id="section-1-4.1">
           <p id="section-1-4.1.1"><a href="#state" class="auto internal xref">Section 3</a> to <a href="#sponge" class="auto internal xref">Section 5</a> specify it precisely enough that independent
-implementations agree;<a href="#section-1-4.1.1" class="pilcrow">¶</a></p>
+implementations agree; and<a href="#section-1-4.1.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="section-1-4.2">
-          <p id="section-1-4.2.1"><a href="#analysis" class="auto internal xref">Section 6</a> states what has been proven, how, and what has not; and<a href="#section-1-4.2.1" class="pilcrow">¶</a></p>
-</li>
-        <li class="normal" id="section-1-4.3">
-          <p id="section-1-4.3.1"><a href="#scaleup" class="auto internal xref">Appendix C</a> records a 512-bit design of the same kind, with its proofs,
-as the starting point for a later, larger version.<a href="#section-1-4.3.1" class="pilcrow">¶</a></p>
+          <p id="section-1-4.2.1"><a href="#analysis" class="auto internal xref">Section 6</a> states what has been proven, how, and what has not.<a href="#section-1-4.2.1" class="pilcrow">¶</a></p>
 </li>
       </ul>
 <ul class="normal ulEmpty">
@@ -2026,76 +2019,13 @@ hunt=7/0/0.0/1/-2.-1;1/2/0.-1/3/-1.-1;5/6/0.-1/7/-1.0;
 removed (the file <code>designs/pherohash.txt</code> in <span>[<a href="#REPO" class="cite xref">REPO</a>]</span>).<a href="#appendix-B-3" class="pilcrow">¶</a></p>
 </section>
 </div>
-<div id="scaleup">
-<section id="appendix-C">
-      <h2 id="name-scaling-up">
-<a href="#appendix-C" class="section-number selfRef">Appendix C. </a><a href="#name-scaling-up" class="section-name selfRef">Scaling Up</a>
-      </h2>
-<p id="appendix-C-1">A larger design of the same kind exists and is recorded here as the
-starting point for a later version. It is not a hash function: no round
-count, sponge or test vectors are defined for it, and it will not be
-developed until the small algorithm above is better understood.<a href="#appendix-C-1" class="pilcrow">¶</a></p>
-<p id="appendix-C-2">It uses 64 cells on an 8 by 8 torus (64-bit rows, a 512-bit state), the same
-five steps, <code>J = 3</code>, four hunts, and moves taken modulo 8, so its leak and
-spread depend on <code>r mod 8</code>:<a href="#appendix-C-2" class="pilcrow">¶</a></p>
-<div class="alignLeft art-text artwork" id="appendix-C-3">
-<pre>
-geo=8x8
-jump=3
-leak=1.-3;2.2,1.-4;2.3,-4.-1;-4.-4,2.-1,2.-4;-3.-3,2.-3;2.0;
-     -2.0,-4.2,1.-1;1.0,1.-4,-3.-2
-ldrift=2.-2;0.0;0.0;0.0;-1.3;-1.-3;0.0;0.0
-spread=2.0,1.-1,-4.3,1.1;-4.-2,0.-4;1.-1,3.-1;3.2,-2.-4,-2.2,1.-2;
-       3.1,-4.1,-4.3,-1.-3;-1.0,-4.1,-1.3,2.2;-1.1,3.-3;-3.0,1.2
-sdrift=2.-4;0.0;0.0;-1.3;1.-3;3.-3;-1.-1;0.0
-hunt=3/1/-4.3/5/3.2;0/1/2.3/4/1.-3;3/5/-2.-4/0/3.1;7/0/2.-2/1/-2.0
-</pre><a href="#appendix-C-3" class="pilcrow">¶</a>
-</div>
-<p id="appendix-C-4">For this design the following single-trail bounds are Lean-checked at all 8
-start rounds, with the same model and method:<a href="#appendix-C-4" class="pilcrow">¶</a></p>
-<span id="name-proven-bounds-for-the-512-b"></span><div id="tab-scaleup">
-<table class="center" id="table-4">
-        <caption>
-<a href="#table-4" class="selfRef">Table 4</a>:
-<a href="#name-proven-bounds-for-the-512-b" class="selfRef">Proven bounds for the 512-bit design</a>
-        </caption>
-<thead>
-          <tr>
-            <th class="text-left" rowspan="1" colspan="1">Bound</th>
-            <th class="text-left" rowspan="1" colspan="1">Certificates</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td class="text-left" rowspan="1" colspan="1">2-round differential &gt;= 16 bits</td>
-            <td class="text-left" rowspan="1" colspan="1">8</td>
-          </tr>
-          <tr>
-            <td class="text-left" rowspan="1" colspan="1">2-round linear &gt;= 19 bits</td>
-            <td class="text-left" rowspan="1" colspan="1">8</td>
-          </tr>
-          <tr>
-            <td class="text-left" rowspan="1" colspan="1">3-round differential &gt;= 31 bits</td>
-            <td class="text-left" rowspan="1" colspan="1">8 x 343 cubes</td>
-          </tr>
-        </tbody>
-      </table>
-</div>
-<p id="appendix-C-6">The 3-round bound was split into cubes, one per vector of active-cell
-counts per round; a second Lean program enumerates the cubes itself and
-requires a checked proof for each. It cost about 19 hours of solving and
-checking on a 10-core machine, with up to 183 GB of proofs per start round.
-A 3-round linear bound did not fit on that machine. The cost of these
-proofs is the reason this document specifies a small algorithm first.<a href="#appendix-C-6" class="pilcrow">¶</a></p>
-</section>
-</div>
 <div id="reproducing">
-<section id="appendix-D">
+<section id="appendix-C">
       <h2 id="name-reproducing-the-results">
-<a href="#appendix-D" class="section-number selfRef">Appendix D. </a><a href="#name-reproducing-the-results" class="section-name selfRef">Reproducing the Results</a>
+<a href="#appendix-C" class="section-number selfRef">Appendix C. </a><a href="#name-reproducing-the-results" class="section-name selfRef">Reproducing the Results</a>
       </h2>
-<p id="appendix-D-1">From the repository <span>[<a href="#REPO" class="cite xref">REPO</a>]</span>:<a href="#appendix-D-1" class="pilcrow">¶</a></p>
-<div class="alignLeft art-text artwork" id="appendix-D-2">
+<p id="appendix-C-1">From the repository <span>[<a href="#REPO" class="cite xref">REPO</a>]</span>:<a href="#appendix-C-1" class="pilcrow">¶</a></p>
+<div class="alignLeft art-text artwork" id="appendix-C-2">
 <pre>
 lean/certify.sh 2 diff 15 designs/pherohash.txt lean/certs/small
 lean/certify.sh 2 lin 12 designs/pherohash.txt lean/certs/small
@@ -2103,25 +2033,25 @@ ECO_KNOWN=2,15 lean/certify.sh 3 diff 26 designs/pherohash.txt \
     lean/certs/small
 ECO_KNOWN=2,12 lean/certify.sh 3 lin 26 designs/pherohash.txt \
     lean/certs/small
-</pre><a href="#appendix-D-2" class="pilcrow">¶</a>
+</pre><a href="#appendix-C-2" class="pilcrow">¶</a>
 </div>
-<p id="appendix-D-3"><code>ECO_KNOWN</code> adds the proven 2-round bound as extra clauses. Each
+<p id="appendix-C-3"><code>ECO_KNOWN</code> adds the proven 2-round bound as extra clauses. Each
 certificate takes between a few seconds and about 3 minutes to solve and
-check.<a href="#appendix-D-3" class="pilcrow">¶</a></p>
-<p id="appendix-D-4">CNF hashes and timings are recorded in <code>designs/certs.tsv</code>.<a href="#appendix-D-4" class="pilcrow">¶</a></p>
+check.<a href="#appendix-C-3" class="pilcrow">¶</a></p>
+<p id="appendix-C-4">CNF hashes and timings are recorded in <code>designs/certs.tsv</code>.<a href="#appendix-C-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="acknowledgments">
-<section id="appendix-E">
+<section id="appendix-D">
       <h2 id="name-acknowledgments">
 <a href="#name-acknowledgments" class="section-name selfRef">Acknowledgments</a>
       </h2>
-<p id="appendix-E-1">kappa is due to Joan Daemen. The proofs rely on the CaDiCaL solver and on
-the LRAT checker of Lean 4's standard library.<a href="#appendix-E-1" class="pilcrow">¶</a></p>
+<p id="appendix-D-1">kappa is due to Joan Daemen. The proofs rely on the CaDiCaL solver and on
+the LRAT checker of Lean 4's standard library.<a href="#appendix-D-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="authors-addresses">
-<section id="appendix-F">
+<section id="appendix-E">
       <h2 id="name-authors-address">
 <a href="#name-authors-address" class="section-name selfRef">Author's Address</a>
       </h2>
