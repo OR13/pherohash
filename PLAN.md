@@ -97,7 +97,8 @@ must get fast enough to prove useful numbers.
       (6.7 GB for 1.85 GB); the largest, 6.8 GB, should need about 25 GB
       (an estimate). Proofs are deleted after checking; rerun the script
       to reproduce them.
-- [ ] Certify the 3-round bounds. Pipeline working (2026-12-17):
+- [x] Certify the 3-round bounds (differential; linear deferred to step 7).
+      Pipeline working (2026-12-17):
       `eco cubes ROUNDS diff|lin W DIR` (ECO_KNOWN=2,TWO) writes one CNF and
       LRAT proof per cube; `lake exe checkcubes N K TWO DIR` enumerates the
       count vectors itself, drops those the pruning rule drops, and checks
@@ -109,8 +110,18 @@ must get fast enough to prove useful numbers.
       certified at every start). **8x8 candidate, 3-round differential
       ≥ 31, start round 0: 343 cubes, all checked in Lean** (2690 s to
       solve with 6 jobs, 172 GB of proofs, the largest 7 GB; checked in
-      5244 s, peak 26 GB RAM). Other 7 start rounds and 3-round linear not
-      done.
+      5244 s, peak 26 GB RAM). **Start round 1: 343 cubes, all checked in Lean**
+      (2026-12-18: 3026 s to solve, 5840 s to check). **Start round 2:
+      all 343 checked** (3340 s, 6239 s). **Start round 3: all 343
+      checked** (3199 s, 6219 s). **Start round 4: all 343 checked**
+      (2026-12-19: 2692 s, 5474 s). **Start round 5: all 343 checked**
+      (2368 s, 4680 s). **Start round 6: all 343 checked**
+      (2682 s, 5576 s). **Start round 7: all 343 checked**
+      (2977 s, 5617 s, 183 GB of proofs). **So 3-round differential ≥ 31
+      is Lean-checked at all 8 start rounds** (2026-12-19; rows for starts
+      1-7 in `hillclimb/certs3.tsv`, start 0 in JOURNAL 2026-12-17; about
+      19 h of compute in all). `lean/certify3-rest.sh` reruns any start
+      without a fully checked row. 3-round linear: deferred (step 7).
 
 What each candidate number rests on (2026-12-14):
 
@@ -119,8 +130,8 @@ What each candidate number rests on (2026-12-14):
 | 2-round differential ≥ 16 and linear ≥ 19 bits, every start round | **Lean-checked** (CNF UNSAT), relative to the trusted encoder |
 | CNF = trail model; model weights lower-bound real trails (κ ≥ 2 bits per active cell, hunts 1/2 bits per AND) | Rust code and tests only, not proven in Lean |
 | 2-round differential exactly 16 (a 16-bit model trail exists); linear trail of 22 | solver witness (upper bound in the model) |
-| 3-round differential ≥ 31, start 0 | **Lean-checked** per cube (343/343) plus the coverage enumeration; trusted: cube encoding and the pruning argument (prose) |
-| 64 rounds for a 512-bit single-trail bound (2·⌈512/16⌉, composing 2-round windows) | arithmetic on the checked bounds, not in Lean; single trails only, so not a security claim (no clustering, hulls, or other attack classes) |
+| 3-round differential ≥ 31, every start round | **Lean-checked** per cube (343/343 at each of the 8 starts) plus the coverage enumeration; trusted: cube encoding and the pruning argument (prose) |
+| 56 rounds for a 512-bit single-trail bound (linear 2·⌈512/19⌉ = 56 from 2-round windows; differential 3·⌈512/31⌉ = 51 from 3-round windows) | arithmetic on the checked bounds, not in Lean; single trails only, so not a security claim (no clustering, hulls, or other attack classes) |
 | 128-bit security | **not claimed** |
 - Dropped: denser diffusion (several leak/spread passes per round). It
   saves rounds, but its XOR-heavy SAT models are beyond CaDiCaL (3 passes:
@@ -146,7 +157,7 @@ number or closes an attack class.
 | E1 | Ring routing: leak and spread offsets, how many links, which chemical leaks into which (`jump`) | How much does better routing alone buy? | done: nothing. 40 candidates, none above v0's 12 diff bits → still **86 rounds** |
 | E2 | Moving ants: the offsets shift every round (`ldrift`, `sdrift`) | Does breaking the round-to-round repetition raise the bound? | paused: a 2-round window contains one pheromone layer, so drift cannot show in it (16 candidates, all ≤ 12 diff bits). Needs 3-round scoring; revisit in E6 |
 | E3 | Predators: `prey ^= mv(pred) & !mv(other)` between cells | Do nonlinear hunts between cells raise the bound (each active AND costs the attacker)? | `predators` done: **no gain under the 3-round filter** (48 candidates, 21 failed the filter, none beat v0's `86 12/12 18/20`). First pass: 12 → 18 diff and 16 → 18 lin bits per 2 rounds (exact) → 58 rounds on 2-round scoring. **3-round check: differential gain confirmed (≥ 31 proven vs a 30-bit v0 trail); linear gain not confirmed: E3 has a 62-bit 3-round linear trail, v0's lightest found is 110.** The 2-round score is gameable by hunts. Redone under the filter (journal 2026-12-13). `ants+predators` waits for 3-round scoring (E2) |
-| E4 | Geometry: 8×8 and 4×4×4 tori instead of a 64-cell ring | Do shorter distances (more neighbours) raise the bound? | `8x8` done: 128 (random start) → **64 rounds** on start-round-0 2-round scoring (`16/16 19/22`, 3-round found 66/238), under the relative 3-round filter; Differential 2-round ≥ 16 holds at all 8 start rounds (exact); **3-round differential ≥ 31 proven** (start 0) vs a 30-bit v0 trail; linear 2-round ≥ 19 holds at all 8 start rounds (both 2-round bounds Lean-checked at all 8 starts, 2026-12-14); 3-round linear out of reach. `4x4x4`: 10 climb iterations (seed 7, stopped for cost: about 15 minutes each): 86 → **80 rounds** (`13/13 16/18`), well short of 8x8's 64 and not pursued; no 3-round check |
+| E4 | Geometry: 8×8 and 4×4×4 tori instead of a 64-cell ring | Do shorter distances (more neighbours) raise the bound? | `8x8` done: 128 (random start) → **64 rounds** on start-round-0 2-round scoring (`16/16 19/22`, 3-round found 66/238), under the relative 3-round filter; Differential 2-round ≥ 16 holds at all 8 start rounds (exact); **3-round differential ≥ 31 proven** (all 8 start rounds, 2026-12-19; round count now 56, set by linear) vs a 30-bit v0 trail; linear 2-round ≥ 19 holds at all 8 start rounds (both 2-round bounds Lean-checked at all 8 starts, 2026-12-14); 3-round linear out of reach. `4x4x4`: 10 climb iterations (seed 7, stopped for cost: about 15 minutes each): 86 → **80 rounds** (`13/13 16/18`), well short of 8x8's 64 and not pursued; no 3-round check |
 | E5 | Chemistry: κ variants, a mirror κ on alternate rounds, reactions across two cells | Better per-cell weight or symmetry breaking? | needs per-cell weights in the model; after E1–E4 |
 | E6 | The winner beyond 2 rounds | 3- and 4-round proven bounds (tighter than composing), every start round of a drift period, avalanche, degree, invariants | by hand |
 
@@ -217,10 +228,13 @@ The loop (`/loop /hillclimb`) runs the experiments in order; the log is
       needs a rate-part difference to cancel across blocks; the same
       single-trail weight applies per block. None of this is proven for
       this permutation.
-- [x] Set the round count (provisional, 2026-12-18). Single-trail bound
-      for 512 bits from the proven 2-round windows: differential
-      2·⌈512/16⌉ = 64, linear 2·⌈512/19⌉ = 56, so **64 rounds**; with the
-      plan's factor 2: **128 rounds**. Hunts-free clustering haircut
+- [x] Set the round count (provisional, 2026-12-18; revised 2026-12-19).
+      Single-trail bound for 512 bits: from the proven 2-round windows,
+      differential 2·⌈512/16⌉ = 64 and linear 2·⌈512/19⌉ = 56; from the
+      3-round differential bound at all 8 starts, 3·⌈512/31⌉ = 51. The
+      linear figure sets it: **56 rounds**; with the plan's factor 2:
+      **112 rounds** (was 64 and 128 before the 3-round bound held at
+      every start). Hunts-free clustering haircut
       (rough, unproven for hunts): about 88 → 176. These are a
       single-trail figure and an estimate, **not a security claim**. The
       spec still has 24 rounds (baseline); promotion would set the count,
@@ -251,6 +265,34 @@ Exit: the attack-class table of end state 4, in the draft.
 
 - [ ] Submit draft -00. Post reduced-round challenges (collisions and
       preimages for a few rounds) and invite cryptanalysis.
+
+### 7. Future work: beyond this machine (decided 2026-12-18)
+
+The last compute that fits this machine (10 cores, 64 GB RAM, about 230 GB
+free disk) was the 3-round differential bound at start rounds 1-7 (step 1),
+finished 2026-12-19.
+Everything below is deferred, with the reason it does not fit, and is listed
+in the analysis draft's "Open Problems and Requests for Help":
+
+- **3-round linear bound.** 2-round linear proofs were about 3.5 times the
+  size of the differential ones (35 GB vs 10 GB); 3-round differential
+  proofs are about 180 GB per start, so linear would exceed the free disk,
+  and v0's easier 3-round linear ≥ 41 already timed out. It is the bound
+  that now limits the round count: with 3-round differential ≥ 31 at every
+  start, differential gives 3·⌈512/31⌉ = 51 rounds and linear (2-round,
+  ≥ 19) 56. A 3-round linear bound of 29 or more would lower the count.
+- **Raising the 3-round differential bound above 31.** Not useful while
+  linear limits the count (above), and proof size grows with the bound.
+- **4-round bounds, either kind.** Beyond 3-round cost by far.
+- **Clustering and hulls with hunts; scoring the hunt-free variant.** The
+  hunt-free 8x8 model ran over 70 minutes without a 2-round bound; the
+  bounds with hunts need new mathematics, not only compute.
+- **Division property / integral distinguishers.** Needs a new SAT model;
+  its size at 512 bits is untested.
+- **Rebound, inside-out and collision attacks on reduced rounds.** Needs
+  cryptanalysts more than compute.
+- **Verified encoder.** Proving in Lean that the CNF is the trail model
+  (a Lean encoder, or a checked translation); work, not compute.
 
 ## Caveats
 

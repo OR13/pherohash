@@ -1,1 +1,8 @@
 design_sha16	kind	rounds	w	start	solve_summary	solve_s	check_s	checkcubes
+50dc24256ab5c152	diff	3	31	1	Differential 3 rounds start 1 >= 31: 343 cubes, 0 not UNSAT [] 3025.3s	3026	5840	343 cubes kept, 0 without a checked proof
+50dc24256ab5c152	diff	3	31	2	Differential 3 rounds start 2 >= 31: 343 cubes, 0 not UNSAT [] 3339.1s	3340	6239	343 cubes kept, 0 without a checked proof
+50dc24256ab5c152	diff	3	31	3	Differential 3 rounds start 3 >= 31: 343 cubes, 0 not UNSAT [] 3199.5s	3199	6219	343 cubes kept, 0 without a checked proof
+50dc24256ab5c152	diff	3	31	4	Differential 3 rounds start 4 >= 31: 343 cubes, 0 not UNSAT [] 2692.0s	2692	5474	343 cubes kept, 0 without a checked proof
+50dc24256ab5c152	diff	3	31	5	Differential 3 rounds start 5 >= 31: 343 cubes, 0 not UNSAT [] 2368.4s	2368	4680	343 cubes kept, 0 without a checked proof
+50dc24256ab5c152	diff	3	31	6	Differential 3 rounds start 6 >= 31: 343 cubes, 0 not UNSAT [] 2682.4s	2682	5576	343 cubes kept, 0 without a checked proof
+50dc24256ab5c152	diff	3	31	7	Differential 3 rounds start 7 >= 31: 343 cubes, 0 not UNSAT [] 2977.0s	2977	5617	343 cubes kept, 0 without a checked proof

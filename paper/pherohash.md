@@ -12,8 +12,8 @@ components of deployed designs. Differential and linear *single-trail* bounds
 come from a relaxed SAT model; the UNSAT results are checked by Lean's
 verified LRAT checker. For the best 8×8 design, 2-round bounds of 16 bits
 (differential) and 19 bits (linear) hold at all 8 start rounds of its drift
-period, and a 3-round differential bound of 31 bits holds at start round 0
-(343 cubes), all checked in Lean. The same work shows that a cheap 2-round
+period, and a 3-round differential bound of 31 bits holds at all 8 start
+rounds (343 cubes each), all checked in Lean. The same work shows that a cheap 2-round
 score can be gamed by nonlinear hunts, and states plainly what is not
 covered: clustering and hulls for designs with hunts, composition of
 windows, algebraic attacks, and any security claim.
@@ -81,17 +81,17 @@ weights (Matsui-style); for 3 rounds, cube-and-conquer over per-round
 active-cell counts, pruned by the 2-round bound. No step maps a nonzero state
 to zero, so every round of a trail is active; that makes the pruning sound.
 
-**Results** (proven; "start 0" or "all starts" as noted):
+**Results** (proven; start rounds as noted):
 
 | Design | 2-round diff / lin bits | Rounds for 512 bits | 3-round differential |
 |---|---|---|---|
 | v0 (ring, no hunts) | 12 / 18 | 86 | ≥ 23 proven; a 30-bit trail exists, so its minimum is ≤ 30 |
 | E3 (ring, hunts) | 18 / 18 | 58 (2-round score only; fails the 3-round linear check) | ≥ 31 proven; a 62-bit 3-round linear trail exists |
-| 8×8 candidate | 16 / 19, all 8 start rounds | 64 | ≥ 31 proven, start 0 |
+| 8×8 candidate | 16 / 19, all 8 start rounds | 64 (2-round score); 56 with the 3-round differential bound | ≥ 31 proven, all 8 start rounds |
 
 The 8×8 candidate's proven 3-round differential minimum (≥ 31) exceeds v0's
-(≤ 30), so it is strictly better on 3-round differential trails at start
-round 0. Details in `hillclimb/JOURNAL.md`.
+(≤ 30), so it is strictly better on 3-round differential trails at every
+start round. Details in `hillclimb/JOURNAL.md`.
 
 ## 4. Verification in Lean
 
@@ -102,7 +102,7 @@ CaDiCaL writes an LRAT proof; `Std.Tactic.BVDecide.Reflect.verifyCert`
 |---|---|---|
 | 2-round differential ≥ 16, 8 start rounds | 8/8 | 10 GB proofs, 509 s solve, 340 s check |
 | 2-round linear ≥ 19, 8 start rounds | 8/8 | 35 GB, 1764 s, 1064 s |
-| 3-round differential ≥ 31, start 0 | 343/343 cubes | 172 GB, 2690 s, 5244 s, 26 GB RAM |
+| 3-round differential ≥ 31, 8 start rounds | 8 × 343/343 cubes | per start: 172-183 GB, 2368-3340 s, 4680-6239 s, 26 GB RAM |
 
 `checkcubes` enumerates the cube vectors itself in Lean and requires a
 checked proof for every one the pruning rule keeps. Negative tests are
@@ -147,8 +147,9 @@ indifferentiability near 2^128 hold only if the permutation is ideal
 (Bertoni et al.). Inside-out and rebound attacks are not analysed beyond the
 factor 2 in the round count.
 
-**Round count (provisional).** Single-trail figure 64; with a factor 2,
-128 rounds. Not a security claim.
+**Round count (provisional).** Single-trail figure 56: the 2-round linear
+bound gives 2·⌈512/19⌉ = 56, and the 3-round differential bound gives
+3·⌈512/31⌉ = 51. With a factor 2, 112 rounds. Not a security claim.
 
 ## 6a. Reduced-round tests
 
@@ -158,17 +159,17 @@ Run on this machine (`rust/examples/reduced.rs`, results in
 rounds and none from 3 rounds (worst deviation 4.1-5.0 sigma, which is what
 noise gives). Random 16- and 24-bit cube sums vanish at 2 rounds, as the
 degree bound (18) predicts, and look random from 3 rounds. These tests find
-only crude structure. They say nothing about the 64-128 rounds of the
+only crude structure. They say nothing about the 56-112 rounds of the
 candidate, so the margin between "no crude test fails" (3 rounds) and the
-single-trail figure (64) is large and unexplained by these tests.
+single-trail figure (56) is large and unexplained by these tests.
 
 ## 7. Limitations (summary)
 
 | Claim | Status |
 |---|---|
 | 2-round diff ≥ 16 and lin ≥ 19, all start rounds | Lean-checked CNF unsatisfiability; encoder trusted |
-| 3-round diff ≥ 31, start round 0 | Lean-checked per cube plus coverage enumeration; encoder and pruning trusted |
-| 3-round diff at the other 7 start rounds; 3-round linear | not done (linear out of reach of the current method) |
+| 3-round diff ≥ 31, all start rounds | Lean-checked per cube plus coverage enumeration; encoder and pruning trusted |
+| 3-round linear | not done (out of reach of the current method on this machine) |
 | Differentials and hulls with hunts; composition of windows | open |
 | Degree: no lower bound; invariants beyond translations | open |
 | 128-bit security | **not claimed** |
@@ -179,9 +180,9 @@ Everything here was run on one laptop-class machine (10 cores, 64 GB RAM,
 about 400 GB disk), by one author and an AI assistant, with no access to
 larger hardware. That limits what could be shown:
 
-- A 3-round differential certificate takes about 3 hours to solve and
-  produces up to about 170 GB of proof, so only one start round was done
-  first (others are queued; see `hillclimb/certs3.tsv` for what finished).
+- A 3-round differential certificate takes about 50 minutes to solve and
+  90 to check, and produces up to about 183 GB of proof, per start round;
+  the 8 start rounds took about 19 hours (`hillclimb/certs3.tsv`).
 - The 3-round linear bound, hunt-aware clustering bounds, a division
   property model, and any search for rebound or inside-out attacks on the
   sponge did not fit.

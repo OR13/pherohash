@@ -408,3 +408,45 @@ the limit. 4x4x4 climb (60 iterations, seed 7) running: 86 → 80 so far.
 10 iterations from the v0 start: 86 → 80 rounds (`13/13 16/18`), about 15
 minutes each; 8x8 reached 64 by this point in cost. Stopped; 8x8 stays the
 candidate. The climb is over.
+
+## 2026-12-18: 3-round differential >= 31 at start round 1
+
+`lean/certify3.sh`: 343/343 cubes UNSAT in 3026 s, `checkcubes` accepted
+all 343 in 5840 s (`hillclimb/certs3.tsv`). Start rounds 0 and 1 are now
+Lean-checked; 2-7 are running, one at a time.
+
+## 2026-12-18: 3-round differential >= 31 at start round 2
+
+343/343 cubes UNSAT in 3340 s, all 343 accepted by `checkcubes` in 6239 s.
+Start rounds 0-2 are Lean-checked; 3-7 are running.
+
+## 2026-12-18: 3-round differential >= 31 at start round 3
+
+343/343 cubes UNSAT in 3199 s, all 343 accepted by `checkcubes` in 6219 s.
+Start rounds 0-3 are Lean-checked; 4-7 are running.
+
+## 2026-12-19: 3-round differential >= 31 at start round 4
+
+343/343 cubes UNSAT in 2692 s, all 343 accepted by `checkcubes` in 5474 s.
+Start rounds 0-4 are Lean-checked; 5-7 are running.
+
+## 2026-12-19: 3-round differential >= 31 at start round 5
+
+343/343 cubes UNSAT in 2368 s, all 343 accepted by `checkcubes` in 4680 s.
+Start rounds 0-5 are Lean-checked; 6-7 are running.
+
+## 2026-12-19: 3-round differential >= 31 at start round 6
+
+343/343 cubes UNSAT in 2682 s, all 343 accepted by `checkcubes` in 5576 s.
+Start rounds 0-6 are Lean-checked; 7 is running.
+
+## 2026-12-19: 3-round differential >= 31 at every start round
+
+Start round 7: 343/343 cubes UNSAT in 2977 s (183 GB of proofs), all 343
+accepted by `checkcubes` in 5617 s. With start 0 (2026-12-17) and starts
+1-6, the bound is Lean-checked at all 8 start rounds: 8 x 343 cubes, about
+19 hours of solving and checking in all. Differential trails now need
+3 * ceil(512/31) = 51 rounds for 512 bits, so the 2-round linear bound
+(>= 19, 56 rounds) sets the provisional count: 56, doubled 112 (was 64 and
+128). Single trails only; not a security claim. This was the last compute
+that fits this machine (PLAN step 7).

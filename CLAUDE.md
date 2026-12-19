@@ -7,6 +7,10 @@ learn Internet-Draft writing, Lean 4 and Rust; nothing here is for real use.
 
 ## Layout
 
+- `draft-steele-pherohash-analysis.md`: the results report (informational
+  I-D: candidate permutation, proven bounds, limits, future work).
+  `HANDOFF.md` says how to complete the remaining 3-round
+  certificates (`lean/certify3-rest.sh`) and finalize the report.
 - `draft-steele-pherohash.md`: the spec (kramdown-rfc, i-d-template). `make`
   builds `draft-steele-pherohash.html`. `lib/` is the cloned i-d-template; its
   Python venv was created with `uv venv --seed lib/.venv` because the uv-managed
