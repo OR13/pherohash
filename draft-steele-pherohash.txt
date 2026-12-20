@@ -3,9 +3,9 @@
 
 
 Network Working Group                                          O. Steele
-Internet-Draft                                          19 December 2026
+Internet-Draft                                          20 December 2026
 Intended status: Informational                                          
-Expires: 22 June 2027
+Expires: 23 June 2027
 
 
      PheroHash: A Small Hash Function from a Cellular Automaton and
@@ -58,7 +58,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 22 June 2027.
+   This Internet-Draft will expire on 23 June 2027.
 
 Copyright Notice
 
@@ -93,11 +93,12 @@ Table of Contents
      7.2.  How It Is Proven
      7.3.  Other Lean Theorems
      7.4.  What Is Not Proven
-   8.  Security Considerations
-   9.  IANA Considerations
-   10. References
-     10.1.  Normative References
-     10.2.  Informative References
+   8.  Evidence From Experiments
+   9.  Security Considerations
+   10. IANA Considerations
+   11. References
+     11.1.  Normative References
+     11.2.  Informative References
    Appendix A.  Test Vectors
    Appendix B.  The Design in Text Form
    Appendix C.  Reproducing the Results
@@ -559,8 +560,8 @@ Table of Contents
       linear hull.
 
    *  *Algebraic attacks.* No lower bound on the algebraic degree is
-      proven, and integral or division-property distinguishers are not
-      analysed.
+      proven.  Zero sums were observed on up to 4 rounds (Section 8);
+      the division property is not analysed.
 
    *  *Symmetry.* Without constants, every step commutes with moving all
       cells by the same amount.  The round constants are what break
@@ -571,7 +572,80 @@ Table of Contents
       ideal permutation.  Attacks that start in the middle of the
       permutation are covered only by the margin in the round count.
 
-8.  Security Considerations
+8.  Evidence From Experiments
+
+   Nothing in this section is proven.  These are experiments on PH-
+   32.unconfirmed with the rounds cut down to the first n of its 44,
+   using the real round function and constants.  They show how far
+   simple attacks reach, and they compare the trail model with the real
+   rounds.  An experiment that finds nothing shows only that this
+   experiment found nothing.
+
+   +===================+===============================================+
+   | Experiment        | What was observed                             |
+   +===================+===============================================+
+   | Avalanche: flip   | After 2 rounds every output bit depends on    |
+   | one input bit,    | every input bit.  From 3 rounds on, every     |
+   | 2^16 states per   | flip rate is within 5 standard deviations of  |
+   | bit               | 1/2.                                          |
+   +-------------------+-----------------------------------------------+
+   | Differential      | The lightest real trail found weighs 16.2     |
+   | trails, 2         | bits.  Its differential was measured at 2^-   |
+   | rounds (proven    | 16.15 over 2^30 pairs.                        |
+   | bound: 15 bits)   |                                               |
+   +-------------------+-----------------------------------------------+
+   | Differential      | The lightest real trail found weighs 40.7     |
+   | trails, 3         | bits.  Its differential was measured at about |
+   | rounds (proven    | 2^-40.8 over 2^32 pairs.                      |
+   | bound: 26 bits)   |                                               |
+   +-------------------+-----------------------------------------------+
+   | Zero sums: XOR    | Started from the input, the sum is zero after |
+   | of the outputs    | 2 rounds and not after 3.  Started from a     |
+   | over a set of     | middle state, all 128 bits sum to zero across |
+   | 2^16 to 2^24      | 3 rounds, and all output bits and 55 input    |
+   | inputs            | bits across 4.  Nothing was seen at 5 rounds. |
+   +-------------------+-----------------------------------------------+
+   | Preimage with a   | Solved at once for 1 round.  Not solved in    |
+   | SAT solver: a     | 600 seconds for 2 rounds.                     |
+   | 7-byte message    |                                               |
+   | from 8 bytes of   |                                               |
+   | output            |                                               |
+   +-------------------+-----------------------------------------------+
+   | Collision with    | Solved at once for 1 round, giving a real     |
+   | a SAT solver:     | collision of the 1-round hash.  Not solved in |
+   | two one-block     | 600 seconds for 2 rounds.                     |
+   | messages          |                                               |
+   +-------------------+-----------------------------------------------+
+
+                                  Table 6
+
+   What this adds to Section 7:
+
+   *  *The model held.* No real trail was lighter than the model says.
+      The experiments start at round 0, where the lightest model trails
+      found weigh 15 bits over 2 rounds and 28 over 3.  Both use kappa
+      transitions that cannot happen in the real rounds.  That is
+      expected: the model is deliberately looser than the permutation.
+      Over all 4 start rounds the lightest 3-round model trail weighs 26
+      bits, the proven bound; that trail was not tried against the real
+      rounds.
+
+   *  *The measured probabilities match the trails.* In these samples a
+      differential was no more likely than its best trail.  This says
+      nothing about differentials that were not sampled.
+
+   *  *The 3-round search is incomplete.* The solver ran out of time, so
+      a real 3-round trail weighing between 26 and 36 bits is not
+      excluded.
+
+   *  *Zero sums reach the furthest,* 4 of the 44 rounds.  No lower
+      bound on the algebraic degree is proven, so this is a measurement,
+      not a limit.
+
+   *  *The generic attack is unchanged.* A collision costs about 2^32
+      calls at any number of rounds, because the capacity is 64 bits.
+
+9.  Security Considerations
 
    PH-32.unconfirmed is a research object.  It has had no outside
    cryptanalysis and MUST NOT be used to protect data.
@@ -581,16 +655,17 @@ Table of Contents
    collision can be found by brute force on a laptop.  That is intended:
    the function is small so that its permutation can be tested
    exhaustively in places and proven thoroughly.  The proven statements
-   are those of Section 7 and nothing more.  They concern single trails,
-   are not a proof of security, and apply to this instance only.
+   are those of Section 7 and nothing more; Section 8 is evidence only.
+   They concern single trails, are not a proof of security, and apply to
+   this instance only.
 
-9.  IANA Considerations
+10.  IANA Considerations
 
    This document has no IANA actions.
 
-10.  References
+11.  References
 
-10.1.  Normative References
+11.1.  Normative References
 
    [RFC2119]  Bradner, S., "Key words for use in RFCs to Indicate
               Requirement Levels", BCP 14, RFC 2119,
@@ -601,7 +676,7 @@ Table of Contents
               2119 Key Words", BCP 14, RFC 8174, DOI 10.17487/RFC8174,
               May 2017, <https://www.rfc-editor.org/rfc/rfc8174>.
 
-10.2.  Informative References
+11.2.  Informative References
 
    [DAEMEN95] Daemen, J., "Cipher and hash function design: strategies
               based on linear and differential cryptanalysis", PhD
@@ -707,6 +782,11 @@ Appendix C.  Reproducing the Results
    solve and check.
 
    CNF hashes and timings are recorded in designs/ph-32-certs.tsv.
+
+   The experiments of Section 8 are run from the rust directory with
+   cargo run --release --example attack -- NAME, where NAME is
+   avalanche, trail 2, trail 3, zerosum, preimage or collision. trail 3
+   takes about an hour; the others take minutes.
 
 Acknowledgments
 
