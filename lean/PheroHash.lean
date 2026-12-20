@@ -3,6 +3,7 @@ import PheroHash.Spec
 import PheroHash.Proofs
 import PheroHash.Bijection
 import PheroHash.Inverse
+import PheroHash.ReactCells
 import PheroHash.Linear
 import PheroHash.Masks
 import PheroHash.Dependence
