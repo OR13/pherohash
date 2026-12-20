@@ -127,7 +127,7 @@ assuming only the definition in `Spec.lean`.
 - [x] Statistical tests on reduced rounds: full dependence at 2 rounds,
       zero sums up to 4 rounds, nothing at 5.
 - [x] Model against real rounds: no real trail lighter than the model.
-- [ ] Finish the 3-round real-trail search (weights 28 to 36 are open).
+- [ ] Finish the 3-round real-trail search (weights 26 to 36 are open).
 - [ ] Division property, to bound how far zero sums can reach.
 
 ### E. Scale up (not started, on purpose)

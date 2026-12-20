@@ -573,14 +573,17 @@ nothing.
 What this adds to {{analysis}}:
 
 * **The model held.** No real trail was lighter than the model says. The
-  model's own lightest trails, 15 bits over 2 rounds and 28 over 3, use
-  kappa transitions that cannot happen in the real rounds. That is
-  expected: the model is deliberately looser than the permutation.
+  experiments start at round 0, where the lightest model trails found
+  weigh 15 bits over 2 rounds and 28 over 3. Both use kappa transitions
+  that cannot happen in the real rounds. That is expected: the model is
+  deliberately looser than the permutation. Over all 4 start rounds the
+  lightest 3-round model trail weighs 26 bits, the proven bound; that
+  trail was not tried against the real rounds.
 * **The measured probabilities match the trails.** In these samples a
   differential was no more likely than its best trail. This says nothing
   about differentials that were not sampled.
 * **The 3-round search is incomplete.** The solver ran out of time, so a
-  real 3-round trail weighing between 28 and 36 bits is not excluded.
+  real 3-round trail weighing between 26 and 36 bits is not excluded.
 * **Zero sums reach the furthest,** 4 of the 44 rounds. No lower bound on
   the algebraic degree is proven, so this is a measurement, not a limit.
 * **The generic attack is unchanged.** A collision costs about 2^32 calls
