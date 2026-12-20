@@ -1832,9 +1832,13 @@ and every linear trail has weight at least 26 bits.<a href="#section-7.1-2.1.1" 
 <p id="section-7.1-3">It holds whichever round the 3 rounds start at, and Lean has checked it.<a href="#section-7.1-3" class="pilcrow">¶</a></p>
 <p id="section-7.1-4">What it means: the two classic attacks on a permutation follow a pattern of
 differences, or of correlations, from round to round. Such a pattern is a
-trail, and its weight is its cost: a trail of weight <code>w</code> holds with
-probability (or squared correlation) <code>2^-w</code>. A trail is of no use to an
-attacker once its weight reaches the size of the state, 128 bits.<a href="#section-7.1-4" class="pilcrow">¶</a></p>
+trail, and its weight is its cost. The weight is the sum of the costs of
+the trail's active parts; if those parts behave independently, a trail of
+weight <code>w</code> holds with probability (or squared correlation) <code>2^-w</code>. They
+do not always: <a href="#beyond" class="auto internal xref">Section 7.4</a> gives a case, proven in Lean, where one round
+costs 1 bit less than its weight, and reports that correcting for it
+leaves the bounds unchanged as far as measured. A trail is of no use to an attacker once
+its real cost reaches the size of the state, 128 bits.<a href="#section-7.1-4" class="pilcrow">¶</a></p>
 <p id="section-7.1-5">What follows: weights add up over rounds. The 44 rounds of the permutation
 contain 14 separate groups of 3 rounds, so every trail through the
 permutation has weight at least <code>14 * 26 = 364</code> bits. 15 rounds (5 groups,
@@ -1853,8 +1857,8 @@ the name keeps its suffix.<a href="#section-7.1-6" class="pilcrow">¶</a></p>
         </h3>
 <ol start="1" type="1" class="normal type-1" id="section-7.2-1">
 <li id="section-7.2-1.1">
-            <p id="section-7.2-1.1.1"><strong>A model.</strong> The permutation is replaced by a simpler one that an
-attacker could only find easier:<a href="#section-7.2-1.1.1" class="pilcrow">¶</a></p>
+            <p id="section-7.2-1.1.1"><strong>A model.</strong> The permutation is replaced by a simpler one in which
+every active part has a fixed cost:<a href="#section-7.2-1.1.1" class="pilcrow">¶</a></p>
 <ul class="normal">
 <li class="normal" id="section-7.2-1.1.2.1">
                 <p id="section-7.2-1.1.2.1.1">kappa: a cell is active at the output if and only if it is active at
@@ -1955,7 +1959,7 @@ the six can be raised: a model trail of exactly that weight exists.<a href="#sec
         <h3 id="name-other-lean-theorems">
 <a href="#section-7.3" class="section-number selfRef">7.3. </a><a href="#name-other-lean-theorems" class="section-name selfRef">Other Lean Theorems</a>
         </h3>
-<p id="section-7.3-1">Seven more statements about PH-32.unconfirmed are Lean theorems:<a href="#section-7.3-1" class="pilcrow">¶</a></p>
+<p id="section-7.3-1">Nine more statements about PH-32.unconfirmed are Lean theorems:<a href="#section-7.3-1" class="pilcrow">¶</a></p>
 <span id="name-lean-theorems-about-ph-32un"></span><div id="tab-lean">
 <table class="center" id="table-5">
           <caption>
@@ -2006,6 +2010,18 @@ the six can be raised: a model trail of exactly that weight exists.<a href="#sec
 </td>
             </tr>
             <tr>
+              <td class="text-left" rowspan="1" colspan="1">Two hunts of one round can depend on each other: a case where the Hunt step costs 1 bit and the model charges 2</td>
+              <td class="text-left" rowspan="1" colspan="1">
+                <code>hunt_dependence</code>
+</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">kappa keeps a cell active on both sides, for differences and for masks</td>
+              <td class="text-left" rowspan="1" colspan="1">
+                <code>diff_active_iff</code>, <code>lin_active_iff</code>
+</td>
+            </tr>
+            <tr>
               <td class="text-left" rowspan="1" colspan="1">A hunt's AND gate costs an active differential at least 1 bit and has correlation exactly 1/2 (2 bits)</td>
               <td class="text-left" rowspan="1" colspan="1">
                 <code>gate_diff</code>, <code>gate_cor</code>
@@ -2014,8 +2030,8 @@ the six can be raised: a model trail of exactly that weight exists.<a href="#sec
           </tbody>
         </table>
 </div>
-<p id="section-7.3-3">The first three and the sixth use a SAT solver or compiled evaluation
-inside Lean, with the same verified checker as the certificates.<a href="#section-7.3-3" class="pilcrow">¶</a></p>
+<p id="section-7.3-3">All but the two about adding up weights and the last use a SAT solver or
+compiled evaluation inside Lean, with the same verified checker as the certificates.<a href="#section-7.3-3" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="beyond">
@@ -2025,34 +2041,60 @@ inside Lean, with the same verified checker as the certificates.<a href="#sectio
         </h3>
 <ul class="normal">
 <li class="normal" id="section-7.4-1.1">
-            <p id="section-7.4-1.1.1"><strong>The model.</strong> The formula for each certificate is built in Lean from
-the same tables as the reference model, and the proof is checked against
-that formula. What is not proven is that the formula's clauses express
-the trail model as described above, and that every real trail obeys the
-model. Until they are, the 26-bit bound is a Lean-checked statement
-about a formula, and its link to the permutation is trusted. Only some
-of the facts the model rests on are Lean theorems so far (<a href="#lean" class="auto internal xref">Section 7.3</a>).<a href="#section-7.4-1.1.1" class="pilcrow">¶</a></p>
+            <p id="section-7.4-1.1.1"><strong>Weight is not always cost, inside one round.</strong> The model charges each
+active AND gate of a hunt 1 bit (2 for a linear trail), as if the gates
+were independent. Within one hunt they are. The third and fourth hunts
+both read row 6, and two gates that read the same bit of it can be
+tied. Lean proves one exact case (<code>hunt_dependence</code>): an input
+difference of one bit in row 7 and one bit in row 5 makes two gates
+active, so the model charges 2 bits, yet one output difference appears
+for exactly half of all states, a real cost of 1 bit.<a href="#section-7.4-1.1.1" class="pilcrow">¶</a></p>
+<p id="section-7.4-1.1.2">
+The size of this gap has been measured, not proven. Only those two
+hunts can be tied, through the 16 bits of row 6. A tied pair costs 1
+bit instead of 2 for differences, and 2 bits instead of 4 for masks, or
+makes the trail impossible. This rule agreed with sampling on about
+1,800 Hunt differentials (to 0.13 bits) and on sampled correlations.
+With the Hunt step charged by this rule, the solver finds the same
+bounds as before: 15 and 26 bits over 2 and 3 rounds for differences,
+12 and 26 for masks, and 40 over 4 rounds for differences. These are
+solver results with no Lean-checked certificate, so they are evidence.
+The 4-round linear bound was not rerun.<a href="#section-7.4-1.1.2" class="pilcrow">¶</a></p>
+<p id="section-7.4-1.1.3">
+Costs are still added across steps and rounds as if those were
+independent of each other. That is the usual assumption for a
+permutation with no key, and it is not proven here.<a href="#section-7.4-1.1.3" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-7.4-1.2">
-            <p id="section-7.4-1.2.1"><strong>Many trails at once.</strong> kappa maps one input difference to between 12
-and 99 output differences, so one model trail stands for many real ones.
-Single-trail bounds do not bound a differential or a linear hull.<a href="#section-7.4-1.2.1" class="pilcrow">¶</a></p>
+            <p id="section-7.4-1.2.1"><strong>The model.</strong> The formula for each certificate is built in Lean from
+the same tables as the reference model, and the proof is checked against
+that formula. What is not proven is that the formula's clauses express
+the trail model as described above, and that every real trail has a
+weight, counted gate by gate, no smaller than the model's. Until they
+are, the 26-bit bound is a Lean-checked statement about a formula, and
+its link to the permutation is trusted. Only some of the facts the model
+rests on are Lean theorems so far (<a href="#lean" class="auto internal xref">Section 7.3</a>).<a href="#section-7.4-1.2.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-7.4-1.3">
-            <p id="section-7.4-1.3.1"><strong>Algebraic attacks.</strong> No lower bound on the algebraic degree is proven.
-Zero sums were observed on up to 4 rounds (<a href="#evidence" class="auto internal xref">Section 8</a>); the division
-property is not analysed.<a href="#section-7.4-1.3.1" class="pilcrow">¶</a></p>
+            <p id="section-7.4-1.3.1"><strong>Many trails at once.</strong> kappa maps one input difference to between 12
+and 99 output differences, so one model trail stands for many real ones.
+Single-trail bounds do not bound a differential or a linear hull.<a href="#section-7.4-1.3.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-7.4-1.4">
-            <p id="section-7.4-1.4.1"><strong>Symmetry.</strong> Without constants, every step commutes with moving all
-cells by the same amount. The round constants are what break this: no
-constant is left unchanged by any nonzero move (<a href="#lean" class="auto internal xref">Section 7.3</a>). No theorem
-excludes weaker invariants.<a href="#section-7.4-1.4.1" class="pilcrow">¶</a></p>
+            <p id="section-7.4-1.4.1"><strong>Algebraic attacks.</strong> No lower bound on the algebraic degree is proven.
+Zero sums were observed on up to 4 rounds (<a href="#evidence" class="auto internal xref">Section 8</a>); the division
+property is not analysed.<a href="#section-7.4-1.4.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-7.4-1.5">
-            <p id="section-7.4-1.5.1"><strong>The sponge.</strong> Generic sponge security <span>[<a href="#SPONGE-INDIFF" class="cite xref">SPONGE-INDIFF</a>]</span> assumes an
+            <p id="section-7.4-1.5.1"><strong>Symmetry.</strong> Without constants, every step commutes with moving all
+cells by the same amount. The round constants are what break this: no
+constant is left unchanged by any nonzero move (<a href="#lean" class="auto internal xref">Section 7.3</a>). No theorem
+excludes weaker invariants.<a href="#section-7.4-1.5.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-7.4-1.6">
+            <p id="section-7.4-1.6.1"><strong>The sponge.</strong> Generic sponge security <span>[<a href="#SPONGE-INDIFF" class="cite xref">SPONGE-INDIFF</a>]</span> assumes an
 ideal permutation. Attacks that start in the middle of the permutation
-are covered only by the margin in the round count.<a href="#section-7.4-1.5.1" class="pilcrow">¶</a></p>
+are covered only by the margin in the round count.<a href="#section-7.4-1.6.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
 </section>
