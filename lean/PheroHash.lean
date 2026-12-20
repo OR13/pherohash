@@ -5,6 +5,7 @@ import PheroHash.Bijection
 import PheroHash.Inverse
 import PheroHash.Linear
 import PheroHash.Masks
+import PheroHash.Dependence
 import PheroHash.Constants
 import PheroHash.Rounds
 import PheroHash.Gates

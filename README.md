@@ -51,7 +51,9 @@ Also checked by machine:
 What is not proven:
 
 - The main result is checked on a simplified model of the hash. That the
-  model matches the hash is tested, not yet proven.
+  model matches the hash is not proven. In one case we found, the model
+  counts a step as costing 2 bits when it really costs 1; correcting for
+  that did not change the result when we measured it.
 - Attacks that combine many paths, and other kinds of attack.
 
 So this does not prove the hash is secure.

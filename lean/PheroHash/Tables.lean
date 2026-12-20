@@ -62,4 +62,17 @@ theorem lin_col_sum_4 :
     (nz.all fun b => (nz.map fun a => (cor a b) ^ 4).sum ≤ 671088640) = true := by
   native_decide
 
+/-- κ keeps "active" on both sides, for differences: a nonzero input
+difference never gives a zero output difference, and a zero one never gives
+a nonzero one. -/
+theorem diff_active_iff :
+    (nz.all fun a => cnt a 0 == 0 && cnt 0 a == 0) = true := by
+  native_decide
+
+/-- ... and for masks: a zero mask on one side and a nonzero mask on the
+other have correlation 0. -/
+theorem lin_active_iff :
+    (nz.all fun a => cor a 0 == 0 && cor 0 a == 0) = true := by
+  native_decide
+
 end PheroHash.Tables

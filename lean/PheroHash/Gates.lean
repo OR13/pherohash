@@ -8,6 +8,7 @@ one-bit gate `g a b = a AND NOT b`, checked over all inputs.
 
 They are two of the per-component facts the model rests on. The theorem
 that composes them into "the model never overstates a real trail's weight"
+(counted gate by gate; see `Dependence.lean` for why not as a probability)
 is not written yet.
 -/
 

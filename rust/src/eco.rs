@@ -481,18 +481,61 @@ type Sym = Vec<i32>;
 
 impl Design {
     /// Differences forward through the pheromone of round `r`.
-    fn sym_forward(&self, f: &mut Cnf, mut s: Sym, r: usize, cost: &mut Vec<i32>) -> Sym {
+    fn sym_forward(&self, f: &mut Cnf, s: Sym, r: usize, cost: &mut Vec<i32>) -> Sym {
+        self.sym_forward_with(f, s, r, cost, std::env::var("ECO_EXACT_HUNT").is_ok())
+    }
+
+    fn sym_forward_with(&self, f: &mut Cnf, mut s: Sym, r: usize, cost: &mut Vec<i32>, exact: bool) -> Sym {
         let g = &self.geo;
+        // With `ECO_EXACT_HUNT` set (measurements only, never certificates):
+        // charge the exact cost of the whole Hunt step. Two gates of
+        // different hunts that read the same state bit are dependent when
+        // that bit has no difference and each gate's other input has one:
+        // both outputs are then fixed by that one bit, so the pair costs 1
+        // bit, not 2, and its two outputs are tied together.
+        // For each state bit read so far: (difference literal of the bit,
+        // difference literal of the reading gate's other input, the gate's
+        // output difference, whether the bit is the gate's "other" input).
+        let mut readers: std::collections::HashMap<(usize, usize), (i32, i32, i32, bool)> = Default::default();
+        let mut written = [false; 8];
         for h in &self.hunts {
+            if exact {
+                // The pairing argument needs every row a hunt reads to be
+                // either untouched so far, or written and read only here.
+                assert!(!written[h.pred] || !readers.keys().any(|k| k.0 == h.pred));
+                assert!(!written[h.other] || !readers.keys().any(|k| k.0 == h.other));
+            }
             for c in 0..self.geo.cells() {
-                let (p, o) = (s[h.pred * CELLS + g.add(c, &neg(&h.pm))], s[h.other * CELLS + g.add(c, &neg(&h.om))]);
+                let (pc, oc) = (g.add(c, &neg(&h.pm)), g.add(c, &neg(&h.om)));
+                let (p, o) = (s[h.pred * CELLS + pc], s[h.other * CELLS + oc]);
                 // An AND with an active input passes each output value with
                 // probability 1/2: 1 bit.
                 let active = f.or(&[p, o]);
-                cost.push(active);
                 let z = f.maybe(&[active]);
+                let mut charge = active;
+                if exact {
+                    for (key, mine, theirs, is_other) in [((h.pred, pc), p, o, false), ((h.other, oc), o, p, true)] {
+                        if written[key.0] {
+                            continue;
+                        }
+                        if let Some(&(bit, their_other, their_z, their_is_other)) = readers.get(&key) {
+                            assert_eq!(bit, mine);
+                            // tied = no difference on the shared bit, a
+                            // difference on both gates' other inputs.
+                            let not_tied = f.or(&[mine, -theirs, -their_other]);
+                            let x = f.xor(&[z, their_z]);
+                            f.add(vec![not_tied, if is_other != their_is_other { x } else { -x }]);
+                            let off = f.or(&[-charge, -not_tied]);
+                            charge = f.or(&[-off]);
+                        } else {
+                            readers.insert(key, (mine, theirs, z, is_other));
+                        }
+                    }
+                }
+                cost.push(charge);
                 s[h.prey * CELLS + c] = f.xor(&[s[h.prey * CELLS + c], z]);
             }
+            written[h.prey] = true;
         }
         for k in 0..8 {
             let dst = (k + self.jump) % 8;
@@ -544,18 +587,55 @@ impl Design {
                 s[k * CELLS + c] = f.xor(&xs);
             }
         }
+        // With `ECO_EXACT_HUNT` set (measurements only, never certificates):
+        // the exact correlation of the whole Hunt step. Two active gates of
+        // different hunts that read the same state bit, one as predator and
+        // one as other, are two trails with the same end masks; their
+        // correlations add to ±1/2 for the pair (2 bits, not 4) when the
+        // masks on the gates' other inputs differ, and cancel otherwise.
+        let exact = std::env::var("ECO_EXACT_HUNT").is_ok();
+        // For each state bit read so far: (the reading gate's mask literal,
+        // the mask it puts on its other input, whether the bit is its
+        // "other" input).
+        let mut readers: std::collections::HashMap<(usize, usize), (i32, i32, bool)> = Default::default();
         for h in self.hunts.iter().rev() {
             for c in 0..self.geo.cells() {
                 let u = s[h.prey * CELLS + c];
-                // An AND under an active mask has correlation ±1/2: 2 bits.
-                cost.push(u);
-                cost.push(u);
                 let (pc, oc) = (g.add(c, &neg(&h.pm)), g.add(c, &neg(&h.om)));
-                let w = f.maybe(&[u]);
-                s[h.pred * CELLS + pc] = f.xor(&[s[h.pred * CELLS + pc], w]);
-                let w = f.maybe(&[u]);
-                s[h.other * CELLS + oc] = f.xor(&[s[h.other * CELLS + oc], w]);
+                if !exact {
+                    // The certificates' formulas: keep this order of variables.
+                    cost.push(u);
+                    cost.push(u);
+                    let w = f.maybe(&[u]);
+                    s[h.pred * CELLS + pc] = f.xor(&[s[h.pred * CELLS + pc], w]);
+                    let w = f.maybe(&[u]);
+                    s[h.other * CELLS + oc] = f.xor(&[s[h.other * CELLS + oc], w]);
+                    continue;
+                }
+                let wp = f.maybe(&[u]);
+                let wo = f.maybe(&[u]);
+                // An AND under an active mask has correlation ±1/2: 2 bits.
+                let mut charge = u;
+                {
+                    for (key, far, is_other) in [((h.pred, pc), wo, false), ((h.other, oc), wp, true)] {
+                        if let Some(&(their_u, their_far, their_is_other)) = readers.get(&key) {
+                            assert!(is_other != their_is_other, "shared bit with equal roles: not analysed");
+                            let x = f.xor(&[far, their_far]);
+                            f.add(vec![-u, -their_u, x]);
+                            let off = f.or(&[-charge, their_u]);
+                            charge = f.or(&[-off]);
+                        } else {
+                            readers.insert(key, (u, far, is_other));
+                        }
+                    }
+                }
+                cost.push(charge);
+                cost.push(charge);
+                s[h.pred * CELLS + pc] = f.xor(&[s[h.pred * CELLS + pc], wp]);
+                s[h.other * CELLS + oc] = f.xor(&[s[h.other * CELLS + oc], wo]);
             }
+            // Earlier hunts read this row before it was written: a different bit.
+            readers.retain(|k, _| k.0 != h.prey);
         }
         s
     }
@@ -1114,6 +1194,27 @@ mod tests {
         d.ldrift[3] = [1, 1];
         d.hunts = vec![Hunt { prey: 2, pred: 5, pm: [1, 0], other: 6, om: [0, 3] }];
         assert_eq!(Design::decode(&d.encode()).unwrap(), d);
+    }
+
+    /// The case of `hunt_dependence` (lean/PheroHash/Dependence.lean): a
+    /// difference in bit 0 of row 7 and bit 10 of row 5. The certificates'
+    /// model charges the Hunt step at least 2 bits; its exact cost is 1.
+    #[test]
+    fn exact_hunt_cost_sees_the_dependent_pair() {
+        let d = Design::pherohash();
+        for (exact, expect_one_bit) in [(false, false), (true, true)] {
+            let mut f = Cnf::default();
+            let s = f.vars(8 * CELLS);
+            for (i, &v) in s.iter().enumerate() {
+                let on = i == 7 * CELLS || i == 5 * CELLS + 10;
+                f.add(vec![if on { v } else { -v }]);
+            }
+            let mut cost = Vec::new();
+            d.sym_forward_with(&mut f, s, 0, &mut cost, exact);
+            f.at_most(&cost, 1);
+            let sat = matches!(solve(&f, &cost, 60), Answer::Sat(..));
+            assert_eq!(sat, expect_one_bit, "exact = {exact}");
+        }
     }
 
     /// Real pairs through a real round satisfy the differential model, so
