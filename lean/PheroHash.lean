@@ -4,6 +4,7 @@ import PheroHash.Proofs
 import PheroHash.Bijection
 import PheroHash.Inverse
 import PheroHash.Linear
+import PheroHash.Masks
 import PheroHash.Constants
 import PheroHash.Rounds
 import PheroHash.Gates

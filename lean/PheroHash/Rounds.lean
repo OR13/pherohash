@@ -63,4 +63,32 @@ theorem weight_15 (w : Nat → Nat) (h : ∀ r, 26 ≤ w r + w (r + 1) + w (r + 
   rw [e] at this
   omega
 
+/-- `k` groups of 4 rounds weigh at least `38 k` bits. -/
+theorem weight_groups4 (w : Nat → Nat)
+    (h : ∀ r, 38 ≤ w r + w (r + 1) + w (r + 2) + w (r + 3)) :
+    ∀ k a, 38 * k ≤ weightFrom w a (4 * k) := by
+  intro k
+  induction k with
+  | zero => intro a; simp [weightFrom]
+  | succ k ih =>
+    intro a
+    have e : 4 * (k + 1) = (4 * k + 3) + 1 := by omega
+    rw [e]
+    simp only [weightFrom]
+    have h1 := h a
+    have h2 := ih (a + 1 + 1 + 1 + 1)
+    have e2 : a + 1 + 1 = a + 2 := by omega
+    have e3 : a + 2 + 1 = a + 3 := by omega
+    rw [e2] at *
+    rw [e3] at *
+    omega
+
+/-- With the 4-round bound (38 bits, the smaller of the differential 40 and
+the linear 38), the 44 rounds weigh at least 418 bits. -/
+theorem weight_44_from4 (w : Nat → Nat)
+    (h : ∀ r, 38 ≤ w r + w (r + 1) + w (r + 2) + w (r + 3)) :
+    418 ≤ weightFrom w 0 rounds := by
+  have h1 := weight_groups4 w h 11 0
+  simpa [rounds] using h1
+
 end PheroHash

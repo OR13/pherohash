@@ -57,13 +57,14 @@ trail bound.
 |---|---|
 | Draft, Rust and Lean describe the same function | checked: shared vectors, generated tables, and an implementation written from the draft alone (`tools/check_draft.py`) |
 | **Main result:** every differential and every linear trail over 3 rounds weighs ≥ 26 bits, all 4 start rounds | **Lean-checked** (`designs/ph-32-certs.tsv`); tight at start 0 |
+| 4-round differential ≥ 40 bits and linear ≥ 38 bits, all 4 start rounds; so the 44 rounds weigh ≥ 418 | **Lean-checked** (certificates), **Lean theorem** (`weight_44_from4`); tight |
 | 2-round differential ≥ 15 bits and linear ≥ 12 bits, all 4 start rounds | **Lean-checked**, independent of the 3-round certificates |
 | If every 3 rounds weigh ≥ 26 bits, the 44 rounds weigh ≥ 364 and any 15 more than 128 | **Lean theorem** (`weight_44`, `weight_15`) |
 | The certificate formulas are built by Lean, not by Rust | done (`Encoder.lean`, `lean/check_encoder.sh`) |
 | Real trails obey the model, and the formula's clauses mean the model | **not proven**: the trusted link |
 | 44 rounds | kept from the 2-round figure (2·22) as margin; the 3-round rule would allow 30 (decided 2026-12-19) |
 | The permutation is a bijection | **Lean theorem**, with an explicit inverse (`permuteInv_permute`, `permute_permuteInv`) |
-| Leak, spread and add constant pass differences through exactly | **Lean theorem** (`Linear.lean`) |
+| Leak, spread and add constant pass differences and linear masks through exactly | **Lean theorem** (`Linear.lean`, `Masks.lean`) |
 | Round constants break all 15 translations in every round | **Lean theorem** (`constants_break_translations`) |
 | Degree | upper bounds only: 3, 27, then the trivial 127 from round 3; proves nothing about the true degree |
 | Any security level | **not claimed** |
@@ -93,7 +94,8 @@ Each item is tested today and should become a Lean theorem about
       cell costs at least 2 bits (in `Tables.lean`), an active AND at
       least 1 bit (differential) or 2 (linear) (done, `Gates.lean`), and
       the linear steps propagate differences exactly (done,
-      `Linear.lean`) and masks exactly (open).
+      `Linear.lean`) and masks exactly (done, `Masks.lean`). Open: κ's
+      weights against the model's, and the theorem joining the steps.
       Still open: defining a trail of the real permutation in Lean and
       composing these facts into one theorem. This is the largest item.
 - [x] **The formulas are defined in Lean** (`Encoder.lean`): the checker

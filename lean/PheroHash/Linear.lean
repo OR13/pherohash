@@ -9,8 +9,8 @@ the state. That is true because both steps are linear over XOR, and adding
 a constant does not change a difference at all. These are the theorems.
 
 They are part of what "the model never overstates a real trail's weight"
-needs. The matching statement for linear masks (the transposed map) and the
-composition into one theorem about trails are not written yet.
+needs. The matching statement for linear masks is in `Masks.lean`. The
+composition into one theorem about trails is not written yet.
 -/
 
 namespace PheroHash

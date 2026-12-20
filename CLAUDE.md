@@ -42,7 +42,8 @@ reintroduce components from deployed designs unless the user asks.
   model, `Vectors.lean` checks the shared vectors (`native_decide`),
   `Kappa.lean`, `Proofs.lean` and `Tables.lean` hold κ and its exhaustive
   facts, `Bijection.lean` and `Inverse.lean` prove the permutation a bijection,
-  `Linear.lean` that leak and spread are exact on differences, `Rounds.lean`
+  `Linear.lean` and `Masks.lean` that leak and spread are exact on
+  differences and on linear masks, `Rounds.lean`
   the round-count arithmetic, `Constants.lean` that the constants break
   every translation, `Gates.lean` the cost of a hunt gate, `Encoder.lean` builds the trail-model formulas (`gencnf`), and
   `Certs.lean` with the `checkcert` executable checks LRAT proofs against

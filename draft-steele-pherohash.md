@@ -502,31 +502,37 @@ the name keeps its suffix.
 |---|---|---|
 | 3-round differential trails weigh at least 26 bits | all 4 | yes |
 | 3-round linear trails weigh at least 26 bits | all 4 | yes |
+| 4-round differential trails weigh at least 40 bits | all 4 | yes |
+| 4-round linear trails weigh at least 38 bits | all 4 | yes |
 | 2-round differential trails weigh at least 15 bits | all 4 | yes |
 | 2-round linear trails weigh at least 12 bits | all 4 | yes |
 {: #tab-results title="Certificates for PH-32.unconfirmed"}
 
-The 3-round bounds carry the argument; the 2-round bounds are independent
-results. When searching for a bound, the tool adds bounds already proven
+The 3-round bounds carry the argument. The 4-round bounds are a second,
+independent result: the 44 rounds contain 11 separate groups of 4 rounds,
+so every trail weighs at least `11 * 38 = 418` bits, more than the 364
+that the 3-round bounds give. The 2-round bounds are independent results
+too. When searching for a bound, the tool adds bounds already proven
 for shorter windows as extra clauses, in the spirit of Matsui's
 branch-and-bound {{MATSUI94}}; the certificates do not use them. None of
-the four can be raised: at start round 0 a
-model trail of exactly that weight exists.
+the six can be raised: a model trail of exactly that weight exists.
 
 ## Other Lean Theorems {#lean}
 
-Five more statements about PH-32.unconfirmed are Lean theorems:
+Seven more statements about PH-32.unconfirmed are Lean theorems:
 
 | Statement | Theorem |
 |---|---|
 | The permutation is a bijection, with an explicit inverse | `permuteInv_permute`, `permute_permuteInv` |
 | Leak, spread and add constant map an input difference to one fixed output difference, whatever the state | `leakStep_xor`, `spreadStep_xor`, `addConstant_xor` |
+| Leak and spread map an output mask to one fixed input mask, whatever the state; add constant keeps the mask and only fixes the sign | `leakStep_dot`, `spreadStep_dot`, `addConstant_dot` |
 | If every 3 consecutive rounds of a trail weigh at least 26 bits, the 44 rounds weigh at least 364 bits, and any 15 rounds more than 128 | `weight_44`, `weight_15` |
+| If every 4 consecutive rounds of a trail weigh at least 38 bits, the 44 rounds weigh at least 418 bits | `weight_44_from4` |
 | In every round, each of the 15 nonzero moves of the grid changes the round constant | `constants_break_translations` |
 | A hunt's AND gate costs an active differential at least 1 bit and has correlation exactly 1/2 (2 bits) | `gate_diff`, `gate_cor` |
 {: #tab-lean title="Lean theorems about PH-32.unconfirmed"}
 
-The first, second and fourth use a SAT solver or compiled evaluation
+The first three and the sixth use a SAT solver or compiled evaluation
 inside Lean, with the same verified checker as the certificates.
 
 ## What Is Not Proven {#beyond}
@@ -669,11 +675,13 @@ lean/certify.sh 2 diff 15 designs/ph-32.txt lean/certs/ph-32
 lean/certify.sh 2 lin 12 designs/ph-32.txt lean/certs/ph-32
 lean/certify.sh 3 diff 26 designs/ph-32.txt lean/certs/ph-32
 lean/certify.sh 3 lin 26 designs/ph-32.txt lean/certs/ph-32
+lean/certify.sh 4 diff 40 designs/ph-32.txt lean/certs/ph-32
+lean/certify.sh 4 lin 38 designs/ph-32.txt lean/certs/ph-32
 ~~~
 
-Each
-certificate takes between a few seconds and about 3 minutes to solve and
-check.
+The 2-round and 3-round certificates take between a few seconds and about
+3 minutes each to solve and check. The 4-round ones take 12 to 25 minutes
+each and write proofs of up to 10 GB, deleted once checked.
 
 CNF hashes and timings are recorded in `designs/ph-32-certs.tsv`.
 
