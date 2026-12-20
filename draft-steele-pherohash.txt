@@ -490,6 +490,12 @@ Table of Contents
      | 3-round linear trails weigh | all 4        | yes             |
      | at least 26 bits            |              |                 |
      +-----------------------------+--------------+-----------------+
+     | 4-round differential trails | all 4        | yes             |
+     | weigh at least 40 bits      |              |                 |
+     +-----------------------------+--------------+-----------------+
+     | 4-round linear trails weigh | all 4        | yes             |
+     | at least 38 bits            |              |                 |
+     +-----------------------------+--------------+-----------------+
      | 2-round differential trails | all 4        | yes             |
      | weigh at least 15 bits      |              |                 |
      +-----------------------------+--------------+-----------------+
@@ -499,16 +505,19 @@ Table of Contents
 
                Table 4: Certificates for PH-32.unconfirmed
 
-   The 3-round bounds carry the argument; the 2-round bounds are
-   independent results.  When searching for a bound, the tool adds
+   The 3-round bounds carry the argument.  The 4-round bounds are a
+   second, independent result: the 44 rounds contain 11 separate groups
+   of 4 rounds, so every trail weighs at least 11 * 38 = 418 bits, more
+   than the 364 that the 3-round bounds give.  The 2-round bounds are
+   independent results too.  When searching for a bound, the tool adds
    bounds already proven for shorter windows as extra clauses, in the
    spirit of Matsui's branch-and-bound [MATSUI94]; the certificates do
-   not use them.  None of the four can be raised: at start round 0 a
-   model trail of exactly that weight exists.
+   not use them.  None of the six can be raised: a model trail of
+   exactly that weight exists.
 
 7.3.  Other Lean Theorems
 
-   Five more statements about PH-32.unconfirmed are Lean theorems:
+   Seven more statements about PH-32.unconfirmed are Lean theorems:
 
    +====================================+==============================+
    | Statement                          | Theorem                      |
@@ -522,11 +531,22 @@ Table of Contents
    | one fixed output difference,       | addConstant_xor              |
    | whatever the state                 |                              |
    +------------------------------------+------------------------------+
+   | Leak and spread map an output      | leakStep_dot,                |
+   | mask to one fixed input mask,      | spreadStep_dot,              |
+   | whatever the state; add            | addConstant_dot              |
+   | constant keeps the mask and        |                              |
+   | only fixes the sign                |                              |
+   +------------------------------------+------------------------------+
    | If every 3 consecutive rounds      | weight_44, weight_15         |
    | of a trail weigh at least 26       |                              |
    | bits, the 44 rounds weigh at       |                              |
    | least 364 bits, and any 15         |                              |
    | rounds more than 128               |                              |
+   +------------------------------------+------------------------------+
+   | If every 4 consecutive rounds      | weight_44_from4              |
+   | of a trail weigh at least 38       |                              |
+   | bits, the 44 rounds weigh at       |                              |
+   | least 418 bits                     |                              |
    +------------------------------------+------------------------------+
    | In every round, each of the        | constants_break_translations |
    | 15 nonzero moves of the grid       |                              |
@@ -540,7 +560,7 @@ Table of Contents
 
                Table 5: Lean theorems about PH-32.unconfirmed
 
-   The first, second and fourth use a SAT solver or compiled evaluation
+   The first three and the sixth use a SAT solver or compiled evaluation
    inside Lean, with the same verified checker as the certificates.
 
 7.4.  What Is Not Proven
@@ -777,9 +797,13 @@ Appendix C.  Reproducing the Results
    lean/certify.sh 2 lin 12 designs/ph-32.txt lean/certs/ph-32
    lean/certify.sh 3 diff 26 designs/ph-32.txt lean/certs/ph-32
    lean/certify.sh 3 lin 26 designs/ph-32.txt lean/certs/ph-32
+   lean/certify.sh 4 diff 40 designs/ph-32.txt lean/certs/ph-32
+   lean/certify.sh 4 lin 38 designs/ph-32.txt lean/certs/ph-32
 
-   Each certificate takes between a few seconds and about 3 minutes to
-   solve and check.
+   The 2-round and 3-round certificates take between a few seconds and
+   about 3 minutes each to solve and check.  The 4-round ones take 12 to
+   25 minutes each and write proofs of up to 10 GB, deleted once
+   checked.
 
    CNF hashes and timings are recorded in designs/ph-32-certs.tsv.
 

@@ -1918,6 +1918,16 @@ whose soundness is proven in Lean.<a href="#section-7.2-1.3.1" class="pilcrow">�
               <td class="text-left" rowspan="1" colspan="1">yes</td>
             </tr>
             <tr>
+              <td class="text-left" rowspan="1" colspan="1">4-round differential trails weigh at least 40 bits</td>
+              <td class="text-left" rowspan="1" colspan="1">all 4</td>
+              <td class="text-left" rowspan="1" colspan="1">yes</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">4-round linear trails weigh at least 38 bits</td>
+              <td class="text-left" rowspan="1" colspan="1">all 4</td>
+              <td class="text-left" rowspan="1" colspan="1">yes</td>
+            </tr>
+            <tr>
               <td class="text-left" rowspan="1" colspan="1">2-round differential trails weigh at least 15 bits</td>
               <td class="text-left" rowspan="1" colspan="1">all 4</td>
               <td class="text-left" rowspan="1" colspan="1">yes</td>
@@ -1930,12 +1940,14 @@ whose soundness is proven in Lean.<a href="#section-7.2-1.3.1" class="pilcrow">�
           </tbody>
         </table>
 </div>
-<p id="section-7.2-3">The 3-round bounds carry the argument; the 2-round bounds are independent
-results. When searching for a bound, the tool adds bounds already proven
+<p id="section-7.2-3">The 3-round bounds carry the argument. The 4-round bounds are a second,
+independent result: the 44 rounds contain 11 separate groups of 4 rounds,
+so every trail weighs at least <code>11 * 38 = 418</code> bits, more than the 364
+that the 3-round bounds give. The 2-round bounds are independent results
+too. When searching for a bound, the tool adds bounds already proven
 for shorter windows as extra clauses, in the spirit of Matsui's
 branch-and-bound <span>[<a href="#MATSUI94" class="cite xref">MATSUI94</a>]</span>; the certificates do not use them. None of
-the four can be raised: at start round 0 a
-model trail of exactly that weight exists.<a href="#section-7.2-3" class="pilcrow">¶</a></p>
+the six can be raised: a model trail of exactly that weight exists.<a href="#section-7.2-3" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="lean">
@@ -1943,7 +1955,7 @@ model trail of exactly that weight exists.<a href="#section-7.2-3" class="pilcro
         <h3 id="name-other-lean-theorems">
 <a href="#section-7.3" class="section-number selfRef">7.3. </a><a href="#name-other-lean-theorems" class="section-name selfRef">Other Lean Theorems</a>
         </h3>
-<p id="section-7.3-1">Five more statements about PH-32.unconfirmed are Lean theorems:<a href="#section-7.3-1" class="pilcrow">¶</a></p>
+<p id="section-7.3-1">Seven more statements about PH-32.unconfirmed are Lean theorems:<a href="#section-7.3-1" class="pilcrow">¶</a></p>
 <span id="name-lean-theorems-about-ph-32un"></span><div id="tab-lean">
 <table class="center" id="table-5">
           <caption>
@@ -1970,9 +1982,21 @@ model trail of exactly that weight exists.<a href="#section-7.2-3" class="pilcro
 </td>
             </tr>
             <tr>
+              <td class="text-left" rowspan="1" colspan="1">Leak and spread map an output mask to one fixed input mask, whatever the state; add constant keeps the mask and only fixes the sign</td>
+              <td class="text-left" rowspan="1" colspan="1">
+                <code>leakStep_dot</code>, <code>spreadStep_dot</code>, <code>addConstant_dot</code>
+</td>
+            </tr>
+            <tr>
               <td class="text-left" rowspan="1" colspan="1">If every 3 consecutive rounds of a trail weigh at least 26 bits, the 44 rounds weigh at least 364 bits, and any 15 rounds more than 128</td>
               <td class="text-left" rowspan="1" colspan="1">
                 <code>weight_44</code>, <code>weight_15</code>
+</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">If every 4 consecutive rounds of a trail weigh at least 38 bits, the 44 rounds weigh at least 418 bits</td>
+              <td class="text-left" rowspan="1" colspan="1">
+                <code>weight_44_from4</code>
 </td>
             </tr>
             <tr>
@@ -1990,7 +2014,7 @@ model trail of exactly that weight exists.<a href="#section-7.2-3" class="pilcro
           </tbody>
         </table>
 </div>
-<p id="section-7.3-3">The first, second and fourth use a SAT solver or compiled evaluation
+<p id="section-7.3-3">The first three and the sixth use a SAT solver or compiled evaluation
 inside Lean, with the same verified checker as the certificates.<a href="#section-7.3-3" class="pilcrow">¶</a></p>
 </section>
 </div>
@@ -2286,11 +2310,13 @@ lean/certify.sh 2 diff 15 designs/ph-32.txt lean/certs/ph-32
 lean/certify.sh 2 lin 12 designs/ph-32.txt lean/certs/ph-32
 lean/certify.sh 3 diff 26 designs/ph-32.txt lean/certs/ph-32
 lean/certify.sh 3 lin 26 designs/ph-32.txt lean/certs/ph-32
+lean/certify.sh 4 diff 40 designs/ph-32.txt lean/certs/ph-32
+lean/certify.sh 4 lin 38 designs/ph-32.txt lean/certs/ph-32
 </pre><a href="#appendix-C-2" class="pilcrow">¶</a>
 </div>
-<p id="appendix-C-3">Each
-certificate takes between a few seconds and about 3 minutes to solve and
-check.<a href="#appendix-C-3" class="pilcrow">¶</a></p>
+<p id="appendix-C-3">The 2-round and 3-round certificates take between a few seconds and about
+3 minutes each to solve and check. The 4-round ones take 12 to 25 minutes
+each and write proofs of up to 10 GB, deleted once checked.<a href="#appendix-C-3" class="pilcrow">¶</a></p>
 <p id="appendix-C-4">CNF hashes and timings are recorded in <code>designs/ph-32-certs.tsv</code>.<a href="#appendix-C-4" class="pilcrow">¶</a></p>
 <p id="appendix-C-5">The experiments of <a href="#evidence" class="auto internal xref">Section 8</a> are run from the <code>rust</code> directory with
 <code>cargo run --release --example attack -- NAME</code>, where <code>NAME</code> is
