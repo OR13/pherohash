@@ -56,17 +56,17 @@ trail bound.
 | Claim | Status |
 |---|---|
 | Draft, Rust and Lean describe the same function | checked: shared vectors, generated tables, and an implementation written from the draft alone (`tools/check_draft.py`) |
-| **Main result, differential:** every trail the model allows weighs ≥ 15 bits over 2 rounds and ≥ 26 over 3, every start round; every real pair's trail through the 44 rounds weighs ≥ 379 | **Lean theorem** about the trail definitions, no encoder (`two_rounds`, `three_rounds`, `permutation_bound`, `Bound.lean`) |
-| **Main result, linear:** every linear trail the model allows weighs ≥ 12 bits over 2 rounds and ≥ 26 over 3, every start round; through the 44 rounds ≥ 376 | **Lean theorem** about the trail definitions, no encoder (`lin_two_rounds`, `lin_three_rounds`, `lin_permutation_bound`, `LinBound.lean`) |
+| **Main result, differential:** every trail the model allows weighs ≥ 15 bits over 2 rounds, ≥ 26 over 3 and ≥ 40 over 4, every start round; every real pair's trail through the 44 rounds weighs ≥ 440 | **Lean theorem** about the trail definitions, no encoder (`two_rounds`, `three_rounds`, `permutation_bound`, `Bound.lean`; `four_rounds`, `permutation_bound4`, `Bound/Four.lean`) |
+| **Main result, linear:** every linear trail the model allows weighs ≥ 12 bits over 2 rounds, ≥ 26 over 3 and ≥ 38 over 4, every start round; through the 44 rounds ≥ 418 | **Lean theorem** about the trail definitions, no encoder (`lin_two_rounds`, `lin_three_rounds`, `lin_permutation_bound`, `LinBound.lean`; `lin_four_rounds`, `lin_permutation_bound4`, `Bound/LinFour.lean`) |
 | **Sponge:** padding is one-to-one; two messages with the same state after absorbing had an inner collision (same capacity part, different states) or a return to the starting state | **Lean theorem** (`pad_injective`, `message_collision`, `Sponge.lean`), for any bijective permutation |
-| 4-round differential ≥ 40 bits and linear ≥ 38 bits, all 4 start rounds; so the 44 rounds weigh ≥ 418 | **Lean-checked** (certificates), **Lean theorem** (`weight_44_from4`); tight |
+| 4-round differential ≥ 40 bits and linear ≥ 38 bits, all 4 start rounds; so the 44 rounds weigh ≥ 418 | **Lean-checked** (certificates), now also direct Lean theorems (above); tight |
 | 2-round differential ≥ 15 bits and linear ≥ 12 bits, all 4 start rounds | **Lean-checked**, independent of the 3-round certificates |
 | If every 3 rounds weigh ≥ 26 bits, the 44 rounds weigh ≥ 364 and any 15 more than 128 | **Lean theorem** (`weight_44`, `weight_15`) |
 | The certificate formulas are built by Lean, not by Rust | done (`Encoder.lean`, `lean/check_encoder.sh`) |
 | Every pair of inputs follows a differential trail the model allows | **Lean theorem** (`real_trail`, `Trail.lean`) |
 | A linear trail round the model refuses has a step with correlation zero | **Lean theorem** (`refused`, `LinTrail.lean`); the tied-gate clause excepted |
 | The differential cost of React (each active cell at most 56 of 256 values) | **Lean theorem** (`react_follows_iff`, `cell_count`, `ReactCost.lean`) |
-| The steps' costs multiply into a trail's weight; the linear weights; for the 4-round certificates, that the formula's clauses mean the model | **not proven** |
+| The steps' costs multiply into a trail's weight; the linear weights | **not proven** |
 | Hunt gates of different hunts can be tied | **Lean theorem** for one case (`hunt_dependence`); the certified model charges a tied pair as one gate. The rule is a **Lean theorem** for differences (`follows_iff`, `fixed_count`, `HuntCost.lean`) and **not proven** for masks (derived by hand, checked by sampling) |
 | 44 rounds | kept from the 2-round figure (2·22) as margin; the 3-round rule would allow 30 (decided 2026-12-19) |
 | The permutation is a bijection | **Lean theorem**, with an explicit inverse (`permuteInv_permute`, `permute_permuteInv`) |
@@ -112,7 +112,17 @@ Each item is tested today and should become a Lean theorem about
       2026-12-20): `one_round` (12), `two_rounds_degree` (108),
       `zero_sum`, `two_rounds_zero_sum`; the draft's Security Claims
       section separates proven, assumed and tested.
-- [ ] The 4-round bounds as direct theorems, if the solver manages.
+- [x] **The differential 4-round bound as a direct theorem**
+      (`Bound/Four.lean`, 2026-12-21): `four_rounds` (40 bits, every
+      start round) and `permutation_bound4` (440 bits through the 44
+      rounds). Each start round takes about 35 minutes and 43 GB of
+      memory and stores a proof of 6 to 7 GB.
+- [x] **The linear 4-round bound as a direct theorem**
+      (`Bound/LinFour.lean`, 2026-12-21): `lin_four_rounds` (38 bits,
+      every start round) and `lin_permutation_bound4` (418 bits through
+      the 44 rounds). Each start round takes about 8 to 10 minutes and
+      13 to 16 GB of memory and stores a proof of about 2 GB. No bound
+      rests on certificates alone any more.
 - [ ] **The model lower-bounds real trails.** Per component: an active κ
       cell costs at least 2 bits (in `Tables.lean`), an active AND at
       least 1 bit (differential) or 2 (linear) (done, `Gates.lean`), and

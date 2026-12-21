@@ -454,8 +454,8 @@ checked ({{method}}).
 | # | Statement |
 |---|---|
 | P1 | The permutation is a bijection. |
-| P2 | Every pair of different inputs follows, through the 44 rounds, a differential trail that the model allows, and every such trail weighs at least 379 bits. |
-| P3 | Every linear trail through the 44 rounds that the model allows weighs at least 376 bits. A round the model refuses has a step with correlation exactly zero. |
+| P2 | Every pair of different inputs follows, through the 44 rounds, a differential trail that the model allows, and every such trail weighs at least 440 bits. |
+| P3 | Every linear trail through the 44 rounds that the model allows weighs at least 418 bits. A round the model refuses has a step with correlation exactly zero. |
 | P4 | One step at a time, the model does not undercount a differential trail: a React step with a difference in a cell is followed by fewer than a quarter of that cell's values, and a Hunt step by exactly the states with as many bits fixed as the model charges. |
 | P5 | Padding is one-to-one. Two different messages leave the sponge in the same state only if, earlier, their runs were in different states with the same 64-bit capacity part, or one run was back in the starting state. |
 | P6 | No round treats the grid the same after it is moved: every nonzero move changes every round constant. |
@@ -470,8 +470,8 @@ can fail for a particular design.
 
 | # | Assumption | Needed for |
 |---|---|---|
-| A1 | The costs of the steps and rounds of a trail multiply, as if they were independent. | Reading the 379 bits of P2 as a probability of `2^-379`. |
-| A2 | A linear trail of weight `w` has squared correlation at most `2^-w`. | Reading the 376 bits of P3 as a correlation. |
+| A1 | The costs of the steps and rounds of a trail multiply, as if they were independent. | Reading the 440 bits of P2 as a probability of `2^-440`. |
+| A2 | A linear trail of weight `w` has squared correlation at most `2^-w`. | Reading the 418 bits of P3 as a correlation. |
 | A3 | No differential, and no linear approximation, is much better than its best single trail: the many trails with the same ends do not add up. | Going from trails to differential and linear attacks. |
 | A4 | The permutation behaves like one chosen at random, as far as the sponge is concerned. | The generic sponge bound {{SPONGE-INDIFF}}: about `2^32` work for a collision and `2^64` for a preimage. With P5, a collision of states needs an inner collision; that an inner collision costs `2^32` is this assumption. |
 | A5 | The Lean kernel, Lean's compiler (used by `native_decide` and `bv_decide`), and the machine the proofs ran on are correct. | Every proven statement. |
@@ -587,11 +587,12 @@ the six can be raised: a model trail of exactly that weight exists.
 The 2-round and 3-round bounds, differential and linear, no longer need
 their certificates: each is also a Lean theorem stated directly about
 Lean's definition of a trail, with no formula written by a program in
-between ({{lean}}). The 4-round bounds rest on certificates alone.
+between ({{lean}}). So are the 4-round bounds, differential and linear:
+none of the six bounds rests on its certificates alone any more.
 
 ## Other Lean Theorems {#lean}
 
-Twenty-two more statements about PH-32.unconfirmed are Lean theorems:
+Twenty-six more statements about PH-32.unconfirmed are Lean theorems:
 
 | Statement | Theorem |
 |---|---|
@@ -606,8 +607,12 @@ Twenty-two more statements about PH-32.unconfirmed are Lean theorems:
 | Every pair of inputs follows a differential trail the model allows, over any number of rounds from any start round | `real_trail` |
 | Every 2-round differential trail the model allows weighs at least 15 bits, and every 3-round one at least 26, for every start round | `two_rounds`, `three_rounds` |
 | For every state and every nonzero difference, the trail the pair follows through the 44 rounds weighs at least 379 bits in the model | `permutation_bound` |
+| Every 4-round differential trail the model allows weighs at least 40 bits, for every start round | `four_rounds` |
+| For every state and every nonzero difference, the trail the pair follows through the 44 rounds weighs at least 440 bits in the model: 11 groups of 4 rounds | `permutation_bound4` |
 | Every 2-round linear trail the model allows weighs at least 12 bits, and every 3-round one at least 26, for every start round | `lin_two_rounds`, `lin_three_rounds` |
 | Every linear trail through the 44 rounds that the model allows, with a nonzero mask going in, weighs at least 376 bits | `lin_permutation_bound` |
+| Every 4-round linear trail the model allows weighs at least 38 bits, for every start round | `lin_four_rounds` |
+| Every linear trail through the 44 rounds that the model allows, with a nonzero mask going in, weighs at least 418 bits: 11 groups of 4 rounds | `lin_permutation_bound4` |
 | Padding is one-to-one: two different messages never have the same padded form | `pad_injective` |
 | Two different messages that leave the sponge in the same state after absorbing: earlier, the two runs were in different states with the same capacity part, or one run was back in the starting state | `absorb_collision`, `message_collision` |
 | As polynomials in the input bits, every output bit of one round has degree at most 12, and of two rounds in a row at most 108, for every start round | `one_round`, `two_rounds_degree` |
@@ -648,14 +653,15 @@ compiled evaluation inside Lean, with the same verified checker as the certifica
 * **Independence between steps.** Costs are added across steps and
   rounds as if those were independent of each other. That is the usual
   assumption for a permutation with no key, and it is not proven here.
-* **The model.** For differences, the 2-round and 3-round bounds no
-  longer rest on a formula written by a program. Lean defines a trail
+* **The model.** For differences, the 2-round, 3-round and 4-round
+  bounds no longer rest on a formula written by a program. Lean defines a trail
   and its weight (`Trail.lean`) and proves the bounds as theorems about
-  those definitions (`two_rounds`, `three_rounds`), with Lean's own
+  those definitions (`two_rounds`, `three_rounds`, `four_rounds`), with Lean's own
   verified translation to a formula. The differences that any pair of
   inputs goes through form such a trail (`real_trail`), so for every
   state and every nonzero difference the trail through the 44 rounds
-  weighs at least 379 bits in the model (`permutation_bound`).
+  weighs at least 440 bits in the model (`permutation_bound4`: 11
+  groups of 4 rounds at 40 bits).
 
   The steps' costs are proven one by one. React: a state follows
   exactly when each cell does, and a cell with a difference allows at
@@ -665,17 +671,14 @@ compiled evaluation inside Lean, with the same verified checker as the certifica
   Lean: the counting from these to fractions of states, and that the
   costs of the steps and rounds of a trail multiply.
 
-  For masks the 2-round and 3-round bounds are Lean theorems in the
-  same way (`lin_two_rounds`, `lin_three_rounds`, about the linear
-  trail of `LinTrail.lean`), and every linear trail through the 44
-  rounds that the model allows weighs at least 376 bits
-  (`lin_permutation_bound`). A round the model refuses has a step with
+  For masks the 2-round, 3-round and 4-round bounds are Lean theorems
+  in the same way (`lin_two_rounds`, `lin_three_rounds`,
+  `lin_four_rounds`, about the linear trail of `LinTrail.lean`), and
+  every linear trail through the 44 rounds that the model allows
+  weighs at least 418 bits (`lin_permutation_bound4`). A round the model refuses has a step with
   correlation exactly zero (`refused`). Not in Lean: that a linear
   trail of weight `w` has correlation at most `2^-(w/2)`, and that a
   correlation is the sum over linear trails.
-
-  The 4-round bounds of {{argument}} still stand on certificates:
-  formulas that Lean builds but does not prove to mean the model.
 * **Many trails at once.** kappa maps one input difference to between 12
   and 99 output differences, so one model trail stands for many real ones.
   Single-trail bounds do not bound a differential or a linear hull.

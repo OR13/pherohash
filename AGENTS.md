@@ -37,8 +37,16 @@ Install [elan](https://github.com/leanprover/elan), then:
 cd lean
 lake build                     # model, proofs, and test vectors via native_decide
 lake build Bounds              # trail bounds, sponge and degree facts (Bound.lean,
-                               # LinBound.lean, Sponge.lean, Degree.lean): a few minutes, about 4 GB of proofs under
-                               # .lake; not a default target, not in CI
+                               # LinBound.lean, Sponge.lean, Degree.lean, Bound/Four.lean,
+                               # Bound/LinFour.lean);
+                               # not a default target, not in CI. Without the 4-round
+                               # files: a few minutes, about 4 GB of proofs under .lake.
+                               # The 4-round files (Bound/Four0, Four1b, Four2, Four3)
+                               # each take about 35 minutes and 43 GB of memory and store
+                               # 6 to 7 GB: build them first, one at a time, with
+                               # lake build PheroHash.Bound.Four0 (and so on). The linear
+                               # ones (Bound/LinFour0, LinFour1, LinFour2, LinFour3c) take
+                               # about 10 minutes, 16 GB of memory and 2 GB each
 lake exe pherohash abc         # 16 bytes of PheroHash from the Lean model
 ```
 

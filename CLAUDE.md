@@ -49,7 +49,10 @@ reintroduce components from deployed designs unless the user asks.
   differential trail and its weight are and that every real pair follows a
   valid one, `LinTrail.lean` the same for masks (a refused step has
   correlation zero), `Bound.lean` and `LinBound.lean` the differential and linear 2-round and
-  3-round trail bounds as theorems about those definitions, `Sponge.lean`
+  3-round trail bounds as theorems about those definitions,
+  `Bound/Four.lean` and `Bound/LinFour.lean` the differential and linear
+  4-round bounds the same way (about 26 GB and 8 GB of stored proofs;
+  build their files one at a time), `Sponge.lean`
   that padding is one-to-one and that a collision of sponge states needs
   a collision in the capacity part, `Degree.lean` an upper bound on the
   algebraic degree of one and two rounds (zero sums that certainly exist;
@@ -72,7 +75,7 @@ reintroduce components from deployed designs unless the user asks.
 - Every security statement is either proven (Lean, or a SAT bound whose
   LRAT proof Lean checked) or labelled as evidence. Searched trail weights
   are upper bounds, never proofs. Proven bounds are for single trails.
-- The differential and linear 2-round and 3-round bounds are Lean theorems
+- The differential and linear 2-round, 3-round and 4-round bounds are Lean theorems
   about the trail definitions (`Bound.lean`, `LinBound.lean`, proven by
   `bv_decide`; with `Sponge.lean`, `Degree.lean` and the files under
   `lean/PheroHash/Bound/` they are a library of their own, `Bounds`,
