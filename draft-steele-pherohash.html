@@ -1960,7 +1960,7 @@ the six can be raised: a model trail of exactly that weight exists.<a href="#sec
         <h3 id="name-other-lean-theorems">
 <a href="#section-7.3" class="section-number selfRef">7.3. </a><a href="#name-other-lean-theorems" class="section-name selfRef">Other Lean Theorems</a>
         </h3>
-<p id="section-7.3-1">Twelve more statements about PH-32.unconfirmed are Lean theorems:<a href="#section-7.3-1" class="pilcrow">¶</a></p>
+<p id="section-7.3-1">Thirteen more statements about PH-32.unconfirmed are Lean theorems:<a href="#section-7.3-1" class="pilcrow">¶</a></p>
 <span id="name-lean-theorems-about-ph-32un"></span><div id="tab-lean">
 <table class="center" id="table-5">
           <caption>
@@ -2035,6 +2035,12 @@ the six can be raised: a model trail of exactly that weight exists.<a href="#sec
 </td>
             </tr>
             <tr>
+              <td class="text-left" rowspan="1" colspan="1">A differential Hunt step the model allows is followed by exactly the states with certain bits fixed, as many bits as the model charges (gates with a difference, less tied pairs)</td>
+              <td class="text-left" rowspan="1" colspan="1">
+                <code>follows_iff</code>, <code>fixed_count</code>
+</td>
+            </tr>
+            <tr>
               <td class="text-left" rowspan="1" colspan="1">kappa keeps a cell active on both sides, for differences and for masks</td>
               <td class="text-left" rowspan="1" colspan="1">
                 <code>diff_active_iff</code>, <code>lin_active_iff</code>
@@ -2070,11 +2076,17 @@ appears for exactly half of all states, a cost of 1 bit and not 2.<a href="#sect
 The certified model allows for this. A tied pair is charged as one
 gate: 1 bit for differences, 2 bits for masks. All the certificates of
 <a href="#argument" class="auto internal xref">Section 7.1</a> are for this model, and the bounds are the same as when
-every gate was charged separately. What is not proven is the rule
-itself: that a tied pair costs exactly this, and that nothing else in
-the Hunt step is tied. The rule was derived by hand. It agreed with
-sampling on about 1,800 Hunt differentials (to 0.13 bits) and on
-sampled correlations.<a href="#section-7.4-1.1.2" class="pilcrow">¶</a></p>
+every gate was charged separately.<a href="#section-7.4-1.1.2" class="pilcrow">¶</a></p>
+<p id="section-7.4-1.1.3">
+For differences the rule is now a Lean theorem (<code>follows_iff</code>,
+<code>fixed_count</code>): a Hunt step the model allows is followed by exactly
+the states in which a set of bits has given values, and the number
+of those bits is the number of gates with a difference on an input,
+less the tied pairs. So nothing else in the Hunt step is tied. The
+last step, from "that many bits are fixed" to the fraction of
+states, is counting and is not written in Lean. For masks the rule
+is not proven: it was derived by hand and agreed with sampled
+correlations.<a href="#section-7.4-1.1.3" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-7.4-1.2">
             <p id="section-7.4-1.2.1"><strong>Independence between steps.</strong> Costs are added across steps and

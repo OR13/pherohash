@@ -522,72 +522,76 @@ Table of Contents
 
 7.3.  Other Lean Theorems
 
-   Twelve more statements about PH-32.unconfirmed are Lean theorems:
+   Thirteen more statements about PH-32.unconfirmed are Lean theorems:
 
-   +====================================+==============================+
-   | Statement                          | Theorem                      |
-   +====================================+==============================+
-   | The permutation is a               | permuteInv_permute,          |
-   | bijection, with an explicit        | permute_permuteInv           |
-   | inverse                            |                              |
-   +------------------------------------+------------------------------+
-   | Leak, spread and add constant      | leakStep_xor,                |
-   | map an input difference to         | spreadStep_xor,              |
-   | one fixed output difference,       | addConstant_xor              |
-   | whatever the state                 |                              |
-   +------------------------------------+------------------------------+
-   | Leak and spread map an output      | leakStep_dot,                |
-   | mask to one fixed input mask,      | spreadStep_dot,              |
-   | whatever the state; add            | addConstant_dot              |
-   | constant keeps the mask and        |                              |
-   | only fixes the sign                |                              |
-   +------------------------------------+------------------------------+
-   | If every 3 consecutive rounds      | weight_44, weight_15         |
-   | of a trail weigh at least 26       |                              |
-   | bits, the 44 rounds weigh at       |                              |
-   | least 364 bits, and any 15         |                              |
-   | rounds more than 128               |                              |
-   +------------------------------------+------------------------------+
-   | If every 4 consecutive rounds      | weight_44_from4              |
-   | of a trail weigh at least 38       |                              |
-   | bits, the 44 rounds weigh at       |                              |
-   | least 418 bits                     |                              |
-   +------------------------------------+------------------------------+
-   | In every round, each of the        | constants_break_translations |
-   | 15 nonzero moves of the grid       |                              |
-   | changes the round constant         |                              |
-   +------------------------------------+------------------------------+
-   | Two hunts of one round can         | hunt_dependence              |
-   | depend on each other: a case       |                              |
-   | where two active gates cost 1      |                              |
-   | bit together                       |                              |
-   +------------------------------------+------------------------------+
-   | React is kappa applied to          | react_cell                   |
-   | each of the 16 cells               |                              |
-   +------------------------------------+------------------------------+
-   | Every pair of inputs follows       | real_trail                   |
-   | a differential trail the           |                              |
-   | model allows, over any number      |                              |
-   | of rounds from any start           |                              |
-   | round                              |                              |
-   +------------------------------------+------------------------------+
-   | A round of a linear trail          | refused                      |
-   | that the model refuses has a       |                              |
-   | step with correlation exactly      |                              |
-   | zero: React, or one of the         |                              |
-   | four hunts                         |                              |
-   +------------------------------------+------------------------------+
-   | kappa keeps a cell active on       | diff_active_iff,             |
-   | both sides, for differences        | lin_active_iff               |
-   | and for masks                      |                              |
-   +------------------------------------+------------------------------+
-   | A hunt's AND gate costs an         | gate_diff, gate_cor          |
-   | active differential at least       |                              |
-   | 1 bit and has correlation          |                              |
-   | exactly 1/2 (2 bits)               |                              |
-   +------------------------------------+------------------------------+
+    +=================================+==============================+
+    | Statement                       | Theorem                      |
+    +=================================+==============================+
+    | The permutation is a bijection, | permuteInv_permute,          |
+    | with an explicit inverse        | permute_permuteInv           |
+    +---------------------------------+------------------------------+
+    | Leak, spread and add constant   | leakStep_xor,                |
+    | map an input difference to one  | spreadStep_xor,              |
+    | fixed output difference,        | addConstant_xor              |
+    | whatever the state              |                              |
+    +---------------------------------+------------------------------+
+    | Leak and spread map an output   | leakStep_dot,                |
+    | mask to one fixed input mask,   | spreadStep_dot,              |
+    | whatever the state; add         | addConstant_dot              |
+    | constant keeps the mask and     |                              |
+    | only fixes the sign             |                              |
+    +---------------------------------+------------------------------+
+    | If every 3 consecutive rounds   | weight_44, weight_15         |
+    | of a trail weigh at least 26    |                              |
+    | bits, the 44 rounds weigh at    |                              |
+    | least 364 bits, and any 15      |                              |
+    | rounds more than 128            |                              |
+    +---------------------------------+------------------------------+
+    | If every 4 consecutive rounds   | weight_44_from4              |
+    | of a trail weigh at least 38    |                              |
+    | bits, the 44 rounds weigh at    |                              |
+    | least 418 bits                  |                              |
+    +---------------------------------+------------------------------+
+    | In every round, each of the 15  | constants_break_translations |
+    | nonzero moves of the grid       |                              |
+    | changes the round constant      |                              |
+    +---------------------------------+------------------------------+
+    | Two hunts of one round can      | hunt_dependence              |
+    | depend on each other: a case    |                              |
+    | where two active gates cost 1   |                              |
+    | bit together                    |                              |
+    +---------------------------------+------------------------------+
+    | React is kappa applied to each  | react_cell                   |
+    | of the 16 cells                 |                              |
+    +---------------------------------+------------------------------+
+    | Every pair of inputs follows a  | real_trail                   |
+    | differential trail the model    |                              |
+    | allows, over any number of      |                              |
+    | rounds from any start round     |                              |
+    +---------------------------------+------------------------------+
+    | A round of a linear trail that  | refused                      |
+    | the model refuses has a step    |                              |
+    | with correlation exactly zero:  |                              |
+    | React, or one of the four hunts |                              |
+    +---------------------------------+------------------------------+
+    | A differential Hunt step the    | follows_iff, fixed_count     |
+    | model allows is followed by     |                              |
+    | exactly the states with certain |                              |
+    | bits fixed, as many bits as the |                              |
+    | model charges (gates with a     |                              |
+    | difference, less tied pairs)    |                              |
+    +---------------------------------+------------------------------+
+    | kappa keeps a cell active on    | diff_active_iff,             |
+    | both sides, for differences and | lin_active_iff               |
+    | for masks                       |                              |
+    +---------------------------------+------------------------------+
+    | A hunt's AND gate costs an      | gate_diff, gate_cor          |
+    | active differential at least 1  |                              |
+    | bit and has correlation exactly |                              |
+    | 1/2 (2 bits)                    |                              |
+    +---------------------------------+------------------------------+
 
-               Table 5: Lean theorems about PH-32.unconfirmed
+              Table 5: Lean theorems about PH-32.unconfirmed
 
    All but the two about adding up weights and the last use a SAT solver
    or compiled evaluation inside Lean, with the same verified checker as
@@ -606,11 +610,17 @@ Table of Contents
       The certified model allows for this.  A tied pair is charged as
       one gate: 1 bit for differences, 2 bits for masks.  All the
       certificates of Section 7.1 are for this model, and the bounds are
-      the same as when every gate was charged separately.  What is not
-      proven is the rule itself: that a tied pair costs exactly this,
-      and that nothing else in the Hunt step is tied.  The rule was
-      derived by hand.  It agreed with sampling on about 1,800 Hunt
-      differentials (to 0.13 bits) and on sampled correlations.
+      the same as when every gate was charged separately.
+
+      For differences the rule is now a Lean theorem (follows_iff,
+      fixed_count): a Hunt step the model allows is followed by exactly
+      the states in which a set of bits has given values, and the number
+      of those bits is the number of gates with a difference on an
+      input, less the tied pairs.  So nothing else in the Hunt step is
+      tied.  The last step, from "that many bits are fixed" to the
+      fraction of states, is counting and is not written in Lean.  For
+      masks the rule is not proven: it was derived by hand and agreed
+      with sampled correlations.
 
    *  *Independence between steps.* Costs are added across steps and
       rounds as if those were independent of each other.  That is the
