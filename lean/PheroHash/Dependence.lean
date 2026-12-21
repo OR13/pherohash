@@ -15,8 +15,8 @@ whole Hunt step is the one named below exactly when one bit of row 6 is 0:
 for half of all states, a real cost of 1 bit.
 
 This is why the trail model (`Encoder.lean`, "Tied gates") charges such a
-pair as one gate. The general rule it uses is not proven; this theorem is
-one instance of it.
+pair as one gate. The general rule for differences is proven in
+`HuntCost.lean`; this theorem is one instance of it.
 -/
 
 namespace PheroHash

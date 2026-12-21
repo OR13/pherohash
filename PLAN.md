@@ -64,7 +64,7 @@ trail bound.
 | Every pair of inputs follows a differential trail the model allows | **Lean theorem** (`real_trail`, `Trail.lean`) |
 | A linear trail round the model refuses has a step with correlation zero | **Lean theorem** (`refused`, `LinTrail.lean`); the tied-gate clause excepted |
 | Real trails weigh at least what the model says (the weights, differential and linear), and the formula's clauses mean the model | **not proven**: the trusted link |
-| Hunt gates of different hunts can be tied | **Lean theorem** for one case (`hunt_dependence`); the certified model charges a tied pair as one gate. The rule itself is **not proven** (derived by hand, checked by sampling) |
+| Hunt gates of different hunts can be tied | **Lean theorem** for one case (`hunt_dependence`); the certified model charges a tied pair as one gate. The rule is a **Lean theorem** for differences (`follows_iff`, `fixed_count`, `HuntCost.lean`) and **not proven** for masks (derived by hand, checked by sampling) |
 | 44 rounds | kept from the 2-round figure (2·22) as margin; the 3-round rule would allow 30 (decided 2026-12-19) |
 | The permutation is a bijection | **Lean theorem**, with an explicit inverse (`permuteInv_permute`, `permute_permuteInv`) |
 | Leak, spread and add constant pass differences and linear masks through exactly | **Lean theorem** (`Linear.lean`, `Masks.lean`) |
@@ -106,9 +106,14 @@ Each item is tested today and should become a Lean theorem about
 - [x] **The certified model charges tied hunt gates their real cost**
       (2026-12-20): in `rust/src/eco.rs` and `Encoder.lean`, byte for
       byte the same. All 24 certificates redone; bounds unchanged.
-- [ ] **Prove the tied-gate rule**: that the Hunt step's exact cost is
-      the number of active gates minus the tied pairs. Derived by hand
-      and checked by sampling so far.
+- [x] **The tied-gate rule is proven for differences** (`HuntCost.lean`,
+      2026-12-20): a valid Hunt step is followed by exactly the states
+      with `huntWeight` bits fixed, in coordinates that are a bijection
+      (`follows_iff`, `fixed_count`, `coords_inv`). The step from
+      "`w` bits fixed" to "a `2 ^ -w` fraction" is not in Lean.
+- [ ] **The tied-gate rule for masks**: needs sums of correlations
+      over trails, not yet defined in Lean. Derived by hand and checked
+      by sampling so far.
 - [x] **A differential trail and its weight are defined in Lean**
       (`Trail.lean`, 2026-12-20): `Valid`, `weight`, `Chain`, with tied
       gates. `real_trail`: the differences any pair of inputs goes

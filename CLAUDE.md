@@ -48,7 +48,8 @@ reintroduce components from deployed designs unless the user asks.
   as one gate), `ReactCells.lean` that React is κ on each cell, `Trail.lean` what a
   differential trail and its weight are and that every real pair follows a
   valid one, `LinTrail.lean` the same for masks (a refused step has
-  correlation zero), `Rounds.lean`
+  correlation zero), `HuntCost.lean` the exact differential cost of Hunt
+  (tied gates included), `Rounds.lean`
   the round-count arithmetic, `Constants.lean` that the constants break
   every translation, `Gates.lean` the cost of a hunt gate, `Encoder.lean` builds the trail-model formulas (`gencnf`), and
   `Certs.lean` with the `checkcert` executable checks LRAT proofs against

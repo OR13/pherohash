@@ -524,7 +524,7 @@ the six can be raised: a model trail of exactly that weight exists.
 
 ## Other Lean Theorems {#lean}
 
-Twelve more statements about PH-32.unconfirmed are Lean theorems:
+Thirteen more statements about PH-32.unconfirmed are Lean theorems:
 
 | Statement | Theorem |
 |---|---|
@@ -538,6 +538,7 @@ Twelve more statements about PH-32.unconfirmed are Lean theorems:
 | React is kappa applied to each of the 16 cells | `react_cell` |
 | Every pair of inputs follows a differential trail the model allows, over any number of rounds from any start round | `real_trail` |
 | A round of a linear trail that the model refuses has a step with correlation exactly zero: React, or one of the four hunts | `refused` |
+| A differential Hunt step the model allows is followed by exactly the states with certain bits fixed, as many bits as the model charges (gates with a difference, less tied pairs) | `follows_iff`, `fixed_count` |
 | kappa keeps a cell active on both sides, for differences and for masks | `diff_active_iff`, `lin_active_iff` |
 | A hunt's AND gate costs an active differential at least 1 bit and has correlation exactly 1/2 (2 bits) | `gate_diff`, `gate_cor` |
 {: #tab-lean title="Lean theorems about PH-32.unconfirmed"}
@@ -557,11 +558,17 @@ compiled evaluation inside Lean, with the same verified checker as the certifica
   The certified model allows for this. A tied pair is charged as one
   gate: 1 bit for differences, 2 bits for masks. All the certificates of
   {{argument}} are for this model, and the bounds are the same as when
-  every gate was charged separately. What is not proven is the rule
-  itself: that a tied pair costs exactly this, and that nothing else in
-  the Hunt step is tied. The rule was derived by hand. It agreed with
-  sampling on about 1,800 Hunt differentials (to 0.13 bits) and on
-  sampled correlations.
+  every gate was charged separately.
+
+  For differences the rule is now a Lean theorem (`follows_iff`,
+  `fixed_count`): a Hunt step the model allows is followed by exactly
+  the states in which a set of bits has given values, and the number
+  of those bits is the number of gates with a difference on an input,
+  less the tied pairs. So nothing else in the Hunt step is tied. The
+  last step, from "that many bits are fixed" to the fraction of
+  states, is counting and is not written in Lean. For masks the rule
+  is not proven: it was derived by hand and agreed with sampled
+  correlations.
 * **Independence between steps.** Costs are added across steps and
   rounds as if those were independent of each other. That is the usual
   assumption for a permutation with no key, and it is not proven here.

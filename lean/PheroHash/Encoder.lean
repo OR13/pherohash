@@ -69,8 +69,9 @@ The clauses, in the order they are written:
      masks are forced to differ and the second gate is not charged: the
      pair costs 2 bits.
    A bit counts as shared only while its row has not been written between
-   the two reads. This rule was derived by hand and checked against
-   sampling; it is not a Lean theorem.
+   the two reads. For differences this rule is proven in `HuntCost.lean`;
+   for masks it was derived by hand and checked against sampling, and is
+   not a Lean theorem.
 4. **κ, relaxed.** A cell is active on one side of κ exactly when it is
    active on the other ("active in iff active out"). Nothing else about κ is
    used; the cost of 2 bits per active cell is the claim that no nonzero
