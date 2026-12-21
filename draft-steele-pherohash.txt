@@ -3,9 +3,9 @@
 
 
 Network Working Group                                          O. Steele
-Internet-Draft                                          20 December 2026
+Internet-Draft                                          21 December 2026
 Intended status: Informational                                          
-Expires: 23 June 2027
+Expires: 24 June 2027
 
 
      PheroHash: A Small Hash Function from a Cellular Automaton and
@@ -58,7 +58,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 23 June 2027.
+   This Internet-Draft will expire on 24 June 2027.
 
 Copyright Notice
 
@@ -429,11 +429,10 @@ Table of Contents
    Such a pattern is a trail, and its weight is its cost.  The weight is
    the sum of the costs of the trail's active parts; if those parts
    behave independently, a trail of weight w holds with probability (or
-   squared correlation) 2^-w.  They do not always: Section 7.4 gives a
-   case, proven in Lean, where one round costs 1 bit less than its
-   weight, and reports that correcting for it leaves the bounds
-   unchanged as far as measured.  A trail is of no use to an attacker
-   once its real cost reaches the size of the state, 128 bits.
+   squared correlation) 2^-w.  The model allows for the one place where
+   parts of a round are known not to be independent (Section 7.4);
+   independence between rounds is assumed.  A trail is of no use to an
+   attacker once its real cost reaches the size of the state, 128 bits.
 
    What follows: weights add up over rounds.  The 44 rounds of the
    permutation contain 14 separate groups of 3 rounds, so every trail
@@ -460,7 +459,9 @@ Table of Contents
 
        *  Hunt AND gates: an output bit may be active only if an input
           bit is; each active AND costs 1 bit (differential) or 2 bits
-          (linear).
+          (linear).  Two gates of different hunts that read the same
+          state bit can be tied, and a tied pair is charged as one gate
+          (Section 7.4).
 
        *  Leak, spread and constants are exact (they are linear, or do
           not affect differences).
@@ -521,7 +522,7 @@ Table of Contents
 
 7.3.  Other Lean Theorems
 
-   Nine more statements about PH-32.unconfirmed are Lean theorems:
+   Ten more statements about PH-32.unconfirmed are Lean theorems:
 
    +====================================+==============================+
    | Statement                          | Theorem                      |
@@ -558,8 +559,11 @@ Table of Contents
    +------------------------------------+------------------------------+
    | Two hunts of one round can         | hunt_dependence              |
    | depend on each other: a case       |                              |
-   | where the Hunt step costs 1        |                              |
-   | bit and the model charges 2        |                              |
+   | where two active gates cost 1      |                              |
+   | bit together                       |                              |
+   +------------------------------------+------------------------------+
+   | React is kappa applied to          | react_cell                   |
+   | each of the 16 cells               |                              |
    +------------------------------------+------------------------------+
    | kappa keeps a cell active on       | diff_active_iff,             |
    | both sides, for differences        | lin_active_iff               |
@@ -579,31 +583,27 @@ Table of Contents
 
 7.4.  What Is Not Proven
 
-   *  *Weight is not always cost, inside one round.* The model charges
-      each active AND gate of a hunt 1 bit (2 for a linear trail), as if
-      the gates were independent.  Within one hunt they are.  The third
-      and fourth hunts both read row 6, and two gates that read the same
-      bit of it can be tied.  Lean proves one exact case
-      (hunt_dependence): an input difference of one bit in row 7 and one
-      bit in row 5 makes two gates active, so the model charges 2 bits,
-      yet one output difference appears for exactly half of all states,
-      a real cost of 1 bit.
+   *  *Tied hunt gates.* Gates of one hunt read different state bits, so
+      their costs add.  The third and fourth hunts both read row 6, and
+      two gates that read the same bit of it are not independent.  Lean
+      proves one exact case (hunt_dependence): an input difference of
+      one bit in row 7 and one bit in row 5 makes two gates active, yet
+      one output difference appears for exactly half of all states, a
+      cost of 1 bit and not 2.
 
-      The size of this gap has been measured, not proven.  Only those
-      two hunts can be tied, through the 16 bits of row 6.  A tied pair
-      costs 1 bit instead of 2 for differences, and 2 bits instead of 4
-      for masks, or makes the trail impossible.  This rule agreed with
-      sampling on about 1,800 Hunt differentials (to 0.13 bits) and on
-      sampled correlations.  With the Hunt step charged by this rule,
-      the solver finds the same bounds as before: 15 and 26 bits over 2
-      and 3 rounds for differences, 12 and 26 for masks, and 40 over 4
-      rounds for differences.  These are solver results with no Lean-
-      checked certificate, so they are evidence.  The 4-round linear
-      bound was not rerun.
+      The certified model allows for this.  A tied pair is charged as
+      one gate: 1 bit for differences, 2 bits for masks.  All the
+      certificates of Section 7.1 are for this model, and the bounds are
+      the same as when every gate was charged separately.  What is not
+      proven is the rule itself: that a tied pair costs exactly this,
+      and that nothing else in the Hunt step is tied.  The rule was
+      derived by hand.  It agreed with sampling on about 1,800 Hunt
+      differentials (to 0.13 bits) and on sampled correlations.
 
-      Costs are still added across steps and rounds as if those were
-      independent of each other.  That is the usual assumption for a
-      permutation with no key, and it is not proven here.
+   *  *Independence between steps.* Costs are added across steps and
+      rounds as if those were independent of each other.  That is the
+      usual assumption for a permutation with no key, and it is not
+      proven here.
 
    *  *The model.* The formula for each certificate is built in Lean
       from the same tables as the reference model, and the proof is
