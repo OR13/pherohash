@@ -1953,6 +1953,10 @@ too. When searching for a bound, the tool adds bounds already proven
 for shorter windows as extra clauses, in the spirit of Matsui's
 branch-and-bound <span>[<a href="#MATSUI94" class="cite xref">MATSUI94</a>]</span>; the certificates do not use them. None of
 the six can be raised: a model trail of exactly that weight exists.<a href="#section-7.2-3" class="pilcrow">¶</a></p>
+<p id="section-7.2-4">The 2-round and 3-round bounds, differential and linear, no longer need
+their certificates: each is also a Lean theorem stated directly about
+Lean's definition of a trail, with no formula written by a program in
+between (<a href="#lean" class="auto internal xref">Section 7.3</a>). The 4-round bounds rest on certificates alone.<a href="#section-7.2-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="lean">
@@ -1960,7 +1964,7 @@ the six can be raised: a model trail of exactly that weight exists.<a href="#sec
         <h3 id="name-other-lean-theorems">
 <a href="#section-7.3" class="section-number selfRef">7.3. </a><a href="#name-other-lean-theorems" class="section-name selfRef">Other Lean Theorems</a>
         </h3>
-<p id="section-7.3-1">Sixteen more statements about PH-32.unconfirmed are Lean theorems:<a href="#section-7.3-1" class="pilcrow">¶</a></p>
+<p id="section-7.3-1">Twenty more statements about PH-32.unconfirmed are Lean theorems:<a href="#section-7.3-1" class="pilcrow">¶</a></p>
 <span id="name-lean-theorems-about-ph-32un"></span><div id="tab-lean">
 <table class="center" id="table-5">
           <caption>
@@ -2038,6 +2042,30 @@ the six can be raised: a model trail of exactly that weight exists.<a href="#sec
               <td class="text-left" rowspan="1" colspan="1">For every state and every nonzero difference, the trail the pair follows through the 44 rounds weighs at least 379 bits in the model</td>
               <td class="text-left" rowspan="1" colspan="1">
                 <code>permutation_bound</code>
+</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Every 2-round linear trail the model allows weighs at least 12 bits, and every 3-round one at least 26, for every start round</td>
+              <td class="text-left" rowspan="1" colspan="1">
+                <code>lin_two_rounds</code>, <code>lin_three_rounds</code>
+</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Every linear trail through the 44 rounds that the model allows, with a nonzero mask going in, weighs at least 376 bits</td>
+              <td class="text-left" rowspan="1" colspan="1">
+                <code>lin_permutation_bound</code>
+</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Padding is one-to-one: two different messages never have the same padded form</td>
+              <td class="text-left" rowspan="1" colspan="1">
+                <code>pad_injective</code>
+</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Two different messages that leave the sponge in the same state after absorbing: earlier, the two runs were in different states with the same capacity part, or one run was back in the starting state</td>
+              <td class="text-left" rowspan="1" colspan="1">
+                <code>absorb_collision</code>, <code>message_collision</code>
 </td>
             </tr>
             <tr>
@@ -2129,12 +2157,17 @@ fixed as the model charges (<code>follows_iff</code>, <code>fixed_count</code>).
 Lean: the counting from these to fractions of states, and that the
 costs of the steps and rounds of a trail multiply.<a href="#section-7.4-1.3.2" class="pilcrow">¶</a></p>
 <p id="section-7.4-1.3.3">
-For masks, and for the 4-round bounds, the certificates of
-<a href="#argument" class="auto internal xref">Section 7.1</a> still stand on formulas that Lean builds but does not
-prove to mean the model. Lean defines a linear trail and its weight
-(<code>LinTrail.lean</code>), and a round the model refuses has a step with
-correlation exactly zero (<code>refused</code>); the weight of a linear trail
-is not proven, nor that a correlation is the sum over linear trails.<a href="#section-7.4-1.3.3" class="pilcrow">¶</a></p>
+For masks the 2-round and 3-round bounds are Lean theorems in the
+same way (<code>lin_two_rounds</code>, <code>lin_three_rounds</code>, about the linear
+trail of <code>LinTrail.lean</code>), and every linear trail through the 44
+rounds that the model allows weighs at least 376 bits
+(<code>lin_permutation_bound</code>). A round the model refuses has a step with
+correlation exactly zero (<code>refused</code>). Not in Lean: that a linear
+trail of weight <code>w</code> has correlation at most <code>2^-(w/2)</code>, and that a
+correlation is the sum over linear trails.<a href="#section-7.4-1.3.3" class="pilcrow">¶</a></p>
+<p id="section-7.4-1.3.4">
+The 4-round bounds of <a href="#argument" class="auto internal xref">Section 7.1</a> still stand on certificates:
+formulas that Lean builds but does not prove to mean the model.<a href="#section-7.4-1.3.4" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-7.4-1.4">
             <p id="section-7.4-1.4.1"><strong>Many trails at once.</strong> kappa maps one input difference to between 12
@@ -2153,9 +2186,17 @@ constant is left unchanged by any nonzero move (<a href="#lean" class="auto inte
 excludes weaker invariants.<a href="#section-7.4-1.6.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-7.4-1.7">
-            <p id="section-7.4-1.7.1"><strong>The sponge.</strong> Generic sponge security <span>[<a href="#SPONGE-INDIFF" class="cite xref">SPONGE-INDIFF</a>]</span> assumes an
-ideal permutation. Attacks that start in the middle of the permutation
-are covered only by the margin in the round count.<a href="#section-7.4-1.7.1" class="pilcrow">¶</a></p>
+            <p id="section-7.4-1.7.1"><strong>The sponge.</strong> Two facts are Lean theorems, whatever the permutation
+is: padding is one-to-one (<code>pad_injective</code>), and two different
+messages can leave the sponge in the same state only if, earlier, the
+two runs were in different states with the same 64-bit capacity part,
+or one run was back in the starting state (<code>message_collision</code>). How
+hard those two events are to cause is not proven: generic sponge
+security <span>[<a href="#SPONGE-INDIFF" class="cite xref">SPONGE-INDIFF</a>]</span> assumes an ideal permutation, and nothing
+proves that this permutation behaves like one. The theorems cover
+absorbing, not collisions in the squeezed output alone. Attacks that
+start in the middle of the permutation are covered only by the margin
+in the round count.<a href="#section-7.4-1.7.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
 </section>
