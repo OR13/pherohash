@@ -1960,7 +1960,7 @@ the six can be raised: a model trail of exactly that weight exists.<a href="#sec
         <h3 id="name-other-lean-theorems">
 <a href="#section-7.3" class="section-number selfRef">7.3. </a><a href="#name-other-lean-theorems" class="section-name selfRef">Other Lean Theorems</a>
         </h3>
-<p id="section-7.3-1">Ten more statements about PH-32.unconfirmed are Lean theorems:<a href="#section-7.3-1" class="pilcrow">¶</a></p>
+<p id="section-7.3-1">Eleven more statements about PH-32.unconfirmed are Lean theorems:<a href="#section-7.3-1" class="pilcrow">¶</a></p>
 <span id="name-lean-theorems-about-ph-32un"></span><div id="tab-lean">
 <table class="center" id="table-5">
           <caption>
@@ -2023,6 +2023,12 @@ the six can be raised: a model trail of exactly that weight exists.<a href="#sec
 </td>
             </tr>
             <tr>
+              <td class="text-left" rowspan="1" colspan="1">Every pair of inputs follows a differential trail the model allows, over any number of rounds from any start round</td>
+              <td class="text-left" rowspan="1" colspan="1">
+                <code>real_trail</code>
+</td>
+            </tr>
+            <tr>
               <td class="text-left" rowspan="1" colspan="1">kappa keeps a cell active on both sides, for differences and for masks</td>
               <td class="text-left" rowspan="1" colspan="1">
                 <code>diff_active_iff</code>, <code>lin_active_iff</code>
@@ -2074,7 +2080,11 @@ assumption for a permutation with no key, and it is not proven here.<a href="#se
 the same tables as the reference model, and the proof is checked against
 that formula. What is not proven is that the formula's clauses express
 the trail model as described above, and that every real trail has a
-weight, counted gate by gate, no smaller than the model's. Until they
+weight, counted gate by gate, no smaller than the model's. One part
+is proven, for differences: Lean defines a trail and its weight
+(<code>Trail.lean</code>), and the differences that any pair of inputs goes
+through always form a trail the model allows (<code>real_trail</code>). The
+weight, and the same for masks, are not. Until they
 are, the 26-bit bound is a Lean-checked statement about a formula, and
 its link to the permutation is trusted. Only some of the facts the model
 rests on are Lean theorems so far (<a href="#lean" class="auto internal xref">Section 7.3</a>).<a href="#section-7.4-1.3.1" class="pilcrow">¶</a></p>

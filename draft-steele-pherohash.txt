@@ -522,7 +522,7 @@ Table of Contents
 
 7.3.  Other Lean Theorems
 
-   Ten more statements about PH-32.unconfirmed are Lean theorems:
+   Eleven more statements about PH-32.unconfirmed are Lean theorems:
 
    +====================================+==============================+
    | Statement                          | Theorem                      |
@@ -564,6 +564,12 @@ Table of Contents
    +------------------------------------+------------------------------+
    | React is kappa applied to          | react_cell                   |
    | each of the 16 cells               |                              |
+   +------------------------------------+------------------------------+
+   | Every pair of inputs follows       | real_trail                   |
+   | a differential trail the           |                              |
+   | model allows, over any number      |                              |
+   | of rounds from any start           |                              |
+   | round                              |                              |
    +------------------------------------+------------------------------+
    | kappa keeps a cell active on       | diff_active_iff,             |
    | both sides, for differences        | lin_active_iff               |
@@ -610,10 +616,14 @@ Table of Contents
       checked against that formula.  What is not proven is that the
       formula's clauses express the trail model as described above, and
       that every real trail has a weight, counted gate by gate, no
-      smaller than the model's.  Until they are, the 26-bit bound is a
-      Lean-checked statement about a formula, and its link to the
-      permutation is trusted.  Only some of the facts the model rests on
-      are Lean theorems so far (Section 7.3).
+      smaller than the model's.  One part is proven, for differences:
+      Lean defines a trail and its weight (Trail.lean), and the
+      differences that any pair of inputs goes through always form a
+      trail the model allows (real_trail).  The weight, and the same for
+      masks, are not.  Until they are, the 26-bit bound is a Lean-
+      checked statement about a formula, and its link to the permutation
+      is trusted.  Only some of the facts the model rests on are Lean
+      theorems so far (Section 7.3).
 
    *  *Many trails at once.* kappa maps one input difference to between
       12 and 99 output differences, so one model trail stands for many
