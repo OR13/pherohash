@@ -72,6 +72,8 @@ reintroduce components from deployed designs unless the user asks.
   trail definitions (`Bound.lean`, proven by `bv_decide`; its files under
   `lean/PheroHash/Bound/` are a library of their own, `Bounds`, because
   their stored proofs are too large to compile into the executables).
+  `Bounds` is not a default target and is not built in CI: after a change
+  to `Trail.lean` or the design, run `lake build Bounds` locally.
 - A Lean check of a certificate covers "the formula `Encoder.lean` builds
   is unsatisfiable". That the formula says what the trail model means, and
   that real trails obey the model, are not proven; the Rust encoder is no
