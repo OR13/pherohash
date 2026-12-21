@@ -32,8 +32,9 @@ through form a valid trail, round after round. So a bound on all valid
 trails covers every real pair.
 
 **Not proven here:** that the fraction of states following a given trail is
-at most `2 ^ -weight` (the weight half), anything about linear trails, and
-that the formulas of `Encoder.lean` say `Valid` and `weight`.
+at most `2 ^ -weight` (the weight half), and that the formulas of
+`Encoder.lean` say `Valid` and `weight`. Linear trails are in
+`LinTrail.lean`.
 -/
 
 namespace PheroHash.Trail

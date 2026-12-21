@@ -8,6 +8,7 @@ import PheroHash.Linear
 import PheroHash.Masks
 import PheroHash.Dependence
 import PheroHash.Trail
+import PheroHash.LinTrail
 import PheroHash.Constants
 import PheroHash.Rounds
 import PheroHash.Gates

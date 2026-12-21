@@ -524,7 +524,7 @@ the six can be raised: a model trail of exactly that weight exists.
 
 ## Other Lean Theorems {#lean}
 
-Eleven more statements about PH-32.unconfirmed are Lean theorems:
+Twelve more statements about PH-32.unconfirmed are Lean theorems:
 
 | Statement | Theorem |
 |---|---|
@@ -537,6 +537,7 @@ Eleven more statements about PH-32.unconfirmed are Lean theorems:
 | Two hunts of one round can depend on each other: a case where two active gates cost 1 bit together | `hunt_dependence` |
 | React is kappa applied to each of the 16 cells | `react_cell` |
 | Every pair of inputs follows a differential trail the model allows, over any number of rounds from any start round | `real_trail` |
+| A round of a linear trail that the model refuses has a step with correlation exactly zero: React, or one of the four hunts | `refused` |
 | kappa keeps a cell active on both sides, for differences and for masks | `diff_active_iff`, `lin_active_iff` |
 | A hunt's AND gate costs an active differential at least 1 bit and has correlation exactly 1/2 (2 bits) | `gate_diff`, `gate_cor` |
 {: #tab-lean title="Lean theorems about PH-32.unconfirmed"}
@@ -571,8 +572,12 @@ compiled evaluation inside Lean, with the same verified checker as the certifica
   weight, counted gate by gate, no smaller than the model's. One part
   is proven, for differences: Lean defines a trail and its weight
   (`Trail.lean`), and the differences that any pair of inputs goes
-  through always form a trail the model allows (`real_trail`). The
-  weight, and the same for masks, are not. Until they
+  through always form a trail the model allows (`real_trail`). For
+  masks, Lean defines a linear trail and its weight (`LinTrail.lean`),
+  and a round the model refuses has a step with correlation exactly
+  zero (`refused`); the tied-gate clause is not covered by that. The
+  weights are not proven for either kind, nor that a correlation is the
+  sum over linear trails. Until they
   are, the 26-bit bound is a Lean-checked statement about a formula, and
   its link to the permutation is trusted. Only some of the facts the model
   rests on are Lean theorems so far ({{lean}}).
