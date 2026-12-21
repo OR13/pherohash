@@ -524,7 +524,7 @@ the six can be raised: a model trail of exactly that weight exists.
 
 ## Other Lean Theorems {#lean}
 
-Ten more statements about PH-32.unconfirmed are Lean theorems:
+Eleven more statements about PH-32.unconfirmed are Lean theorems:
 
 | Statement | Theorem |
 |---|---|
@@ -536,6 +536,7 @@ Ten more statements about PH-32.unconfirmed are Lean theorems:
 | In every round, each of the 15 nonzero moves of the grid changes the round constant | `constants_break_translations` |
 | Two hunts of one round can depend on each other: a case where two active gates cost 1 bit together | `hunt_dependence` |
 | React is kappa applied to each of the 16 cells | `react_cell` |
+| Every pair of inputs follows a differential trail the model allows, over any number of rounds from any start round | `real_trail` |
 | kappa keeps a cell active on both sides, for differences and for masks | `diff_active_iff`, `lin_active_iff` |
 | A hunt's AND gate costs an active differential at least 1 bit and has correlation exactly 1/2 (2 bits) | `gate_diff`, `gate_cor` |
 {: #tab-lean title="Lean theorems about PH-32.unconfirmed"}
@@ -567,7 +568,11 @@ compiled evaluation inside Lean, with the same verified checker as the certifica
   the same tables as the reference model, and the proof is checked against
   that formula. What is not proven is that the formula's clauses express
   the trail model as described above, and that every real trail has a
-  weight, counted gate by gate, no smaller than the model's. Until they
+  weight, counted gate by gate, no smaller than the model's. One part
+  is proven, for differences: Lean defines a trail and its weight
+  (`Trail.lean`), and the differences that any pair of inputs goes
+  through always form a trail the model allows (`real_trail`). The
+  weight, and the same for masks, are not. Until they
   are, the 26-bit bound is a Lean-checked statement about a formula, and
   its link to the permutation is trusted. Only some of the facts the model
   rests on are Lean theorems so far ({{lean}}).

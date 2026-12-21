@@ -61,7 +61,8 @@ trail bound.
 | 2-round differential ≥ 15 bits and linear ≥ 12 bits, all 4 start rounds | **Lean-checked**, independent of the 3-round certificates |
 | If every 3 rounds weigh ≥ 26 bits, the 44 rounds weigh ≥ 364 and any 15 more than 128 | **Lean theorem** (`weight_44`, `weight_15`) |
 | The certificate formulas are built by Lean, not by Rust | done (`Encoder.lean`, `lean/check_encoder.sh`) |
-| Real trails weigh at least what the model says, and the formula's clauses mean the model | **not proven**: the trusted link |
+| Every pair of inputs follows a differential trail the model allows | **Lean theorem** (`real_trail`, `Trail.lean`) |
+| Real trails weigh at least what the model says (differential weight; all of linear), and the formula's clauses mean the model | **not proven**: the trusted link |
 | Hunt gates of different hunts can be tied | **Lean theorem** for one case (`hunt_dependence`); the certified model charges a tied pair as one gate. The rule itself is **not proven** (derived by hand, checked by sampling) |
 | 44 rounds | kept from the 2-round figure (2·22) as margin; the 3-round rule would allow 30 (decided 2026-12-19) |
 | The permutation is a bijection | **Lean theorem**, with an explicit inverse (`permuteInv_permute`, `permute_permuteInv`) |
@@ -107,9 +108,15 @@ Each item is tested today and should become a Lean theorem about
 - [ ] **Prove the tied-gate rule**: that the Hunt step's exact cost is
       the number of active gates minus the tied pairs. Derived by hand
       and checked by sampling so far.
-- [ ] **Define a trail and its weight in Lean** and join the per-step
-      facts (`react_cell`, `Tables.lean`, `Gates.lean`, `Linear.lean`,
-      `Masks.lean`) into one theorem. This is the largest item.
+- [x] **A differential trail and its weight are defined in Lean**
+      (`Trail.lean`, 2026-12-20): `Valid`, `weight`, `Chain`, with tied
+      gates. `real_trail`: the differences any pair of inputs goes
+      through form a valid trail, over any number of rounds.
+- [ ] **The weight half**: the fraction of states that follow a valid
+      trail's round is at most `2 ^ -weight` (per step; joining
+      `Tables.lean`, `Gates.lean` and the tied-gate rule).
+- [ ] **Linear trails**: the same definitions and theorem for masks
+      (`Masks.lean` has the linear steps).
 - [x] **The formulas are defined in Lean** (`Encoder.lean`): the checker
       builds each formula itself, so the Rust encoder and CaDiCaL are not
       trusted. All 24 match the Rust output byte for byte.
