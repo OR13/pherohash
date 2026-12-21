@@ -51,6 +51,26 @@ The clauses, in the order they are written:
    * linear: when the mask bit `u` on the prey is set, each of the two
      inputs may or may not get a mask bit (`w`, free, allowed only if `u`);
      the gate costs 2 bits when `u` is set.
+
+   **Tied gates.** Gates of one hunt read different state bits, so their
+   costs add. Gates of two hunts can read the same bit (in this design
+   the third and fourth hunts both read row 6), and then they are not
+   independent (`Dependence.lean` proves a case). The formula charges such
+   a pair what the whole Hunt step really costs:
+   * differential: the pair is *tied* when the shared bit has no
+     difference and each gate's other input has one. Both output
+     differences are then fixed by the shared bit: they are forced to
+     differ (the bit is predator in one gate and other in the other), and
+     the second gate is not charged, so the pair costs 1 bit;
+   * linear: the pair is tied when both gates are under an active mask.
+     The two ways of putting the mask on the shared bit are two trails
+     with the same end masks; they add to correlation 1/2 when the masks
+     on the gates' other inputs differ and cancel otherwise. So those two
+     masks are forced to differ and the second gate is not charged: the
+     pair costs 2 bits.
+   A bit counts as shared only while its row has not been written between
+   the two reads. This rule was derived by hand and checked against
+   sampling; it is not a Lean theorem.
 4. **κ, relaxed.** A cell is active on one side of κ exactly when it is
    active on the other ("active in iff active out"). Nothing else about κ is
    used; the cost of 2 bits per active cell is the claim that no nonzero
@@ -219,7 +239,9 @@ one literal added per hunt gate.
 Hunt: the bit of `prey` at cell `c` takes in `pred` from cell `c - pm` and
 `other` from cell `c - om`. `active` = one of those two has a difference
 (cost 1); the gate's output difference `z` is free but needs `active`; the
-new prey bit is the old one XOR `z`.
+new prey bit is the old one XOR `z`. A gate tied to an earlier gate (see
+"Tied gates" in the file header) is not charged, and the two output
+differences are forced to differ.
 
 Leak step `k`: row `k + jump` at cell `c` is XORed with row `k` (as it was
 before the step) at the cells `c - m`.
@@ -229,14 +251,37 @@ was before) at the cells `c - m`. -/
 def symForward (s : Sym) (r : Nat) (cost : Array Lit) : Build (Sym × Array Lit) := do
   let mut s := s
   let mut cost := cost
+  -- For each state bit read so far: its place (row, cell), its difference
+  -- literal, the difference literal of the reading gate's other input, the
+  -- gate's output difference, and whether the bit is the gate's "other" input.
+  let mut readers : Array ((Nat × Nat) × (Lit × Lit × Lit × Bool)) := #[]
+  let mut written : Array Bool := Array.replicate 8 false
   for h in hunts do
     for c in [0:16] do
-      let p := s[h.pred * 16 + addCell c (neg h.pm)]!
-      let o := s[h.other * 16 + addCell c (neg h.om)]!
+      let pc := addCell c (neg h.pm)
+      let oc := addCell c (neg h.om)
+      let p := s[h.pred * 16 + pc]!
+      let o := s[h.other * 16 + oc]!
       let active ← orLit #[p, o]
-      cost := cost.push active
       let z ← maybe #[active]
+      let mut charge := active
+      for (key, mine, theirs, isOther) in
+          [((h.pred, pc), p, o, false), ((h.other, oc), o, p, true)] do
+        if written[key.1]! then
+          continue
+        match readers.find? (fun e => e.1 == key) with
+        | some (_, (_, theirOther, theirZ, theirIsOther)) =>
+          -- tied: no difference on the shared bit, one on both other inputs
+          let notTied ← orLit #[mine, -theirs, -theirOther]
+          let x ← xorLit #[z, theirZ]
+          add #[notTied, if isOther != theirIsOther then x else -x]
+          let off ← orLit #[-charge, -notTied]
+          charge ← orLit #[-off]
+        | none =>
+          readers := readers.push (key, (mine, theirs, z, isOther))
+      cost := cost.push charge
       s := s.set! (h.prey * 16 + c) (← xorLit #[s[h.prey * 16 + c]!, z])
+    written := written.set! h.prey true
   for k in [0:8] do
     let dst := (k + jump) % 8
     let ms := leakMoves k r
@@ -269,7 +314,9 @@ Hunt, last hunt first: `u` is the mask bit on the prey at cell `c`; the gate
 is under an active mask exactly when `u` is set (cost 2, so `u` is listed
 twice). The masks of `pred` at cell `c - pm` and of `other` at cell `c - om`
 are each XORed with a free bit that needs `u`. The prey's own mask is
-unchanged. -/
+unchanged. A gate tied to one handled before it (see "Tied gates" in the
+file header) is not charged when both are active, and the masks on the two
+gates' other inputs are then forced to differ. -/
 def symBackward (s : Sym) (r : Nat) (cost : Array Lit) : Build (Sym × Array Lit) := do
   let mut s := s
   let mut cost := cost
@@ -287,16 +334,32 @@ def symBackward (s : Sym) (r : Nat) (cost : Array Lit) : Build (Sym × Array Lit
     for c in [0:16] do
       let xs := #[s[k * 16 + c]!] ++ ms.map fun m => s[dst * 16 + addCell c m]!
       s := s.set! (k * 16 + c) (← xorLit xs)
+  -- For each state bit read so far: its place (row, cell), the reading
+  -- gate's mask literal, and the mask that gate puts on its other input.
+  let mut readers : Array ((Nat × Nat) × (Lit × Lit)) := #[]
   for h in hunts.reverse do
     for c in [0:16] do
       let u := s[h.prey * 16 + c]!
-      cost := (cost.push u).push u
       let pc := addCell c (neg h.pm)
       let oc := addCell c (neg h.om)
-      let w ← maybe #[u]
-      s := s.set! (h.pred * 16 + pc) (← xorLit #[s[h.pred * 16 + pc]!, w])
-      let w ← maybe #[u]
-      s := s.set! (h.other * 16 + oc) (← xorLit #[s[h.other * 16 + oc]!, w])
+      let wp ← maybe #[u]
+      let wo ← maybe #[u]
+      let mut charge := u
+      for (key, far) in [((h.pred, pc), wo), ((h.other, oc), wp)] do
+        match readers.find? (fun e => e.1 == key) with
+        | some (_, (theirU, theirFar)) =>
+          -- tied: both gates under an active mask
+          let x ← xorLit #[far, theirFar]
+          add #[-u, -theirU, x]
+          let off ← orLit #[-charge, theirU]
+          charge ← orLit #[-off]
+        | none =>
+          readers := readers.push (key, (u, far))
+      cost := (cost.push charge).push charge
+      s := s.set! (h.pred * 16 + pc) (← xorLit #[s[h.pred * 16 + pc]!, wp])
+      s := s.set! (h.other * 16 + oc) (← xorLit #[s[h.other * 16 + oc]!, wo])
+    -- Earlier hunts read this row before it was written: a different bit.
+    readers := readers.filter fun e => e.1.1 != h.prey
   return (s, cost)
 
 /-! ## The model -/

@@ -62,7 +62,7 @@ trail bound.
 | If every 3 rounds weigh ≥ 26 bits, the 44 rounds weigh ≥ 364 and any 15 more than 128 | **Lean theorem** (`weight_44`, `weight_15`) |
 | The certificate formulas are built by Lean, not by Rust | done (`Encoder.lean`, `lean/check_encoder.sh`) |
 | Real trails weigh at least what the model says, and the formula's clauses mean the model | **not proven**: the trusted link |
-| A trail's weight is its real cost | **false in general**: Lean proves a case where a round costs 1 bit and the model charges 2 (`hunt_dependence`). Charging the exact Hunt cost leaves the 2-, 3- and 4-round bounds unchanged (solver, **evidence**) |
+| Hunt gates of different hunts can be tied | **Lean theorem** for one case (`hunt_dependence`); the certified model charges a tied pair as one gate. The rule itself is **not proven** (derived by hand, checked by sampling) |
 | 44 rounds | kept from the 2-round figure (2·22) as margin; the 3-round rule would allow 30 (decided 2026-12-19) |
 | The permutation is a bijection | **Lean theorem**, with an explicit inverse (`permuteInv_permute`, `permute_permuteInv`) |
 | Leak, spread and add constant pass differences and linear masks through exactly | **Lean theorem** (`Linear.lean`, `Masks.lean`) |
@@ -97,26 +97,22 @@ Each item is tested today and should become a Lean theorem about
       the linear steps propagate differences exactly (done,
       `Linear.lean`) and masks exactly (done, `Masks.lean`). κ keeps
       cells active on both sides (done, `Tables.lean`).
-      **Found 2026-12-20:** the model can charge more than a real round
-      costs. Hunt gates of different hunts can depend on each other
-      (`Dependence.lean`, `hunt_dependence`: model 2 bits, real 1 bit).
-      So "real probability ≤ 2^-model weight" is false as stated. What
-      can still be proven is the weaker statement that a real trail's
-      weight, counted gate by gate, is at least the model's.
-      **Measured 2026-12-20:** only hunts 3 and 4 can be tied, through
-      row 6; a tied pair costs 1 bit instead of 2 (differential) or 2
-      instead of 4 (linear). With the exact Hunt cost
-      (`ECO_EXACT_HUNT=1`, Rust only) the solver gives the same bounds:
-      diff 15/26/40 over 2/3/4 rounds, lin 12/26 over 2/3. Evidence: no
-      Lean-checked certificate, and 4-round linear not rerun.
-- [ ] **Decide what to do about dependent hunt gates** (the user's call):
-      make the exact Hunt cost the certified model (port it to
-      `Encoder.lean`, redo the 24 certificates; the measured bounds say
-      the numbers stay); or change the design so hunts cannot share
-      inputs; or leave the certificates as weight bounds with the caveat.
+      **Found 2026-12-20:** hunt gates of different hunts can depend on
+      each other (`Dependence.lean`, `hunt_dependence`): hunts 3 and 4
+      both read row 6, and a tied pair costs 1 bit, not 2 (differential),
+      or 2, not 4 (linear).
+- [x] **The certified model charges tied hunt gates their real cost**
+      (2026-12-20): in `rust/src/eco.rs` and `Encoder.lean`, byte for
+      byte the same. All 24 certificates redone; bounds unchanged.
+- [ ] **Prove the tied-gate rule**: that the Hunt step's exact cost is
+      the number of active gates minus the tied pairs. Derived by hand
+      and checked by sampling so far.
+- [ ] **Define a trail and its weight in Lean** and join the per-step
+      facts (`react_cell`, `Tables.lean`, `Gates.lean`, `Linear.lean`,
+      `Masks.lean`) into one theorem. This is the largest item.
 - [x] **The formulas are defined in Lean** (`Encoder.lean`): the checker
       builds each formula itself, so the Rust encoder and CaDiCaL are not
-      trusted. All 16 match the Rust output byte for byte.
+      trusted. All 24 match the Rust output byte for byte.
 - [ ] **The formula means the model.** A Lean definition of the trail
       model, and a proof that the encoder's clauses express it.
 - [x] **Window arithmetic** (`Rounds.lean`): 26 bits per 3 rounds gives

@@ -482,13 +482,13 @@ type Sym = Vec<i32>;
 impl Design {
     /// Differences forward through the pheromone of round `r`.
     fn sym_forward(&self, f: &mut Cnf, s: Sym, r: usize, cost: &mut Vec<i32>) -> Sym {
-        self.sym_forward_with(f, s, r, cost, std::env::var("ECO_EXACT_HUNT").is_ok())
+        self.sym_forward_with(f, s, r, cost, true)
     }
 
     fn sym_forward_with(&self, f: &mut Cnf, mut s: Sym, r: usize, cost: &mut Vec<i32>, exact: bool) -> Sym {
         let g = &self.geo;
-        // With `ECO_EXACT_HUNT` set (measurements only, never certificates):
-        // charge the exact cost of the whole Hunt step. Two gates of
+        // The exact cost of the whole Hunt step (`exact` is false only in
+        // the test that compares the two ways of charging). Two gates of
         // different hunts that read the same state bit are dependent when
         // that bit has no difference and each gate's other input has one:
         // both outputs are then fixed by that one bit, so the pair costs 1
@@ -587,13 +587,11 @@ impl Design {
                 s[k * CELLS + c] = f.xor(&xs);
             }
         }
-        // With `ECO_EXACT_HUNT` set (measurements only, never certificates):
-        // the exact correlation of the whole Hunt step. Two active gates of
+        // The exact correlation of the whole Hunt step. Two active gates of
         // different hunts that read the same state bit, one as predator and
         // one as other, are two trails with the same end masks; their
         // correlations add to ±1/2 for the pair (2 bits, not 4) when the
         // masks on the gates' other inputs differ, and cancel otherwise.
-        let exact = std::env::var("ECO_EXACT_HUNT").is_ok();
         // For each state bit read so far: (the reading gate's mask literal,
         // the mask it puts on its other input, whether the bit is its
         // "other" input).
@@ -602,16 +600,6 @@ impl Design {
             for c in 0..self.geo.cells() {
                 let u = s[h.prey * CELLS + c];
                 let (pc, oc) = (g.add(c, &neg(&h.pm)), g.add(c, &neg(&h.om)));
-                if !exact {
-                    // The certificates' formulas: keep this order of variables.
-                    cost.push(u);
-                    cost.push(u);
-                    let w = f.maybe(&[u]);
-                    s[h.pred * CELLS + pc] = f.xor(&[s[h.pred * CELLS + pc], w]);
-                    let w = f.maybe(&[u]);
-                    s[h.other * CELLS + oc] = f.xor(&[s[h.other * CELLS + oc], w]);
-                    continue;
-                }
                 let wp = f.maybe(&[u]);
                 let wo = f.maybe(&[u]);
                 // An AND under an active mask has correlation ±1/2: 2 bits.
@@ -643,7 +631,8 @@ impl Design {
     /// The model for `n` rounds starting at round `start`, weight at most
     /// `k` bits: 2 per active cell (κ's minimum is 2.19 bits differential,
     /// 2 linear) and 1 (differential) or 2 (linear) per active AND of a
-    /// hunt. Cell 0 is active in the first round: every step commutes with
+    /// hunt, except that two tied ANDs of different hunts (see
+    /// `sym_forward_with`, `sym_backward`) cost as much as one. Cell 0 is active in the first round: every step commutes with
     /// moving all cells, so this loses no trail. Returns the CNF and the
     /// cost literals (a literal listed twice weighs 2).
     fn model(&self, n: usize, start: usize, k: usize, kind: Kind) -> (Cnf, Vec<i32>) {
@@ -1197,8 +1186,8 @@ mod tests {
     }
 
     /// The case of `hunt_dependence` (lean/PheroHash/Dependence.lean): a
-    /// difference in bit 0 of row 7 and bit 10 of row 5. The certificates'
-    /// model charges the Hunt step at least 2 bits; its exact cost is 1.
+    /// difference in bit 0 of row 7 and bit 10 of row 5. Charging every
+    /// gate gives the Hunt step at least 2 bits; the model's exact cost is 1.
     #[test]
     fn exact_hunt_cost_sees_the_dependent_pair() {
         let d = Design::pherohash();

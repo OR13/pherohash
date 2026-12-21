@@ -3,21 +3,20 @@ import PheroHash.Linear
 /-!
 # Two hunts of one round can depend on each other (PH-32.unconfirmed)
 
-The trail model charges every active hunt gate 1 bit, as if the gates were
-independent. Inside one hunt they are. Across hunts they need not be: hunt 2
+Charging every active hunt gate 1 bit treats the gates as independent.
+Inside one hunt they are. Across hunts they need not be: hunt 2
 (`prey 5, predator 6, other 7`) and hunt 3 (`prey 4, predator 5, other 6`)
 both read row 6.
 
 The theorem below is one exact case. The input difference has one bit in
 row 7 and one bit in row 5. It makes one gate of hunt 2 and one gate of
-hunt 3 active, so the model charges 2 bits. But the difference after the
+hunt 3 active, 2 bits if each is charged. But the difference after the
 whole Hunt step is the one named below exactly when one bit of row 6 is 0:
 for half of all states, a real cost of 1 bit.
 
-So for the Hunt step taken as a whole, the model can charge more than the
-real cost. A trail weight in the model is a sum of per-gate costs; it is a
-probability only if the gates are independent, and this shows they are not
-always.
+This is why the trail model (`Encoder.lean`, "Tied gates") charges such a
+pair as one gate. The general rule it uses is not proven; this theorem is
+one instance of it.
 -/
 
 namespace PheroHash
@@ -33,7 +32,7 @@ def huntDiff (s d : State) (i : Nat) : Word := row (hunt (xorState s d)) i ^^^ r
 
 /-- Input difference: bit 0 of row 7 and bit 10 of row 5. The output
 difference "the same two bits, plus bit 15 of row 4" appears exactly when
-bit 7 of row 6 is 0: probability 1/2, where the model charges 2 bits. -/
+bit 7 of row 6 is 0: probability 1/2, though two gates are active. -/
 theorem hunt_dependence (s d : State)
     (h0 : row d 0 = 0) (h1 : row d 1 = 0) (h2 : row d 2 = 0) (h3 : row d 3 = 0)
     (h4 : row d 4 = 0) (h5 : row d 5 = 0x0400#16) (h6 : row d 6 = 0)
