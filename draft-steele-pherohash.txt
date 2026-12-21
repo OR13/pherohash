@@ -522,7 +522,7 @@ Table of Contents
 
 7.3.  Other Lean Theorems
 
-   Eleven more statements about PH-32.unconfirmed are Lean theorems:
+   Twelve more statements about PH-32.unconfirmed are Lean theorems:
 
    +====================================+==============================+
    | Statement                          | Theorem                      |
@@ -570,6 +570,12 @@ Table of Contents
    | model allows, over any number      |                              |
    | of rounds from any start           |                              |
    | round                              |                              |
+   +------------------------------------+------------------------------+
+   | A round of a linear trail          | refused                      |
+   | that the model refuses has a       |                              |
+   | step with correlation exactly      |                              |
+   | zero: React, or one of the         |                              |
+   | four hunts                         |                              |
    +------------------------------------+------------------------------+
    | kappa keeps a cell active on       | diff_active_iff,             |
    | both sides, for differences        | lin_active_iff               |
@@ -619,10 +625,14 @@ Table of Contents
       smaller than the model's.  One part is proven, for differences:
       Lean defines a trail and its weight (Trail.lean), and the
       differences that any pair of inputs goes through always form a
-      trail the model allows (real_trail).  The weight, and the same for
-      masks, are not.  Until they are, the 26-bit bound is a Lean-
-      checked statement about a formula, and its link to the permutation
-      is trusted.  Only some of the facts the model rests on are Lean
+      trail the model allows (real_trail).  For masks, Lean defines a
+      linear trail and its weight (LinTrail.lean), and a round the model
+      refuses has a step with correlation exactly zero (refused); the
+      tied-gate clause is not covered by that.  The weights are not
+      proven for either kind, nor that a correlation is the sum over
+      linear trails.  Until they are, the 26-bit bound is a Lean-checked
+      statement about a formula, and its link to the permutation is
+      trusted.  Only some of the facts the model rests on are Lean
       theorems so far (Section 7.3).
 
    *  *Many trails at once.* kappa maps one input difference to between
