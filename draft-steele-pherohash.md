@@ -522,9 +522,14 @@ for shorter windows as extra clauses, in the spirit of Matsui's
 branch-and-bound {{MATSUI94}}; the certificates do not use them. None of
 the six can be raised: a model trail of exactly that weight exists.
 
+The 2-round and 3-round bounds, differential and linear, no longer need
+their certificates: each is also a Lean theorem stated directly about
+Lean's definition of a trail, with no formula written by a program in
+between ({{lean}}). The 4-round bounds rest on certificates alone.
+
 ## Other Lean Theorems {#lean}
 
-Sixteen more statements about PH-32.unconfirmed are Lean theorems:
+Twenty more statements about PH-32.unconfirmed are Lean theorems:
 
 | Statement | Theorem |
 |---|---|
@@ -539,6 +544,10 @@ Sixteen more statements about PH-32.unconfirmed are Lean theorems:
 | Every pair of inputs follows a differential trail the model allows, over any number of rounds from any start round | `real_trail` |
 | Every 2-round differential trail the model allows weighs at least 15 bits, and every 3-round one at least 26, for every start round | `two_rounds`, `three_rounds` |
 | For every state and every nonzero difference, the trail the pair follows through the 44 rounds weighs at least 379 bits in the model | `permutation_bound` |
+| Every 2-round linear trail the model allows weighs at least 12 bits, and every 3-round one at least 26, for every start round | `lin_two_rounds`, `lin_three_rounds` |
+| Every linear trail through the 44 rounds that the model allows, with a nonzero mask going in, weighs at least 376 bits | `lin_permutation_bound` |
+| Padding is one-to-one: two different messages never have the same padded form | `pad_injective` |
+| Two different messages that leave the sponge in the same state after absorbing: earlier, the two runs were in different states with the same capacity part, or one run was back in the starting state | `absorb_collision`, `message_collision` |
 | A round of a linear trail that the model refuses has a step with correlation exactly zero: React, or one of the four hunts | `refused` |
 | A differential Hunt step the model allows is followed by exactly the states with certain bits fixed, as many bits as the model charges (gates with a difference, less tied pairs) | `follows_iff`, `fixed_count` |
 | A state follows a differential React step exactly when each of its 16 cells does, and a cell with a difference is followed by at most 56 of its 256 values | `react_follows_iff`, `cell_count` |
@@ -592,12 +601,17 @@ compiled evaluation inside Lean, with the same verified checker as the certifica
   Lean: the counting from these to fractions of states, and that the
   costs of the steps and rounds of a trail multiply.
 
-  For masks, and for the 4-round bounds, the certificates of
-  {{argument}} still stand on formulas that Lean builds but does not
-  prove to mean the model. Lean defines a linear trail and its weight
-  (`LinTrail.lean`), and a round the model refuses has a step with
-  correlation exactly zero (`refused`); the weight of a linear trail
-  is not proven, nor that a correlation is the sum over linear trails.
+  For masks the 2-round and 3-round bounds are Lean theorems in the
+  same way (`lin_two_rounds`, `lin_three_rounds`, about the linear
+  trail of `LinTrail.lean`), and every linear trail through the 44
+  rounds that the model allows weighs at least 376 bits
+  (`lin_permutation_bound`). A round the model refuses has a step with
+  correlation exactly zero (`refused`). Not in Lean: that a linear
+  trail of weight `w` has correlation at most `2^-(w/2)`, and that a
+  correlation is the sum over linear trails.
+
+  The 4-round bounds of {{argument}} still stand on certificates:
+  formulas that Lean builds but does not prove to mean the model.
 * **Many trails at once.** kappa maps one input difference to between 12
   and 99 output differences, so one model trail stands for many real ones.
   Single-trail bounds do not bound a differential or a linear hull.
@@ -608,9 +622,17 @@ compiled evaluation inside Lean, with the same verified checker as the certifica
   cells by the same amount. The round constants are what break this: no
   constant is left unchanged by any nonzero move ({{lean}}). No theorem
   excludes weaker invariants.
-* **The sponge.** Generic sponge security {{SPONGE-INDIFF}} assumes an
-  ideal permutation. Attacks that start in the middle of the permutation
-  are covered only by the margin in the round count.
+* **The sponge.** Two facts are Lean theorems, whatever the permutation
+  is: padding is one-to-one (`pad_injective`), and two different
+  messages can leave the sponge in the same state only if, earlier, the
+  two runs were in different states with the same 64-bit capacity part,
+  or one run was back in the starting state (`message_collision`). How
+  hard those two events are to cause is not proven: generic sponge
+  security {{SPONGE-INDIFF}} assumes an ideal permutation, and nothing
+  proves that this permutation behaves like one. The theorems cover
+  absorbing, not collisions in the squeezed output alone. Attacks that
+  start in the middle of the permutation are covered only by the margin
+  in the round count.
 
 # Evidence From Experiments {#evidence}
 

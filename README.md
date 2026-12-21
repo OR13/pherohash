@@ -38,14 +38,18 @@ Differential and linear attacks are the two classic ways to attack a hash.
 
 A cost of 26 bits means the path works about once in 67 million tries.
 Costs add up over rounds, so across all 44 rounds every path costs at least
-364 bits. The state is only 128 bits, so no single path is useful to an
+376 bits. The state is only 128 bits, so no single path is useful to an
 attacker.
 
 Also checked by machine:
 
 - The mixing never loses information: two different states never become
   the same state.
-- The adding up over rounds, from 26 bits to 364.
+- The adding up over rounds, from 26 bits to 376.
+- Two different messages never look the same after padding.
+- Two messages can only end in the same internal state if they first
+  collide on the 64 hidden bits of the state, or one returns to the
+  starting state.
 - No round treats the grid the same after it is shifted.
 
 What is not proven:

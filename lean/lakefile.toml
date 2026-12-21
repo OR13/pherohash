@@ -10,7 +10,7 @@ name = "PheroHash"
 # Not a default target and not built in CI: run `lake build Bounds`.
 [[lean_lib]]
 name = "Bounds"
-roots = ["PheroHash.Bound"]
+roots = ["PheroHash.Bound", "PheroHash.LinBound", "PheroHash.Sponge"]
 
 [[lean_exe]]
 name = "pherohash"
