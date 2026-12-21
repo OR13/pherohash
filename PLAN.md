@@ -63,7 +63,8 @@ trail bound.
 | The certificate formulas are built by Lean, not by Rust | done (`Encoder.lean`, `lean/check_encoder.sh`) |
 | Every pair of inputs follows a differential trail the model allows | **Lean theorem** (`real_trail`, `Trail.lean`) |
 | A linear trail round the model refuses has a step with correlation zero | **Lean theorem** (`refused`, `LinTrail.lean`); the tied-gate clause excepted |
-| Real trails weigh at least what the model says (the weights, differential and linear), and the formula's clauses mean the model | **not proven**: the trusted link |
+| The differential cost of React (each active cell at most 56 of 256 values) | **Lean theorem** (`react_follows_iff`, `cell_count`, `ReactCost.lean`) |
+| The steps' costs multiply into a trail's weight; the linear weights; the formula's clauses mean the model | **not proven**: the trusted link |
 | Hunt gates of different hunts can be tied | **Lean theorem** for one case (`hunt_dependence`); the certified model charges a tied pair as one gate. The rule is a **Lean theorem** for differences (`follows_iff`, `fixed_count`, `HuntCost.lean`) and **not proven** for masks (derived by hand, checked by sampling) |
 | 44 rounds | kept from the 2-round figure (2·22) as margin; the 3-round rule would allow 30 (decided 2026-12-19) |
 | The permutation is a bijection | **Lean theorem**, with an explicit inverse (`permuteInv_permute`, `permute_permuteInv`) |
@@ -118,9 +119,14 @@ Each item is tested today and should become a Lean theorem about
       (`Trail.lean`, 2026-12-20): `Valid`, `weight`, `Chain`, with tied
       gates. `real_trail`: the differences any pair of inputs goes
       through form a valid trail, over any number of rounds.
-- [ ] **The weight half**: the fraction of states that follow a valid
-      trail's round is at most `2 ^ -weight` (per step; joining
-      `Tables.lean`, `Gates.lean` and the tied-gate rule).
+- [x] **The differential weight, step by step** (2026-12-20). React
+      (`ReactCost.lean`): a state follows exactly when each cell does,
+      and an active cell allows at most 56 of 256 values. Hunt
+      (`HuntCost.lean`): exactly `huntWeight` bits are fixed.
+- [ ] **Counting and independence**: from "each active cell allows at
+      most 56 of 256 values" and "`w` bits are fixed" to fractions of
+      the `2 ^ 128` states; and that the costs of React, Hunt and of
+      different rounds multiply (the independence assumption).
 - [x] **A linear trail and its weight are defined in Lean**
       (`LinTrail.lean`, 2026-12-20): `LBasic`, `LValid`, `weight`,
       `Chain`. `refused`: a round that `LBasic` refuses has a step

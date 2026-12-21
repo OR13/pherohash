@@ -524,7 +524,7 @@ the six can be raised: a model trail of exactly that weight exists.
 
 ## Other Lean Theorems {#lean}
 
-Thirteen more statements about PH-32.unconfirmed are Lean theorems:
+Fourteen more statements about PH-32.unconfirmed are Lean theorems:
 
 | Statement | Theorem |
 |---|---|
@@ -539,6 +539,7 @@ Thirteen more statements about PH-32.unconfirmed are Lean theorems:
 | Every pair of inputs follows a differential trail the model allows, over any number of rounds from any start round | `real_trail` |
 | A round of a linear trail that the model refuses has a step with correlation exactly zero: React, or one of the four hunts | `refused` |
 | A differential Hunt step the model allows is followed by exactly the states with certain bits fixed, as many bits as the model charges (gates with a difference, less tied pairs) | `follows_iff`, `fixed_count` |
+| A state follows a differential React step exactly when each of its 16 cells does, and a cell with a difference is followed by at most 56 of its 256 values | `react_follows_iff`, `cell_count` |
 | kappa keeps a cell active on both sides, for differences and for masks | `diff_active_iff`, `lin_active_iff` |
 | A hunt's AND gate costs an active differential at least 1 bit and has correlation exactly 1/2 (2 bits) | `gate_diff`, `gate_cor` |
 {: #tab-lean title="Lean theorems about PH-32.unconfirmed"}
@@ -582,9 +583,17 @@ compiled evaluation inside Lean, with the same verified checker as the certifica
   through always form a trail the model allows (`real_trail`). For
   masks, Lean defines a linear trail and its weight (`LinTrail.lean`),
   and a round the model refuses has a step with correlation exactly
-  zero (`refused`); the tied-gate clause is not covered by that. The
-  weights are not proven for either kind, nor that a correlation is the
-  sum over linear trails. Until they
+  zero (`refused`); the tied-gate clause is not covered by that.
+
+  The weight of a differential trail is proven step by step. React:
+  a state follows exactly when each cell does, and a cell with a
+  difference allows at most 56 of its 256 values, fewer than a
+  quarter (`react_follows_iff`, `cell_count`). Hunt: exactly as many
+  bits are fixed as the model charges (`follows_iff`, `fixed_count`).
+  Not in Lean: the counting from these to fractions of states, and
+  that the costs of the steps and rounds of a trail multiply. The
+  weight of a linear trail is not proven, nor that a correlation is
+  the sum over linear trails. Until they
   are, the 26-bit bound is a Lean-checked statement about a formula, and
   its link to the permutation is trusted. Only some of the facts the model
   rests on are Lean theorems so far ({{lean}}).
