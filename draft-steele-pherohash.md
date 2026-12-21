@@ -166,7 +166,9 @@ PH-32.unconfirmed ({{names}}), with a 128-bit state, and treats it as the
 object of study:
 
 * {{state}} to {{sponge}} specify it precisely enough that independent
-  implementations agree; and
+  implementations agree;
+* {{claims}} lists, on one page, what is proven, what is assumed and
+  what is only tested; and
 * {{analysis}} states what has been proven, how, and what has not.
 
 > **Status.** PH-32.unconfirmed has had no outside cryptanalysis. With a
@@ -438,6 +440,66 @@ PheroHash(M, L):
 The output for a shorter `L` is a prefix of the output for a longer one.
 Other domain bytes are reserved.
 
+# Security Claims {#claims}
+
+This section is the whole claim, on one page. Everything is about
+PH-32.unconfirmed and carries over to no other instance. A statement is
+in exactly one of three groups: proven, assumed, or only tested.
+
+## Proven
+
+Each of these is a Lean theorem ({{lean}}), or a solver proof that Lean
+checked ({{method}}).
+
+| # | Statement |
+|---|---|
+| P1 | The permutation is a bijection. |
+| P2 | Every pair of different inputs follows, through the 44 rounds, a differential trail that the model allows, and every such trail weighs at least 379 bits. |
+| P3 | Every linear trail through the 44 rounds that the model allows weighs at least 376 bits. A round the model refuses has a step with correlation exactly zero. |
+| P4 | One step at a time, the model does not undercount a differential trail: a React step with a difference in a cell is followed by fewer than a quarter of that cell's values, and a Hunt step by exactly the states with as many bits fixed as the model charges. |
+| P5 | Padding is one-to-one. Two different messages leave the sponge in the same state only if, earlier, their runs were in different states with the same 64-bit capacity part, or one run was back in the starting state. |
+| P6 | No round treats the grid the same after it is moved: every nonzero move changes every round constant. |
+| P7 | Two rounds in a row have algebraic degree at most 108, so their outputs sum to zero over any 109 directions. This is a limit on the design, not a strength: it says where a zero sum certainly exists. |
+{: #tab-proven title="Proven for PH-32.unconfirmed"}
+
+## Assumed
+
+The step from the proven statements to "no practical attack of this
+kind" uses these. None is proven, and each is a standard assumption that
+can fail for a particular design.
+
+| # | Assumption | Needed for |
+|---|---|---|
+| A1 | The costs of the steps and rounds of a trail multiply, as if they were independent. | Reading the 379 bits of P2 as a probability of `2^-379`. |
+| A2 | A linear trail of weight `w` has squared correlation at most `2^-w`. | Reading the 376 bits of P3 as a correlation. |
+| A3 | No differential, and no linear approximation, is much better than its best single trail: the many trails with the same ends do not add up. | Going from trails to differential and linear attacks. |
+| A4 | The permutation behaves like one chosen at random, as far as the sponge is concerned. | The generic sponge bound {{SPONGE-INDIFF}}: about `2^32` work for a collision and `2^64` for a preimage. With P5, a collision of states needs an inner collision; that an inner collision costs `2^32` is this assumption. |
+| A5 | The Lean kernel, Lean's compiler (used by `native_decide` and `bv_decide`), and the machine the proofs ran on are correct. | Every proven statement. |
+{: #tab-assumed title="Assumed, not proven"}
+
+## Only Tested
+
+These rest on experiments ({{evidence}}). An experiment that finds
+nothing shows only that it found nothing.
+
+| # | Observation |
+|---|---|
+| T1 | Zero sums were found across 4 of the 44 rounds, starting from a middle state, and not across 5. No lower bound on the algebraic degree is proven. |
+| T2 | No real trail found was lighter than the model says, and measured differentials matched their best trails. |
+| T3 | A SAT solver found a preimage and a collision for 1 round at once, and none for 2 rounds in 600 seconds. |
+| T4 | After 3 rounds, every output bit flips with rate close to 1/2 when one input bit flips. |
+{: #tab-tested title="Tested, not proven"}
+
+## Not Claimed
+
+* That PH-32.unconfirmed is collision resistant or preimage resistant.
+  No such proof exists for any concrete hash function.
+* That its strength is 32 bits. The name keeps `.unconfirmed`.
+* Anything about attacks outside the lists above: algebraic attacks
+  beyond T1, the division property, rebound and other attacks that
+  start in the middle, invariant subspaces, and attacks not yet known.
+* Anything about another instance of PheroHash.
+
 # What Has Been Proven {#analysis}
 
 ## The Argument {#argument}
@@ -529,7 +591,7 @@ between ({{lean}}). The 4-round bounds rest on certificates alone.
 
 ## Other Lean Theorems {#lean}
 
-Twenty more statements about PH-32.unconfirmed are Lean theorems:
+Twenty-two more statements about PH-32.unconfirmed are Lean theorems:
 
 | Statement | Theorem |
 |---|---|
@@ -548,6 +610,8 @@ Twenty more statements about PH-32.unconfirmed are Lean theorems:
 | Every linear trail through the 44 rounds that the model allows, with a nonzero mask going in, weighs at least 376 bits | `lin_permutation_bound` |
 | Padding is one-to-one: two different messages never have the same padded form | `pad_injective` |
 | Two different messages that leave the sponge in the same state after absorbing: earlier, the two runs were in different states with the same capacity part, or one run was back in the starting state | `absorb_collision`, `message_collision` |
+| As polynomials in the input bits, every output bit of one round has degree at most 12, and of two rounds in a row at most 108, for every start round | `one_round`, `two_rounds_degree` |
+| A function of degree at most `d` sums to zero over any `d + 1` directions; so the outputs of two rounds sum to zero over any 109 directions | `zero_sum`, `two_rounds_zero_sum` |
 | A round of a linear trail that the model refuses has a step with correlation exactly zero: React, or one of the four hunts | `refused` |
 | A differential Hunt step the model allows is followed by exactly the states with certain bits fixed, as many bits as the model charges (gates with a difference, less tied pairs) | `follows_iff`, `fixed_count` |
 | A state follows a differential React step exactly when each of its 16 cells does, and a cell with a difference is followed by at most 56 of its 256 values | `react_follows_iff`, `cell_count` |
@@ -615,9 +679,15 @@ compiled evaluation inside Lean, with the same verified checker as the certifica
 * **Many trails at once.** kappa maps one input difference to between 12
   and 99 output differences, so one model trail stands for many real ones.
   Single-trail bounds do not bound a differential or a linear hull.
-* **Algebraic attacks.** No lower bound on the algebraic degree is proven.
-  Zero sums were observed on up to 4 rounds ({{evidence}}); the division
-  property is not analysed.
+* **Algebraic attacks.** Only an upper bound on the algebraic degree is
+  proven: at most 12 after one round and 108 after two
+  (`two_rounds_degree`), so zero sums certainly exist over two rounds.
+  From three rounds on the same rules give more than 127, the most a
+  permutation of 128 bits can have, and say nothing. A lower bound on
+  the degree, which is what would rule zero sums out, is not proven,
+  and no direct way to prove one for a 128-bit permutation is known to
+  the author. Zero sums were observed on up to 4 rounds ({{evidence}});
+  the division property is not analysed.
 * **Symmetry.** Without constants, every step commutes with moving all
   cells by the same amount. The round constants are what break this: no
   constant is left unchanged by any nonzero move ({{lean}}). No theorem
@@ -666,8 +736,10 @@ What this adds to {{analysis}}:
   about differentials that were not sampled.
 * **The 3-round search is incomplete.** The solver ran out of time, so a
   real 3-round trail weighing between 26 and 36 bits is not excluded.
-* **Zero sums reach the furthest,** 4 of the 44 rounds. No lower bound on
-  the algebraic degree is proven, so this is a measurement, not a limit.
+* **Zero sums reach the furthest,** 4 of the 44 rounds. Two of those
+  rounds are proven ({{lean}}: degree at most 108); the rest is a
+  measurement. No lower bound on the algebraic degree is proven, so
+  this is not a limit.
 * **The generic attack is unchanged.** A collision costs about 2^32 calls
   at any number of rounds, because the capacity is 64 bits.
 
@@ -680,7 +752,7 @@ The 64-bit capacity limits collision resistance to 32 bits and preimage
 resistance to 64 bits even if the permutation were ideal; a collision can be
 found by brute force on a laptop. That is intended: the function is small so
 that its permutation can be tested exhaustively in places and proven
-thoroughly. The proven statements are those of {{analysis}} and nothing
+thoroughly. The proven statements are those of {{claims}} and {{analysis}} and nothing
 more; {{evidence}} is evidence only. They concern single trails, are not a proof of security, and apply
 to this instance only.
 

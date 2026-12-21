@@ -51,7 +51,9 @@ reintroduce components from deployed designs unless the user asks.
   correlation zero), `Bound.lean` and `LinBound.lean` the differential and linear 2-round and
   3-round trail bounds as theorems about those definitions, `Sponge.lean`
   that padding is one-to-one and that a collision of sponge states needs
-  a collision in the capacity part, `HuntCost.lean` the exact differential cost of Hunt
+  a collision in the capacity part, `Degree.lean` an upper bound on the
+  algebraic degree of one and two rounds (zero sums that certainly exist;
+  not a lower bound), `HuntCost.lean` the exact differential cost of Hunt
   (tied gates included), `ReactCost.lean` the differential cost of React
   cell by cell, `Rounds.lean`
   the round-count arithmetic, `Constants.lean` that the constants break
@@ -72,7 +74,7 @@ reintroduce components from deployed designs unless the user asks.
   are upper bounds, never proofs. Proven bounds are for single trails.
 - The differential and linear 2-round and 3-round bounds are Lean theorems
   about the trail definitions (`Bound.lean`, `LinBound.lean`, proven by
-  `bv_decide`; with `Sponge.lean` and the files under
+  `bv_decide`; with `Sponge.lean`, `Degree.lean` and the files under
   `lean/PheroHash/Bound/` they are a library of their own, `Bounds`,
   because the stored proofs are too large to compile into the executables).
   `Bounds` is not a default target and is not built in CI: after a change

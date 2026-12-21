@@ -72,7 +72,7 @@ trail bound.
 | The permutation is a bijection | **Lean theorem**, with an explicit inverse (`permuteInv_permute`, `permute_permuteInv`) |
 | Leak, spread and add constant pass differences and linear masks through exactly | **Lean theorem** (`Linear.lean`, `Masks.lean`) |
 | Round constants break all 15 translations in every round | **Lean theorem** (`constants_break_translations`) |
-| Degree | upper bounds only: 3, 27, then the trivial 127 from round 3; proves nothing about the true degree |
+| Degree | upper bounds only, **Lean theorem** (`Degree.lean`): 12 after one round, 108 after two, then the trivial 127; zero sums over 109 directions exist for 2 rounds (`two_rounds_zero_sum`). No lower bound: proves nothing about the true degree |
 | Any security level | **not claimed** |
 
 ## Next steps
@@ -108,6 +108,10 @@ Each item is tested today and should become a Lean theorem about
       only `LBasic`, not the tied-gate clause.
 - [x] **Sponge facts** (`Sponge.lean`, 2026-12-20): `pad_injective`,
       `absorb_collision`, `message_collision`.
+- [x] **Degree upper bound and the claims page** (`Degree.lean`,
+      2026-12-20): `one_round` (12), `two_rounds_degree` (108),
+      `zero_sum`, `two_rounds_zero_sum`; the draft's Security Claims
+      section separates proven, assumed and tested.
 - [ ] The 4-round bounds as direct theorems, if the solver manages.
 - [ ] **The model lower-bounds real trails.** Per component: an active κ
       cell costs at least 2 bits (in `Tables.lean`), an active AND at
