@@ -48,7 +48,8 @@ reintroduce components from deployed designs unless the user asks.
   as one gate), `ReactCells.lean` that React is κ on each cell, `Trail.lean` what a
   differential trail and its weight are and that every real pair follows a
   valid one, `LinTrail.lean` the same for masks (a refused step has
-  correlation zero), `HuntCost.lean` the exact differential cost of Hunt
+  correlation zero), `Bound.lean` the differential 2-round and 3-round
+  trail bounds as theorems about those definitions, `HuntCost.lean` the exact differential cost of Hunt
   (tied gates included), `ReactCost.lean` the differential cost of React
   cell by cell, `Rounds.lean`
   the round-count arithmetic, `Constants.lean` that the constants break
@@ -67,6 +68,10 @@ reintroduce components from deployed designs unless the user asks.
 - Every security statement is either proven (Lean, or a SAT bound whose
   LRAT proof Lean checked) or labelled as evidence. Searched trail weights
   are upper bounds, never proofs. Proven bounds are for single trails.
+- The differential 2-round and 3-round bounds are Lean theorems about the
+  trail definitions (`Bound.lean`, proven by `bv_decide`; its files under
+  `lean/PheroHash/Bound/` are a library of their own, `Bounds`, because
+  their stored proofs are too large to compile into the executables).
 - A Lean check of a certificate covers "the formula `Encoder.lean` builds
   is unsatisfiable". That the formula says what the trail model means, and
   that real trails obey the model, are not proven; the Rust encoder is no

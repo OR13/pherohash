@@ -50,8 +50,9 @@ Also checked by machine:
 
 What is not proven:
 
-- The main result is checked on a simplified model of the hash. That the
-  model matches the hash is not proven.
+- The main result is about a simplified model of the hash. That the model
+  never undercounts the real cost is proven step by step, not for whole
+  paths.
 - Attacks that combine many paths, and other kinds of attack.
 
 So this does not prove the hash is secure.

@@ -36,6 +36,8 @@ Install [elan](https://github.com/leanprover/elan), then:
 ```sh
 cd lean
 lake build                     # model, proofs, and test vectors via native_decide
+                               # (the trail bounds in PheroHash/Bound/ take a few minutes
+                               # and store about 2.7 GB of proofs under .lake)
 lake exe pherohash abc         # 16 bytes of PheroHash from the Lean model
 ```
 

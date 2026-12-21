@@ -56,7 +56,8 @@ trail bound.
 | Claim | Status |
 |---|---|
 | Draft, Rust and Lean describe the same function | checked: shared vectors, generated tables, and an implementation written from the draft alone (`tools/check_draft.py`) |
-| **Main result:** every differential and every linear trail over 3 rounds weighs ≥ 26 bits, all 4 start rounds | **Lean-checked** (`designs/ph-32-certs.tsv`); tight at start 0 |
+| **Main result, differential:** every trail the model allows weighs ≥ 15 bits over 2 rounds and ≥ 26 over 3, every start round; every real pair's trail through the 44 rounds weighs ≥ 379 | **Lean theorem** about the trail definitions, no encoder (`two_rounds`, `three_rounds`, `permutation_bound`, `Bound.lean`) |
+| **Main result, linear:** every linear trail over 3 rounds weighs ≥ 26 bits, all 4 start rounds | **Lean-checked** certificate (`designs/ph-32-certs.tsv`); the formula's link to the model is trusted |
 | 4-round differential ≥ 40 bits and linear ≥ 38 bits, all 4 start rounds; so the 44 rounds weigh ≥ 418 | **Lean-checked** (certificates), **Lean theorem** (`weight_44_from4`); tight |
 | 2-round differential ≥ 15 bits and linear ≥ 12 bits, all 4 start rounds | **Lean-checked**, independent of the 3-round certificates |
 | If every 3 rounds weigh ≥ 26 bits, the 44 rounds weigh ≥ 364 and any 15 more than 128 | **Lean theorem** (`weight_44`, `weight_15`) |
@@ -64,7 +65,7 @@ trail bound.
 | Every pair of inputs follows a differential trail the model allows | **Lean theorem** (`real_trail`, `Trail.lean`) |
 | A linear trail round the model refuses has a step with correlation zero | **Lean theorem** (`refused`, `LinTrail.lean`); the tied-gate clause excepted |
 | The differential cost of React (each active cell at most 56 of 256 values) | **Lean theorem** (`react_follows_iff`, `cell_count`, `ReactCost.lean`) |
-| The steps' costs multiply into a trail's weight; the linear weights; the formula's clauses mean the model | **not proven**: the trusted link |
+| The steps' costs multiply into a trail's weight; the linear weights; for linear and 4-round certificates, that the formula's clauses mean the model | **not proven** |
 | Hunt gates of different hunts can be tied | **Lean theorem** for one case (`hunt_dependence`); the certified model charges a tied pair as one gate. The rule is a **Lean theorem** for differences (`follows_iff`, `fixed_count`, `HuntCost.lean`) and **not proven** for masks (derived by hand, checked by sampling) |
 | 44 rounds | kept from the 2-round figure (2·22) as margin; the 3-round rule would allow 30 (decided 2026-12-19) |
 | The permutation is a bijection | **Lean theorem**, with an explicit inverse (`permuteInv_permute`, `permute_permuteInv`) |
@@ -94,6 +95,14 @@ Each item is tested today and should become a Lean theorem about
 - [x] **The permutation is a bijection** (`Bijection.lean`,
       `Inverse.lean`): every step is injective and has an explicit
       inverse, for every round.
+- [x] **The differential 2-round and 3-round bounds are Lean theorems
+      about the trail definitions** (`Bound.lean`, 2026-12-20), proven by
+      `bv_decide` with no encoder in between: `two_rounds` (15 bits),
+      `three_rounds` (26 bits), every start round, and
+      `permutation_bound` (every real pair's trail through the 44
+      rounds weighs at least 379 bits).
+- [ ] **The same for linear trails** (`LinTrail.lean` has the
+      definitions), and for 4 rounds if the solver manages.
 - [ ] **The model lower-bounds real trails.** Per component: an active κ
       cell costs at least 2 bits (in `Tables.lean`), an active AND at
       least 1 bit (differential) or 2 (linear) (done, `Gates.lean`), and
