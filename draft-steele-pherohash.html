@@ -1960,7 +1960,7 @@ the six can be raised: a model trail of exactly that weight exists.<a href="#sec
         <h3 id="name-other-lean-theorems">
 <a href="#section-7.3" class="section-number selfRef">7.3. </a><a href="#name-other-lean-theorems" class="section-name selfRef">Other Lean Theorems</a>
         </h3>
-<p id="section-7.3-1">Thirteen more statements about PH-32.unconfirmed are Lean theorems:<a href="#section-7.3-1" class="pilcrow">¶</a></p>
+<p id="section-7.3-1">Fourteen more statements about PH-32.unconfirmed are Lean theorems:<a href="#section-7.3-1" class="pilcrow">¶</a></p>
 <span id="name-lean-theorems-about-ph-32un"></span><div id="tab-lean">
 <table class="center" id="table-5">
           <caption>
@@ -2041,6 +2041,12 @@ the six can be raised: a model trail of exactly that weight exists.<a href="#sec
 </td>
             </tr>
             <tr>
+              <td class="text-left" rowspan="1" colspan="1">A state follows a differential React step exactly when each of its 16 cells does, and a cell with a difference is followed by at most 56 of its 256 values</td>
+              <td class="text-left" rowspan="1" colspan="1">
+                <code>react_follows_iff</code>, <code>cell_count</code>
+</td>
+            </tr>
+            <tr>
               <td class="text-left" rowspan="1" colspan="1">kappa keeps a cell active on both sides, for differences and for masks</td>
               <td class="text-left" rowspan="1" colspan="1">
                 <code>diff_active_iff</code>, <code>lin_active_iff</code>
@@ -2104,12 +2110,20 @@ is proven, for differences: Lean defines a trail and its weight
 through always form a trail the model allows (<code>real_trail</code>). For
 masks, Lean defines a linear trail and its weight (<code>LinTrail.lean</code>),
 and a round the model refuses has a step with correlation exactly
-zero (<code>refused</code>); the tied-gate clause is not covered by that. The
-weights are not proven for either kind, nor that a correlation is the
-sum over linear trails. Until they
+zero (<code>refused</code>); the tied-gate clause is not covered by that.<a href="#section-7.4-1.3.1" class="pilcrow">¶</a></p>
+<p id="section-7.4-1.3.2">
+The weight of a differential trail is proven step by step. React:
+a state follows exactly when each cell does, and a cell with a
+difference allows at most 56 of its 256 values, fewer than a
+quarter (<code>react_follows_iff</code>, <code>cell_count</code>). Hunt: exactly as many
+bits are fixed as the model charges (<code>follows_iff</code>, <code>fixed_count</code>).
+Not in Lean: the counting from these to fractions of states, and
+that the costs of the steps and rounds of a trail multiply. The
+weight of a linear trail is not proven, nor that a correlation is
+the sum over linear trails. Until they
 are, the 26-bit bound is a Lean-checked statement about a formula, and
 its link to the permutation is trusted. Only some of the facts the model
-rests on are Lean theorems so far (<a href="#lean" class="auto internal xref">Section 7.3</a>).<a href="#section-7.4-1.3.1" class="pilcrow">¶</a></p>
+rests on are Lean theorems so far (<a href="#lean" class="auto internal xref">Section 7.3</a>).<a href="#section-7.4-1.3.2" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-7.4-1.4">
             <p id="section-7.4-1.4.1"><strong>Many trails at once.</strong> kappa maps one input difference to between 12

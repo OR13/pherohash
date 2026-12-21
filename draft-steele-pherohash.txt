@@ -522,7 +522,7 @@ Table of Contents
 
 7.3.  Other Lean Theorems
 
-   Thirteen more statements about PH-32.unconfirmed are Lean theorems:
+   Fourteen more statements about PH-32.unconfirmed are Lean theorems:
 
     +=================================+==============================+
     | Statement                       | Theorem                      |
@@ -581,6 +581,12 @@ Table of Contents
     | model charges (gates with a     |                              |
     | difference, less tied pairs)    |                              |
     +---------------------------------+------------------------------+
+    | A state follows a differential  | react_follows_iff,           |
+    | React step exactly when each of | cell_count                   |
+    | its 16 cells does, and a cell   |                              |
+    | with a difference is followed   |                              |
+    | by at most 56 of its 256 values |                              |
+    +---------------------------------+------------------------------+
     | kappa keeps a cell active on    | diff_active_iff,             |
     | both sides, for differences and | lin_active_iff               |
     | for masks                       |                              |
@@ -638,12 +644,20 @@ Table of Contents
       trail the model allows (real_trail).  For masks, Lean defines a
       linear trail and its weight (LinTrail.lean), and a round the model
       refuses has a step with correlation exactly zero (refused); the
-      tied-gate clause is not covered by that.  The weights are not
-      proven for either kind, nor that a correlation is the sum over
-      linear trails.  Until they are, the 26-bit bound is a Lean-checked
-      statement about a formula, and its link to the permutation is
-      trusted.  Only some of the facts the model rests on are Lean
-      theorems so far (Section 7.3).
+      tied-gate clause is not covered by that.
+
+      The weight of a differential trail is proven step by step.  React:
+      a state follows exactly when each cell does, and a cell with a
+      difference allows at most 56 of its 256 values, fewer than a
+      quarter (react_follows_iff, cell_count).  Hunt: exactly as many
+      bits are fixed as the model charges (follows_iff, fixed_count).
+      Not in Lean: the counting from these to fractions of states, and
+      that the costs of the steps and rounds of a trail multiply.  The
+      weight of a linear trail is not proven, nor that a correlation is
+      the sum over linear trails.  Until they are, the 26-bit bound is a
+      Lean-checked statement about a formula, and its link to the
+      permutation is trusted.  Only some of the facts the model rests on
+      are Lean theorems so far (Section 7.3).
 
    *  *Many trails at once.* kappa maps one input difference to between
       12 and 99 output differences, so one model trail stands for many
