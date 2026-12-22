@@ -36,6 +36,9 @@ Install [elan](https://github.com/leanprover/elan), then:
 ```sh
 cd lean
 lake build                     # model, proofs, and test vectors via native_decide
+lake build General             # size-independent invertibility, degree rules and sponge
+                               # facts (PheroHash/General/), with PH-32.unconfirmed shown
+                               # as an instance; not a default target, not in CI; seconds
 lake build Bounds              # trail bounds, sponge, degree and integral facts (Bound.lean,
                                # LinBound.lean, Sponge.lean, Degree.lean, Integral.lean,
                                # Bound/Four.lean, Bound/LinFour.lean);

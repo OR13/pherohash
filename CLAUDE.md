@@ -75,7 +75,10 @@ security statement may mention it.
   distinguisher on 7 rounds (trails from `tools/integral.py` in
   `Integral/Witness.lean`, checked by `native_decide`), and
   `Certs.lean` with the `checkcert` executable checks LRAT proofs against
-  them. `lean/certify.sh` regenerates and checks
+  them. `General/` (library `General`) states invertibility, the degree
+  rules and the sponge facts for any grid side, number of chemicals and
+  design; `General/PH32.lean` shows PH-32.unconfirmed is an instance
+  (`enc_permute`) and re-derives its facts from the general theorems. `lean/certify.sh` regenerates and checks
   one certificate per start round.
 
 ## Invariants
@@ -93,8 +96,9 @@ security statement may mention it.
   `bv_decide`; with `Sponge.lean`, `Degree.lean`, `Integral.lean` and the files under
   `lean/PheroHash/Bound/` they are a library of their own, `Bounds`,
   because the stored proofs are too large to compile into the executables).
-  `Bounds` is not a default target and is not built in CI: after a change
-  to `Trail.lean`, `LinTrail.lean`, the sponge or the design, run `lake build Bounds` locally.
+  `Bounds` and `General` are not default targets and are not built in CI: after a change
+  to `Trail.lean`, `LinTrail.lean`, the sponge or the design, run `lake build Bounds` locally (and
+  `lake build General` after a change to the spec or the design).
 - A Lean check of a certificate covers "the formula `Encoder.lean` builds
   is unsatisfiable". That the formula says what the trail model means is
   not proven, so the certificates are only a second check: the argument

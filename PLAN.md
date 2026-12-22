@@ -159,9 +159,21 @@ What is left is not trusted code but assumptions, harder to prove:
 
 ### E. Scale up (not started, on purpose)
 
-Only after B and C. Nothing larger exists in the tree; a larger design
-would be searched for and proven afresh, using what the small algorithm
-teaches.
+Only after B and C. A larger design would be searched for and proven
+afresh, using what the small algorithm teaches.
+
+- [x] **Size-independent proofs** (`lean/PheroHash/General/`, library
+  `General`, not in CI): for any torus side `n`, any number of chemicals
+  `c` and any design, every step is invertible under stated conditions
+  (spread: `n` a power of two and an even number of moves per row, since
+  `n` applications give the row back; React: κ injective on `c` bits,
+  checked per `c`), the degree rules of one round, padding is one-to-one
+  for any rate, and a collision of sponge states needs an inner collision
+  or a return to the start. `General/PH32.lean` proves PH-32.unconfirmed's
+  reference model equal to the general permutation with its design and
+  re-derives its invertibility, its degree bounds 12 and 108 and its
+  sponge fact from the general theorems. The trail bounds stay per design:
+  no size-independent active-cell bound strong enough to use is known.
 
 ## Caveats
 
