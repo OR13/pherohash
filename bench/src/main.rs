@@ -6,6 +6,7 @@
 mod keccak;
 mod openssl;
 mod ph256;
+mod ph256_neon;
 
 use std::hint::black_box;
 use std::time::Instant;
@@ -73,19 +74,42 @@ fn checks() {
     let m: Vec<u8> = (0..1000).map(|i| i as u8).collect();
     let (mut a, mut b) = ([0u8; 200], [0u8; 200]);
     ph256::xof(&m, &mut a);
-    let mut h = ph256::Hasher::new();
+    let mut h = ph256::Hasher::<ph256::Scalar>::new();
     for c in m.chunks(37) {
         h.update(c);
     }
     h.finalize(&mut b);
     assert_eq!(a, b);
+    // The NEON permutation is the scalar one: random states, and the XOF.
+    let mut x = 0x0123_4567_89AB_CDEFu64;
+    for _ in 0..10_000 {
+        let mut s = [0u64; ph256::ROWS];
+        for w in s.iter_mut() {
+            x ^= x << 13;
+            x ^= x >> 7;
+            x ^= x << 17;
+            *w = x;
+        }
+        let mut t = s;
+        ph256::permute(&mut s);
+        ph256_neon::permute(&mut t);
+        assert_eq!(s, t, "NEON permutation differs");
+    }
+    for len in [0usize, 1, 63, 64, 65, 1000, 5000] {
+        let m: Vec<u8> = (0..len).map(|i| (i * 13 + 5) as u8).collect();
+        let (mut a, mut b) = ([0u8; 300], [0u8; 300]);
+        ph256::xof_with::<ph256::Scalar>(&m, &mut a);
+        ph256::xof_with::<ph256::Neon>(&m, &mut b);
+        assert_eq!(a, b, "NEON XOF differs at length {len}");
+    }
 }
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let mut ossl = openssl::Shake256::new();
     let algs: Vec<(&str, Box<dyn FnMut(&[u8], &mut [u8])>)> = vec![
-        ("PH-256.unconfirmed", Box::new(|m: &[u8], o: &mut [u8]| ph256::xof(m, o))),
+        ("PH-256 scalar", Box::new(|m: &[u8], o: &mut [u8]| ph256::xof(m, o))),
+        ("PH-256 NEON", Box::new(|m: &[u8], o: &mut [u8]| ph256::xof_with::<ph256::Neon>(m, o))),
         ("SHAKE256 portable Rust", Box::new(|m: &[u8], o: &mut [u8]| keccak::shake256(m, o))),
         ("SHAKE256 OpenSSL", Box::new(move |m: &[u8], o: &mut [u8]| ossl.xof(m, o))),
         ("PH-32.unconfirmed", Box::new(|m: &[u8], o: &mut [u8]| (ph32 as Alg)(m, o))),
@@ -107,15 +131,26 @@ fn main() {
     checks();
     println!("{}: checks passed; OpenSSL: {}", ph256::NAME, openssl::version());
     println!("state: PH-256 {} B, SHAKE256 200 B, PH-32 16 B; hasher object: PH-256 {} B",
-             std::mem::size_of::<ph256::State>(), std::mem::size_of::<ph256::Hasher>());
+             std::mem::size_of::<ph256::State>(), std::mem::size_of::<ph256::Hasher<ph256::Neon>>());
     let mut s = [0u64; ph256::ROWS];
     let p256 = time(&mut || ph256::permute(black_box(&mut s)));
+    let p256n = time(&mut || ph256_neon::permute(black_box(&mut s)));
+    let mut s2 = [1u64; ph256::ROWS];
+    let p256n2 = time(&mut || ph256_neon::permute2(black_box(&mut s), black_box(&mut s2)));
+    {
+        let (mut a, mut b, mut c, mut d) = ([7u64; 16], [9u64; 16], [7u64; 16], [9u64; 16]);
+        ph256_neon::permute2(&mut a, &mut b);
+        ph256::permute(&mut c);
+        ph256::permute(&mut d);
+        assert_eq!((a, b), (c, d), "interleaved NEON permutation differs");
+    }
+    println!("two PH-256 NEON permutations interleaved: {p256n2:.0} ns for both");
     let mut a = [0u64; 25];
     let pk = time(&mut || keccak::keccak_f(black_box(&mut a)));
     let mut s32 = [0u16; 8];
     let p32 = time(&mut || pherohash::permute(black_box(&mut s32)));
-    println!("permutation call: PH-256 {p256:.0} ns ({:.1} ns/round), Keccak-f[1600] portable {pk:.0} ns, PH-32 {p32:.0} ns",
-             p256 / ph256::ROUNDS as f64);
+    println!("permutation call: PH-256 scalar {p256:.0} ns ({:.1} ns/round), PH-256 NEON {p256n:.0} ns ({:.1} ns/round), Keccak-f[1600] portable {pk:.0} ns, PH-32 {p32:.0} ns",
+             p256 / ph256::ROUNDS as f64, p256n / ph256::ROUNDS as f64);
     let long = vec![0x5Au8; 1 << 20];
     println!("{:<24} {:>14} {:>16} {:>16}", "", "1 MiB (MB/s)", "64 B in (ns)", "1 KiB in (ns)");
     for (name, mut f) in algs {

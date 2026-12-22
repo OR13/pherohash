@@ -162,23 +162,41 @@ fn kappa16_inverse() -> Vec<u16> {
     inv
 }
 
+/// A way to compute the permutation: [`Scalar`] (this file) or NEON.
+pub trait Permutation {
+    fn permute(s: &mut State);
+}
+pub struct Scalar;
+impl Permutation for Scalar {
+    fn permute(s: &mut State) {
+        permute(s)
+    }
+}
+pub struct Neon;
+impl Permutation for Neon {
+    fn permute(s: &mut State) {
+        crate::ph256_neon::permute(s)
+    }
+}
+
 /// PH-256 sponge: SHAKE-style padding with the XOF domain byte 0x1F.
-pub struct Hasher {
+pub struct Hasher<P: Permutation = Scalar> {
     state: State,
     buf: [u8; RATE],
     pos: usize,
+    _p: core::marker::PhantomData<P>,
 }
 
-impl Hasher {
+impl<P: Permutation> Hasher<P> {
     pub fn new() -> Self {
-        Hasher { state: [0; ROWS], buf: [0; RATE], pos: 0 }
+        Hasher { state: [0; ROWS], buf: [0; RATE], pos: 0, _p: core::marker::PhantomData }
     }
     #[inline(always)]
     fn absorb_block(&mut self, block: &[u8]) {
         for i in 0..RATE / 8 {
             self.state[i] ^= u64::from_le_bytes(block[8 * i..8 * i + 8].try_into().unwrap());
         }
-        permute(&mut self.state);
+        P::permute(&mut self.state);
     }
     pub fn update(&mut self, mut data: &[u8]) {
         if self.pos > 0 {
@@ -212,14 +230,18 @@ impl Hasher {
                 *o = (self.state[j / 8] >> (8 * (j % 8))) as u8;
             }
             if chunks.peek().is_some() {
-                permute(&mut self.state);
+                P::permute(&mut self.state);
             }
         }
     }
 }
 
 pub fn xof(msg: &[u8], out: &mut [u8]) {
-    let mut h = Hasher::new();
+    xof_with::<Scalar>(msg, out)
+}
+
+pub fn xof_with<P: Permutation>(msg: &[u8], out: &mut [u8]) {
+    let mut h = Hasher::<P>::new();
     h.update(msg);
     h.finalize(out);
 }
