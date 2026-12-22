@@ -1893,6 +1893,10 @@ checked (<a href="#method" class="auto internal xref">Section 8.2</a>).<a href="
               <td class="text-left" rowspan="1" colspan="1">P8</td>
               <td class="text-left" rowspan="1" colspan="1">The division property, the standard method for finding zero sums, finds none on 7 or more rounds: for every start round, every set of 127 active input bits and every output bit, a division trail joins them within 7 rounds. This says what the method cannot show, not that no zero sum exists.</td>
             </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">P9</td>
+              <td class="text-left" rowspan="1" colspan="1">Four rounds have zero-sum partitions built from the middle. Take any middle state and any 42 directions that change only rows 3, 5 and 7. Over the 2^42 middle states they span, the inputs two rounds before and the outputs two rounds after both sum to zero, for every start round. Like P7, this is a limit on the design: it says where a zero sum certainly exists.</td>
+            </tr>
           </tbody>
         </table>
 </div>
@@ -1972,7 +1976,7 @@ nothing shows only that it found nothing.<a href="#section-7.3-1" class="pilcrow
           <tbody>
             <tr>
               <td class="text-left" rowspan="1" colspan="1">T1</td>
-              <td class="text-left" rowspan="1" colspan="1">Zero sums were found across 4 of the 44 rounds, starting from a middle state, and not across 5. No lower bound on the algebraic degree is proven.</td>
+              <td class="text-left" rowspan="1" colspan="1">Zero sums were found across 4 of the 44 rounds, starting from a middle state, and not across 5. P9 proves the 4-round case for sets of 2^42 middle states. No lower bound on the algebraic degree is proven.</td>
             </tr>
             <tr>
               <td class="text-left" rowspan="1" colspan="1">T2</td>
@@ -2170,7 +2174,7 @@ none of the six bounds rests on its certificates alone any more.<a href="#sectio
         <h3 id="name-other-lean-theorems">
 <a href="#section-8.3" class="section-number selfRef">8.3. </a><a href="#name-other-lean-theorems" class="section-name selfRef">Other Lean Theorems</a>
         </h3>
-<p id="section-8.3-1">Twenty-seven more statements about PH-32.unconfirmed are Lean theorems:<a href="#section-8.3-1" class="pilcrow">¶</a></p>
+<p id="section-8.3-1">Twenty-eight more statements about PH-32.unconfirmed are Lean theorems:<a href="#section-8.3-1" class="pilcrow">¶</a></p>
 <span id="name-lean-theorems-about-ph-32un"></span><div id="tab-lean">
 <table class="center" id="table-8">
           <caption>
@@ -2311,6 +2315,12 @@ none of the six bounds rests on its certificates alone any more.<a href="#sectio
 </td>
             </tr>
             <tr>
+              <td class="text-left" rowspan="1" colspan="1">Inside-out zero sums over 4 rounds: for every start round, middle state and 42 directions that change only rows 3, 5 and 7, the inputs two rounds before and the outputs two rounds after the 2^42 middle states both sum to zero in every row. The degree rules bound two rounds forwards by 41 from those rows, and two rounds backwards by 35 (kappa's inverse has degree 5)</td>
+              <td class="text-left" rowspan="1" colspan="1">
+                <code>inside_out</code>
+</td>
+            </tr>
+            <tr>
               <td class="text-left" rowspan="1" colspan="1">For every start round, every set of 127 active input bits (all but one) and every output bit, a 7-round division trail joins them, in the conventional bit-based division property: kappa and the hunts by their polynomials, leak and spread by invertible submatrices. Checked by <code>native_decide</code>; the trails come from <code>tools/integral.py</code>
 </td>
               <td class="text-left" rowspan="1" colspan="1">
@@ -2434,7 +2444,12 @@ key does not have. A3 therefore stays an assumption. The measured
 proven: at most 12 after one round and 108 after two
 (<code>two_rounds_degree</code>), so zero sums certainly exist over two rounds.
 From three rounds on the same rules give more than 127, the most a
-permutation of 128 bits can have, and say nothing. A lower bound on
+permutation of 128 bits can have, and say nothing. Run from the
+middle, the rules reach two rounds in each direction: from 2^42 middle
+states that vary only rows 3, 5 and 7, both the inputs two rounds
+before and the outputs two rounds after sum to zero (<code>inside_out</code>), a
+zero-sum partition of 4 rounds. A third round in either direction
+gives more than 127 from any choice of rows. A lower bound on
 the degree, which is what would rule zero sums out, is not proven,
 and no direct way to prove one for a 128-bit permutation is known to
 the author. Zero sums were observed on up to 4 rounds (<a href="#evidence" class="auto internal xref">Section 9</a>).
@@ -2533,9 +2548,12 @@ about differentials that were not sampled.<a href="#section-9-4.2.1" class="pilc
 real 3-round trail weighing between 26 and 36 bits is not excluded.<a href="#section-9-4.3.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="section-9-4.4">
-          <p id="section-9-4.4.1"><strong>Zero sums reach the furthest,</strong> 4 of the 44 rounds. Two of those
-rounds are proven (<a href="#lean" class="auto internal xref">Section 8.3</a>: degree at most 108); the rest is a
-measurement. No lower bound on the algebraic degree is proven, so
+          <p id="section-9-4.4.1"><strong>Zero sums reach the furthest,</strong> 4 of the 44 rounds, and all 4 are
+proven from the middle (<a href="#lean" class="auto internal xref">Section 8.3</a>: <code>inside_out</code>, with sets of 2^42).
+Measured, the outputs side vanishes much sooner: varying the bits of
+row 3 and then row 5, the outputs two rounds forward summed to zero
+for every set of 2^15 to 2^26 middle states tried, while the inputs
+two rounds back did not sum to zero for any set up to 2^26. No lower bound on the algebraic degree is proven, so
 this is not a limit; the division property finds nothing on 7 or more
 rounds (<a href="#lean" class="auto internal xref">Section 8.3</a>).<a href="#section-9-4.4.1" class="pilcrow">¶</a></p>
 </li>

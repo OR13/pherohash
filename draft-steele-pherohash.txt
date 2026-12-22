@@ -431,48 +431,55 @@ Table of Contents
    Each of these is a Lean theorem (Section 8.3), or a solver proof that
    Lean checked (Section 8.2).
 
-   +====+==============================================================+
-   | #  | Statement                                                    |
-   +====+==============================================================+
-   | P1 | The permutation is a bijection.                              |
-   +----+--------------------------------------------------------------+
-   | P2 | Every pair of different inputs follows, through the          |
-   |    | 44 rounds, a differential trail that the model               |
-   |    | allows, and every such trail weighs at least 440             |
-   |    | bits.                                                        |
-   +----+--------------------------------------------------------------+
-   | P3 | Every linear trail through the 44 rounds that the            |
-   |    | model allows weighs at least 418 bits.  A round the          |
-   |    | model refuses has a step with correlation exactly            |
-   |    | zero.                                                        |
-   +----+--------------------------------------------------------------+
-   | P4 | One step at a time, the model does not undercount a          |
-   |    | differential trail: a React step with a difference           |
-   |    | in a cell is followed by fewer than a quarter of             |
-   |    | that cell's values, and a Hunt step by exactly the           |
-   |    | states with as many bits fixed as the model charges.         |
-   +----+--------------------------------------------------------------+
-   | P5 | Padding is one-to-one.  Two different messages leave         |
-   |    | the sponge in the same state only if, earlier, their         |
-   |    | runs were in different states with the same 64-bit           |
-   |    | capacity part, or one run was back in the starting           |
-   |    | state.                                                       |
-   +----+--------------------------------------------------------------+
-   | P6 | No round treats the grid the same after it is moved:         |
-   |    | every nonzero move changes every round constant.             |
-   +----+--------------------------------------------------------------+
-   | P7 | Two rounds in a row have algebraic degree at most            |
-   |    | 108, so their outputs sum to zero over any 109               |
-   |    | directions.  This is a limit on the design, not a            |
-   |    | strength: it says where a zero sum certainly exists.         |
-   +----+--------------------------------------------------------------+
-   | P8 | The division property, the standard method for               |
-   |    | finding zero sums, finds none on 7 or more rounds:           |
-   |    | for every start round, every set of 127 active input         |
-   |    | bits and every output bit, a division trail joins            |
-   |    | them within 7 rounds.  This says what the method             |
-   |    | cannot show, not that no zero sum exists.                    |
-   +----+--------------------------------------------------------------+
+      +====+========================================================+
+      | #  | Statement                                              |
+      +====+========================================================+
+      | P1 | The permutation is a bijection.                        |
+      +----+--------------------------------------------------------+
+      | P2 | Every pair of different inputs follows, through the 44 |
+      |    | rounds, a differential trail that the model allows,    |
+      |    | and every such trail weighs at least 440 bits.         |
+      +----+--------------------------------------------------------+
+      | P3 | Every linear trail through the 44 rounds that the      |
+      |    | model allows weighs at least 418 bits.  A round the    |
+      |    | model refuses has a step with correlation exactly      |
+      |    | zero.                                                  |
+      +----+--------------------------------------------------------+
+      | P4 | One step at a time, the model does not undercount a    |
+      |    | differential trail: a React step with a difference in  |
+      |    | a cell is followed by fewer than a quarter of that     |
+      |    | cell's values, and a Hunt step by exactly the states   |
+      |    | with as many bits fixed as the model charges.          |
+      +----+--------------------------------------------------------+
+      | P5 | Padding is one-to-one.  Two different messages leave   |
+      |    | the sponge in the same state only if, earlier, their   |
+      |    | runs were in different states with the same 64-bit     |
+      |    | capacity part, or one run was back in the starting     |
+      |    | state.                                                 |
+      +----+--------------------------------------------------------+
+      | P6 | No round treats the grid the same after it is moved:   |
+      |    | every nonzero move changes every round constant.       |
+      +----+--------------------------------------------------------+
+      | P7 | Two rounds in a row have algebraic degree at most 108, |
+      |    | so their outputs sum to zero over any 109 directions.  |
+      |    | This is a limit on the design, not a strength: it says |
+      |    | where a zero sum certainly exists.                     |
+      +----+--------------------------------------------------------+
+      | P8 | The division property, the standard method for finding |
+      |    | zero sums, finds none on 7 or more rounds: for every   |
+      |    | start round, every set of 127 active input bits and    |
+      |    | every output bit, a division trail joins them within 7 |
+      |    | rounds.  This says what the method cannot show, not    |
+      |    | that no zero sum exists.                               |
+      +----+--------------------------------------------------------+
+      | P9 | Four rounds have zero-sum partitions built from the    |
+      |    | middle.  Take any middle state and any 42 directions   |
+      |    | that change only rows 3, 5 and 7.  Over the 2^42       |
+      |    | middle states they span, the inputs two rounds before  |
+      |    | and the outputs two rounds after both sum to zero, for |
+      |    | every start round.  Like P7, this is a limit on the    |
+      |    | design: it says where a zero sum certainly exists.     |
+      +----+--------------------------------------------------------+
 
                    Table 4: Proven for PH-32.unconfirmed
 
@@ -526,24 +533,23 @@ Table of Contents
    These rest on experiments (Section 9).  An experiment that finds
    nothing shows only that it found nothing.
 
-        +====+===================================================+
-        | #  | Observation                                       |
-        +====+===================================================+
-        | T1 | Zero sums were found across 4 of the 44 rounds,   |
-        |    | starting from a middle state, and not across 5.   |
-        |    | No lower bound on the algebraic degree is proven. |
-        +----+---------------------------------------------------+
-        | T2 | No real trail found was lighter than the model    |
-        |    | says, and measured differentials matched their    |
-        |    | best trails.                                      |
-        +----+---------------------------------------------------+
-        | T3 | A SAT solver found a preimage and a collision for |
-        |    | 1 round at once, and none for 2 rounds in 600     |
-        |    | seconds.                                          |
-        +----+---------------------------------------------------+
-        | T4 | After 3 rounds, every output bit flips with rate  |
-        |    | close to 1/2 when one input bit flips.            |
-        +----+---------------------------------------------------+
+     +====+=========================================================+
+     | #  | Observation                                             |
+     +====+=========================================================+
+     | T1 | Zero sums were found across 4 of the 44 rounds,         |
+     |    | starting from a middle state, and not across 5.  P9     |
+     |    | proves the 4-round case for sets of 2^42 middle states. |
+     |    | No lower bound on the algebraic degree is proven.       |
+     +----+---------------------------------------------------------+
+     | T2 | No real trail found was lighter than the model says,    |
+     |    | and measured differentials matched their best trails.   |
+     +----+---------------------------------------------------------+
+     | T3 | A SAT solver found a preimage and a collision for 1     |
+     |    | round at once, and none for 2 rounds in 600 seconds.    |
+     +----+---------------------------------------------------------+
+     | T4 | After 3 rounds, every output bit flips with rate close  |
+     |    | to 1/2 when one input bit flips.                        |
+     +----+---------------------------------------------------------+
 
                        Table 6: Tested, not proven
 
@@ -678,7 +684,7 @@ Table of Contents
 
 8.3.  Other Lean Theorems
 
-   Twenty-seven more statements about PH-32.unconfirmed are Lean
+   Twenty-eight more statements about PH-32.unconfirmed are Lean
    theorems:
 
     +==================================+==============================+
@@ -792,6 +798,19 @@ Table of Contents
     | directions; so the outputs of    |                              |
     | two rounds sum to zero over any  |                              |
     | 109 directions                   |                              |
+    +----------------------------------+------------------------------+
+    | Inside-out zero sums over 4      | inside_out                   |
+    | rounds: for every start round,   |                              |
+    | middle state and 42 directions   |                              |
+    | that change only rows 3, 5 and   |                              |
+    | 7, the inputs two rounds before  |                              |
+    | and the outputs two rounds after |                              |
+    | the 2^42 middle states both sum  |                              |
+    | to zero in every row.  The       |                              |
+    | degree rules bound two rounds    |                              |
+    | forwards by 41 from those rows,  |                              |
+    | and two rounds backwards by 35   |                              |
+    | (kappa's inverse has degree 5)   |                              |
     +----------------------------------+------------------------------+
     | For every start round, every set | integral_seven               |
     | of 127 active input bits (all    |                              |
@@ -914,12 +933,17 @@ Table of Contents
       is proven: at most 12 after one round and 108 after two
       (two_rounds_degree), so zero sums certainly exist over two rounds.
       From three rounds on the same rules give more than 127, the most a
-      permutation of 128 bits can have, and say nothing.  A lower bound
-      on the degree, which is what would rule zero sums out, is not
-      proven, and no direct way to prove one for a 128-bit permutation
-      is known to the author.  Zero sums were observed on up to 4 rounds
-      (Section 9).  The division property, the usual way to find zero
-      sums, finds none on 7 or more rounds (Section 8.3:
+      permutation of 128 bits can have, and say nothing.  Run from the
+      middle, the rules reach two rounds in each direction: from 2^42
+      middle states that vary only rows 3, 5 and 7, both the inputs two
+      rounds before and the outputs two rounds after sum to zero
+      (inside_out), a zero-sum partition of 4 rounds.  A third round in
+      either direction gives more than 127 from any choice of rows.  A
+      lower bound on the degree, which is what would rule zero sums out,
+      is not proven, and no direct way to prove one for a 128-bit
+      permutation is known to the author.  Zero sums were observed on up
+      to 4 rounds (Section 9).  The division property, the usual way to
+      find zero sums, finds none on 7 or more rounds (Section 8.3:
       integral_seven); that is a limit of the method, and other ways to
       find zero sums are not covered.
 
@@ -1006,9 +1030,13 @@ Table of Contents
       a real 3-round trail weighing between 26 and 36 bits is not
       excluded.
 
-   *  *Zero sums reach the furthest,* 4 of the 44 rounds.  Two of those
-      rounds are proven (Section 8.3: degree at most 108); the rest is a
-      measurement.  No lower bound on the algebraic degree is proven, so
+   *  *Zero sums reach the furthest,* 4 of the 44 rounds, and all 4 are
+      proven from the middle (Section 8.3: inside_out, with sets of
+      2^42).  Measured, the outputs side vanishes much sooner: varying
+      the bits of row 3 and then row 5, the outputs two rounds forward
+      summed to zero for every set of 2^15 to 2^26 middle states tried,
+      while the inputs two rounds back did not sum to zero for any set
+      up to 2^26.  No lower bound on the algebraic degree is proven, so
       this is not a limit; the division property finds nothing on 7 or
       more rounds (Section 8.3).
 
