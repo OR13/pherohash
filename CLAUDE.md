@@ -24,7 +24,7 @@ security statement may mention it.
 ## Layout
 
 - `bench/`: PH-256.unconfirmed (`designs/ph-256.txt`, parameters drawn
-  from a fixed seed) and the speed and memory comparison with SHAKE256
+  from a fixed seed, then tuned by a search on the trail model) and the speed and memory comparison with SHAKE256
   (`bench/README.md`). A crate of its own, outside CI.
 
 - `draft-steele-pherohash.md`: the only draft. It specifies the algorithm
