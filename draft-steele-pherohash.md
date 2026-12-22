@@ -462,6 +462,7 @@ checked ({{method}}).
 | P6 | No round treats the grid the same after it is moved: every nonzero move changes every round constant. |
 | P7 | Two rounds in a row have algebraic degree at most 108, so their outputs sum to zero over any 109 directions. This is a limit on the design, not a strength: it says where a zero sum certainly exists. |
 | P8 | The division property, the standard method for finding zero sums, finds none on 7 or more rounds: for every start round, every set of 127 active input bits and every output bit, a division trail joins them within 7 rounds. This says what the method cannot show, not that no zero sum exists. |
+| P9 | Four rounds have zero-sum partitions built from the middle. Take any middle state and any 42 directions that change only rows 3, 5 and 7. Over the 2^42 middle states they span, the inputs two rounds before and the outputs two rounds after both sum to zero, for every start round. Like P7, this is a limit on the design: it says where a zero sum certainly exists. |
 {: #tab-proven title="Proven for PH-32.unconfirmed"}
 
 ## Assumed
@@ -486,7 +487,7 @@ nothing shows only that it found nothing.
 
 | # | Observation |
 |---|---|
-| T1 | Zero sums were found across 4 of the 44 rounds, starting from a middle state, and not across 5. No lower bound on the algebraic degree is proven. |
+| T1 | Zero sums were found across 4 of the 44 rounds, starting from a middle state, and not across 5. P9 proves the 4-round case for sets of 2^42 middle states. No lower bound on the algebraic degree is proven. |
 | T2 | No real trail found was lighter than the model says, and measured differentials matched their best trails. |
 | T3 | A SAT solver found a preimage and a collision for 1 round at once, and none for 2 rounds in 600 seconds. |
 | T4 | After 3 rounds, every output bit flips with rate close to 1/2 when one input bit flips. |
@@ -594,7 +595,7 @@ none of the six bounds rests on its certificates alone any more.
 
 ## Other Lean Theorems {#lean}
 
-Twenty-seven more statements about PH-32.unconfirmed are Lean theorems:
+Twenty-eight more statements about PH-32.unconfirmed are Lean theorems:
 
 | Statement | Theorem |
 |---|---|
@@ -619,6 +620,7 @@ Twenty-seven more statements about PH-32.unconfirmed are Lean theorems:
 | Two different messages that leave the sponge in the same state after absorbing: earlier, the two runs were in different states with the same capacity part, or one run was back in the starting state | `absorb_collision`, `message_collision` |
 | As polynomials in the input bits, every output bit of one round has degree at most 12, and of two rounds in a row at most 108, for every start round | `one_round`, `two_rounds_degree` |
 | A function of degree at most `d` sums to zero over any `d + 1` directions; so the outputs of two rounds sum to zero over any 109 directions | `zero_sum`, `two_rounds_zero_sum` |
+| Inside-out zero sums over 4 rounds: for every start round, middle state and 42 directions that change only rows 3, 5 and 7, the inputs two rounds before and the outputs two rounds after the 2^42 middle states both sum to zero in every row. The degree rules bound two rounds forwards by 41 from those rows, and two rounds backwards by 35 (kappa's inverse has degree 5) | `inside_out` |
 | For every start round, every set of 127 active input bits (all but one) and every output bit, a 7-round division trail joins them, in the conventional bit-based division property: kappa and the hunts by their polynomials, leak and spread by invertible submatrices. Checked by `native_decide`; the trails come from `tools/integral.py` | `integral_seven` |
 | A round of a linear trail that the model refuses has a step with correlation exactly zero: React, or one of the four hunts | `refused` |
 | A differential Hunt step the model allows is followed by exactly the states with certain bits fixed, as many bits as the model charges (gates with a difference, less tied pairs) | `follows_iff`, `fixed_count` |
@@ -697,7 +699,12 @@ compiled evaluation inside Lean, with the same verified checker as the certifica
   proven: at most 12 after one round and 108 after two
   (`two_rounds_degree`), so zero sums certainly exist over two rounds.
   From three rounds on the same rules give more than 127, the most a
-  permutation of 128 bits can have, and say nothing. A lower bound on
+  permutation of 128 bits can have, and say nothing. Run from the
+  middle, the rules reach two rounds in each direction: from 2^42 middle
+  states that vary only rows 3, 5 and 7, both the inputs two rounds
+  before and the outputs two rounds after sum to zero (`inside_out`), a
+  zero-sum partition of 4 rounds. A third round in either direction
+  gives more than 127 from any choice of rows. A lower bound on
   the degree, which is what would rule zero sums out, is not proven,
   and no direct way to prove one for a 128-bit permutation is known to
   the author. Zero sums were observed on up to 4 rounds ({{evidence}}).
@@ -752,9 +759,12 @@ What this adds to {{analysis}}:
   about differentials that were not sampled.
 * **The 3-round search is incomplete.** The solver ran out of time, so a
   real 3-round trail weighing between 26 and 36 bits is not excluded.
-* **Zero sums reach the furthest,** 4 of the 44 rounds. Two of those
-  rounds are proven ({{lean}}: degree at most 108); the rest is a
-  measurement. No lower bound on the algebraic degree is proven, so
+* **Zero sums reach the furthest,** 4 of the 44 rounds, and all 4 are
+  proven from the middle ({{lean}}: `inside_out`, with sets of 2^42).
+  Measured, the outputs side vanishes much sooner: varying the bits of
+  row 3 and then row 5, the outputs two rounds forward summed to zero
+  for every set of 2^15 to 2^26 middle states tried, while the inputs
+  two rounds back did not sum to zero for any set up to 2^26. No lower bound on the algebraic degree is proven, so
   this is not a limit; the division property finds nothing on 7 or more
   rounds ({{lean}}).
 * **The generic attack is unchanged.** A collision costs about 2^32 calls

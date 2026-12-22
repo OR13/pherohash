@@ -68,8 +68,8 @@ in its Security Claims section with what is proven, assumed and tested.
 | The permutation is a bijection | **Lean theorem**, with an explicit inverse (`permuteInv_permute`, `permute_permuteInv`) |
 | Leak, spread and add constant pass differences and linear masks through exactly | **Lean theorem** (`Linear.lean`, `Masks.lean`) |
 | Round constants break all 15 translations in every round | **Lean theorem** (`constants_break_translations`) |
-| Degree | upper bounds only, **Lean theorem** (`Degree.lean`): 12 after one round, 108 after two, then the trivial 127; zero sums over 109 directions exist for 2 rounds (`two_rounds_zero_sum`). No lower bound: proves nothing about the true degree |
-| Integral distinguishers | the division property finds none on 7 or more rounds (`integral_seven`); zero sums seen up to 4 rounds in tests, proven for 2 |
+| Degree | upper bounds only, **Lean theorem** (`Degree.lean`): 12 after one round, 108 after two, then the trivial 127; zero sums over 109 directions exist for 2 rounds (`two_rounds_zero_sum`); from the middle, zero-sum partitions of 4 rounds over 2^42 states (`InsideOut.lean`, `inside_out`: 2 rounds forwards at degree 41, 2 backwards at 35). No lower bound: proves nothing about the true degree |
+| Integral distinguishers | the division property finds none on 7 or more rounds (`integral_seven`); zero sums seen up to 4 rounds in tests, proven for 4 from the middle |
 | Any security level | **not claimed** |
 
 The `Bounds` library (all trail bounds, sponge and degree facts) is not

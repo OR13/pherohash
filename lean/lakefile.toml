@@ -10,7 +10,7 @@ name = "PheroHash"
 # Not a default target and not built in CI: run `lake build Bounds`.
 [[lean_lib]]
 name = "Bounds"
-roots = ["PheroHash.Bound", "PheroHash.Bound.Four", "PheroHash.LinBound", "PheroHash.Bound.LinFour", "PheroHash.Sponge", "PheroHash.Degree", "PheroHash.Integral"]
+roots = ["PheroHash.Bound", "PheroHash.Bound.Four", "PheroHash.LinBound", "PheroHash.Bound.LinFour", "PheroHash.Sponge", "PheroHash.Degree", "PheroHash.InsideOut", "PheroHash.Integral"]
 
 # The size-independent proofs (any grid side, any number of chemicals)
 # and PH-32.unconfirmed as an instance of them. Not a default target and

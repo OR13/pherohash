@@ -40,7 +40,7 @@ lake build General             # size-independent invertibility, degree rules an
                                # facts (PheroHash/General/), with PH-32.unconfirmed shown
                                # as an instance; not a default target, not in CI; seconds
 lake build Bounds              # trail bounds, sponge, degree and integral facts (Bound.lean,
-                               # LinBound.lean, Sponge.lean, Degree.lean, Integral.lean,
+                               # LinBound.lean, Sponge.lean, Degree.lean, InsideOut.lean, Integral.lean,
                                # Bound/Four.lean, Bound/LinFour.lean);
                                # not a default target, not in CI. Without the 4-round
                                # files: a few minutes, about 4 GB of proofs under .lake.
