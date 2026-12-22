@@ -1,8 +1,8 @@
 # PH-256.unconfirmed against SHAKE256: speed and memory
 
 PH-256.unconfirmed is PheroHash scaled to SHAKE256's capacity, built only to
-compare speed and memory. **Nothing about it is proven or tested for
-security.** Its parameters (`../designs/ph-256.txt`) were drawn at random
+compare speed and memory. **Nothing about it is proven or analysed for
+security** (one solver trial below checks only that the tools scale). Its parameters (`../designs/ph-256.txt`) were drawn at random
 from a fixed seed, not searched or analysed, and it keeps PH-32's 44 rounds.
 It is not in the draft, the Lean model or CI.
 
@@ -63,6 +63,24 @@ where both rows rotate alike) changed nothing measurable.
 The portable SHAKE256 is a textbook Keccak in the same style, checked
 against OpenSSL and the FIPS 202 example. PH-32's code computes its
 moves at run time, so its figures are not comparable per bit.
+
+## Solver trial (2026-12-21): does the trail solver cope with 1024 bits?
+
+`src/bin/trail.rs` is the differential trail model of `../rust/src/eco.rs`
+for any grid and number of chemicals. For PH-32.unconfirmed it writes
+byte for byte the CNF that `eco cnf` writes (checked for 2 rounds and for
+3 rounds at three start rounds). On PH-256.unconfirmed's 2-round model
+(55,000 variables, 120,000 clauses, under 1 MB) each CaDiCaL call took 2
+to 37 s and at most 70 MB of memory, for every one of the 8 start rounds
+of the drift period; the UNSAT answer at start round 0 with an LRAT proof
+took 37 s and wrote a 975 MB proof. The model's lightest 2-round trail
+weighed 12 bits at every start round. This is a solver trial, not a
+result: the proof was not checked by Lean, PH-256.unconfirmed has no Lean
+model, and no security statement rests on it.
+
+```sh
+cargo run --release --bin trail -- cnf ../designs/ph-256.txt 2 12 > f.cnf  # "a 2-round trail of <= 11 bits"
+```
 
 ## Run
 
