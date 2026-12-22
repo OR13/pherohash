@@ -683,7 +683,15 @@ compiled evaluation inside Lean, with the same verified checker as the certifica
   correlation is the sum over linear trails.
 * **Many trails at once.** kappa maps one input difference to between 12
   and 99 output differences, so one model trail stands for many real ones.
-  Single-trail bounds do not bound a differential or a linear hull.
+  Single-trail bounds do not bound a differential or a linear hull, and
+  no proof of A3 is in reach with the methods used here. Over one round,
+  the four rows Hunt never writes give a bound that covers all trails
+  at once, but only 0.83 bits per active cell, against 2.19 for one
+  trail; the linear version gives nothing. Over more rounds, the usual
+  proofs assume independent round keys, which a permutation without a
+  key does not have. A3 therefore stays an assumption. The measured
+  2-round and 3-round differentials matched their best trails
+  ({{evidence}}).
 * **Algebraic attacks.** Only an upper bound on the algebraic degree is
   proven: at most 12 after one round and 108 after two
   (`two_rounds_degree`), so zero sums certainly exist over two rounds.

@@ -132,8 +132,18 @@ What is left is not trusted code but assumptions, harder to prove:
       `integral_seven`; trails from `tools/integral.py`, checked by
       `native_decide`). A limit of the method only: exact monomial
       counting and other cubes are not covered.
-- [ ] **Differentials and linear hulls (A3)**, not only single trails:
-      with 16 cells, summing over the trails of a window may be feasible.
+- [x] **Differentials and linear hulls (A3)**: not provable with this
+      toolchain; tried 2026-12-21 and set aside. Over one round, the four
+      rows Hunt never writes (0, 2, 3, 6) give a real bound covering
+      every trail, but a weak one: at most 144 of 256 values per active
+      cell (2^-0.83), against 56 (2^-2.19) for one trail. The linear
+      version (row 4 keeps its mask) gives nothing. Over two or more
+      rounds, a differential of an unkeyed permutation is a count over
+      2^128 states with dependent rounds; the usual proofs assume
+      independent round keys, which PH-32.unconfirmed has not, and core
+      Lean has no counting framework (the same gap as A1). A3 stays an
+      assumption; the measurements at 2 and 3 rounds (evidence) found no
+      clustering.
 - [ ] Trail bounds over 5 rounds: probably out of reach (the 4-round
       differential statements already need 43 GB of memory each).
 - [x] Round constants break the translation symmetry (`Constants.lean`).
