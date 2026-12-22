@@ -1889,6 +1889,10 @@ checked (<a href="#method" class="auto internal xref">Section 8.2</a>).<a href="
               <td class="text-left" rowspan="1" colspan="1">P7</td>
               <td class="text-left" rowspan="1" colspan="1">Two rounds in a row have algebraic degree at most 108, so their outputs sum to zero over any 109 directions. This is a limit on the design, not a strength: it says where a zero sum certainly exists.</td>
             </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">P8</td>
+              <td class="text-left" rowspan="1" colspan="1">The division property, the standard method for finding zero sums, finds none on 7 or more rounds: for every start round, every set of 127 active input bits and every output bit, a division trail joins them within 7 rounds. This says what the method cannot show, not that no zero sum exists.</td>
+            </tr>
           </tbody>
         </table>
 </div>
@@ -2002,7 +2006,7 @@ No such proof exists for any concrete hash function.<a href="#section-7.4-1.1.1"
 </li>
           <li class="normal" id="section-7.4-1.3">
             <p id="section-7.4-1.3.1">Anything about attacks outside the lists above: algebraic attacks
-beyond T1, the division property, rebound and other attacks that
+beyond T1 and P8 (P8 covers only what the division property finds), rebound and other attacks that
 start in the middle, invariant subspaces, and attacks not yet known.<a href="#section-7.4-1.3.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-7.4-1.4">
@@ -2166,7 +2170,7 @@ none of the six bounds rests on its certificates alone any more.<a href="#sectio
         <h3 id="name-other-lean-theorems">
 <a href="#section-8.3" class="section-number selfRef">8.3. </a><a href="#name-other-lean-theorems" class="section-name selfRef">Other Lean Theorems</a>
         </h3>
-<p id="section-8.3-1">Twenty-six more statements about PH-32.unconfirmed are Lean theorems:<a href="#section-8.3-1" class="pilcrow">¶</a></p>
+<p id="section-8.3-1">Twenty-seven more statements about PH-32.unconfirmed are Lean theorems:<a href="#section-8.3-1" class="pilcrow">¶</a></p>
 <span id="name-lean-theorems-about-ph-32un"></span><div id="tab-lean">
 <table class="center" id="table-8">
           <caption>
@@ -2307,6 +2311,13 @@ none of the six bounds rests on its certificates alone any more.<a href="#sectio
 </td>
             </tr>
             <tr>
+              <td class="text-left" rowspan="1" colspan="1">For every start round, every set of 127 active input bits (all but one) and every output bit, a 7-round division trail joins them, in the conventional bit-based division property: kappa and the hunts by their polynomials, leak and spread by invertible submatrices. Checked by <code>native_decide</code>; the trails come from <code>tools/integral.py</code>
+</td>
+              <td class="text-left" rowspan="1" colspan="1">
+                <code>integral_seven</code>
+</td>
+            </tr>
+            <tr>
               <td class="text-left" rowspan="1" colspan="1">A round of a linear trail that the model refuses has a step with correlation exactly zero: React, or one of the four hunts</td>
               <td class="text-left" rowspan="1" colspan="1">
                 <code>refused</code>
@@ -2418,8 +2429,10 @@ From three rounds on the same rules give more than 127, the most a
 permutation of 128 bits can have, and say nothing. A lower bound on
 the degree, which is what would rule zero sums out, is not proven,
 and no direct way to prove one for a 128-bit permutation is known to
-the author. Zero sums were observed on up to 4 rounds (<a href="#evidence" class="auto internal xref">Section 9</a>);
-the division property is not analysed.<a href="#section-8.4-1.5.1" class="pilcrow">¶</a></p>
+the author. Zero sums were observed on up to 4 rounds (<a href="#evidence" class="auto internal xref">Section 9</a>).
+The division property, the usual way to find zero sums, finds none on
+7 or more rounds (<a href="#lean" class="auto internal xref">Section 8.3</a>: <code>integral_seven</code>); that is a limit of the
+method, and other ways to find zero sums are not covered.<a href="#section-8.4-1.5.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-8.4-1.6">
             <p id="section-8.4-1.6.1"><strong>Symmetry.</strong> Without constants, every step commutes with moving all
@@ -2515,7 +2528,8 @@ real 3-round trail weighing between 26 and 36 bits is not excluded.<a href="#sec
           <p id="section-9-4.4.1"><strong>Zero sums reach the furthest,</strong> 4 of the 44 rounds. Two of those
 rounds are proven (<a href="#lean" class="auto internal xref">Section 8.3</a>: degree at most 108); the rest is a
 measurement. No lower bound on the algebraic degree is proven, so
-this is not a limit.<a href="#section-9-4.4.1" class="pilcrow">¶</a></p>
+this is not a limit; the division property finds nothing on 7 or more
+rounds (<a href="#lean" class="auto internal xref">Section 8.3</a>).<a href="#section-9-4.4.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="section-9-4.5">
           <p id="section-9-4.5.1"><strong>The generic attack is unchanged.</strong> A collision costs about 2^32 calls
