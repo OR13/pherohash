@@ -2419,7 +2419,15 @@ correlation is the sum over linear trails.<a href="#section-8.4-1.3.3" class="pi
           <li class="normal" id="section-8.4-1.4">
             <p id="section-8.4-1.4.1"><strong>Many trails at once.</strong> kappa maps one input difference to between 12
 and 99 output differences, so one model trail stands for many real ones.
-Single-trail bounds do not bound a differential or a linear hull.<a href="#section-8.4-1.4.1" class="pilcrow">¶</a></p>
+Single-trail bounds do not bound a differential or a linear hull, and
+no proof of A3 is in reach with the methods used here. Over one round,
+the four rows Hunt never writes give a bound that covers all trails
+at once, but only 0.83 bits per active cell, against 2.19 for one
+trail; the linear version gives nothing. Over more rounds, the usual
+proofs assume independent round keys, which a permutation without a
+key does not have. A3 therefore stays an assumption. The measured
+2-round and 3-round differentials matched their best trails
+(<a href="#evidence" class="auto internal xref">Section 9</a>).<a href="#section-8.4-1.4.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-8.4-1.5">
             <p id="section-8.4-1.5.1"><strong>Algebraic attacks.</strong> Only an upper bound on the algebraic degree is
