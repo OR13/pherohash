@@ -37,14 +37,15 @@ informative:
     date: 1995
     seriesinfo:
       "PhD thesis": "KU Leuven"
-  KK26:
-    title: "TODO: confirm title (invertibility of kappa-like shift-invariant maps)"
+  KK25:
+    title: "There are siblings of chi which are permutations for n even"
+    target: https://arxiv.org/abs/2509.24839
     author:
       - name: Björn Kriepke
       - name: Gohar Kyureghyan
-    date: 2026
+    date: 2025
     seriesinfo:
-      "Designs, Codes and Cryptography": ""
+      arXiv: "2509.24839"
   SPONGE:
     title: "Cryptographic sponge functions"
     target: https://keccak.team/files/CSF-0.1.pdf
@@ -156,7 +157,7 @@ its strength is either proven or labelled as evidence.
 Cellular automata were largely abandoned as a basis for cryptographic
 primitives after Wolfram's Rule 30 generator was broken {{MS91}}. Daemen
 described a degree-3 rule, here called kappa, that is invertible on every
-ring whose size is not a multiple of 6 {{DAEMEN95}} {{KK26}}. PheroHash uses
+ring whose size is not a multiple of 6 {{DAEMEN95}} {{KK25}}. PheroHash uses
 kappa on rings of 8 bits.
 
 No general theorem bounds the trails of such a design, so bounds are proven
@@ -383,7 +384,7 @@ This is proven in Lean for the reference model, with an explicit inverse
 state. The reasons, step by step:
 
 * kappa is a bijection on a ring of 8 bits, because 8 is not a multiple of
-  6 {{KK26}}.
+  6 {{KK25}}.
 * A hunt changes row `p` by a function of rows `q` and `o`, neither equal to
   `p`.
 * A leak step changes one row by a function of a different row.
