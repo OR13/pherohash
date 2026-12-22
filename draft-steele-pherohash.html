@@ -1298,7 +1298,7 @@ its strength is either proven or labelled as evidence.<a href="#section-1-1" cla
 <p id="section-1-2">Cellular automata were largely abandoned as a basis for cryptographic
 primitives after Wolfram's Rule 30 generator was broken <span>[<a href="#MS91" class="cite xref">MS91</a>]</span>. Daemen
 described a degree-3 rule, here called kappa, that is invertible on every
-ring whose size is not a multiple of 6 <span>[<a href="#DAEMEN95" class="cite xref">DAEMEN95</a>]</span> <span>[<a href="#KK26" class="cite xref">KK26</a>]</span>. PheroHash uses
+ring whose size is not a multiple of 6 <span>[<a href="#DAEMEN95" class="cite xref">DAEMEN95</a>]</span> <span>[<a href="#KK25" class="cite xref">KK25</a>]</span>. PheroHash uses
 kappa on rings of 8 bits.<a href="#section-1-2" class="pilcrow">¶</a></p>
 <p id="section-1-3">No general theorem bounds the trails of such a design, so bounds are proven
 case by case with a SAT solver and checked in Lean. That is only practical
@@ -1748,7 +1748,7 @@ state. The reasons, step by step:<a href="#section-5.7-1" class="pilcrow">¶</a>
 <ul class="normal">
 <li class="normal" id="section-5.7-2.1">
             <p id="section-5.7-2.1.1">kappa is a bijection on a ring of 8 bits, because 8 is not a multiple of
-6 <span>[<a href="#KK26" class="cite xref">KK26</a>]</span>.<a href="#section-5.7-2.1.1" class="pilcrow">¶</a></p>
+6 <span>[<a href="#KK25" class="cite xref">KK25</a>]</span>.<a href="#section-5.7-2.1.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-5.7-2.2">
             <p id="section-5.7-2.2.1">A hunt changes row <code>p</code> by a function of rows <code>q</code> and <code>o</code>, neither equal to
@@ -2606,9 +2606,9 @@ to this instance only.<a href="#section-10-2" class="pilcrow">¶</a></p>
         <dd>
 <span class="refAuthor">National Institute of Standards and Technology</span>, <span class="refTitle">"SHA-3 Standard: Permutation-Based Hash and Extendable-Output Functions"</span>, <span class="seriesInfo">FIPS 202</span>, <time datetime="2015-08" class="refDate">August 2015</time>, <span>&lt;<a href="https://doi.org/10.6028/NIST.FIPS.202">https://doi.org/10.6028/NIST.FIPS.202</a>&gt;</span>. </dd>
 <dd class="break"></dd>
-<dt id="KK26">[KK26]</dt>
+<dt id="KK25">[KK25]</dt>
         <dd>
-<span class="refAuthor">Kriepke, B.</span> and <span class="refAuthor">G. Kyureghyan</span>, <span class="refTitle">"TODO: confirm title (invertibility of kappa-like shift-invariant maps)"</span>, <span class="seriesInfo">Designs, Codes and Cryptography </span>, <time datetime="2026" class="refDate">2026</time>. </dd>
+<span class="refAuthor">Kriepke, B.</span> and <span class="refAuthor">G. Kyureghyan</span>, <span class="refTitle">"There are siblings of chi which are permutations for n even"</span>, <span class="seriesInfo">arXiv 2509.24839</span>, <time datetime="2025" class="refDate">2025</time>, <span>&lt;<a href="https://arxiv.org/abs/2509.24839">https://arxiv.org/abs/2509.24839</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="LEAN4">[LEAN4]</dt>
         <dd>
