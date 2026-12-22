@@ -5,18 +5,25 @@
 > strength, has not confirmed even that, and has had no outside
 > cryptanalysis.
 
-PheroHash is a hash function built from two things only: a cellular
-automaton and pheromones. It is kept small on purpose, so that its
-properties can be proven by machine before anything larger is built.
+PheroHash is a hash function designed from scratch, built from two things
+only: a cellular automaton and pheromones. It is a place to practise
+designing a hash, proving its properties by machine and attacking it.
+The design provides a target for this research without attacking deployed
+cryptographic algorithms. Results about this construction do not, by
+themselves, establish weaknesses in deployed cryptography. It is kept
+small on purpose, so that its properties can be proven before anything
+larger is built.
 
 **[Read the draft](https://OR13.github.io/pherohash/draft-steele-pherohash.html)**
+(the specification, what is proven, and where an attack is most likely
+to succeed)
 
 ## How it works
 
 The state is a 4 by 4 grid of 16 cells. Each cell holds 8 "chemicals", one
 bit each.
 
-One round has two steps:
+One round has two steps, followed by a round constant:
 
 1. **React.** The chemicals inside each cell mix with each other.
 2. **Travel.** Chemicals move to nearby cells and mix there.
@@ -43,9 +50,9 @@ The internal state has only 2^128 values, so a single path is of no use
 to an attacker.
 
 **Finding two messages with the same output takes about 2^32 tries.**
-This is a limit of the design, not something proven: 64 of the 128 bits of the state stay
-hidden from the message, and a collision of those 64 bits is found in
-about 2^32 tries, however many rounds there are. That is why this
+This is a limit of the design, not a proof: 64 of the 128 bits of the
+state stay hidden from the message, and a collision of those 64 bits is
+found in about 2^32 tries, however many rounds there are. That is why this
 version aims for 32 bits of strength. The machine checked that two
 messages can only end in the same state through such a collision of
 the hidden bits.
@@ -57,9 +64,9 @@ Also checked:
 - The way a message is filled out to whole 8-byte pieces never turns two
   different messages into the same input.
 - No round treats the grid the same after it is shifted.
-- A standard way to attack the hash with its algebra (looking for input
-  sets whose outputs always cancel out) finds nothing after 7 of the 44
-  rounds.
+- Algebraic attacks look for sets of inputs whose outputs always cancel
+  out. Such sets are proven to exist over 4 of the 44 rounds. The
+  standard method for finding them finds none beyond 7 rounds.
 
 What is assumed, not proven:
 
@@ -71,7 +78,8 @@ What is assumed, not proven:
 - That the hash behaves like a random function apart from the limits
   above.
 
-So this does not prove the hash is secure.
+So this does not prove the hash is secure. The draft lists the attacks
+most likely to break it.
 
 ## Compared with SHAKE
 

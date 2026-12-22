@@ -140,10 +140,12 @@ and every linear trail at least 38, so trails through the 44 rounds weigh
 at least 440 and 418 bits. The document also lists what is not proven and
 the paths of attack that look most promising.
 
-The name states a target of 32 bits of strength and that this target is
-not confirmed. The instance is deliberately small so that it can be tested
-and proven thoroughly before anything larger is built. It MUST NOT be used
-to protect data.
+PheroHash is designed from scratch as a target for cryptanalysis
+research that does not require attacking deployed cryptographic
+algorithms. The name states a target of 32 bits of strength and
+that this target is not confirmed. The instance is deliberately small so
+that it can be tested and proven thoroughly before anything larger is
+built. It MUST NOT be used to protect data.
 
 --- middle
 
@@ -151,9 +153,13 @@ to protect data.
 
 PheroHash explores one idea: a hash function whose mixing comes from a
 cellular automaton acting inside cells and from "pheromones" moving between
-cells, and from nothing else. It takes no component from a deployed design,
-so that it has to be understood on its own terms, and every statement about
-its strength is either proven or labelled as evidence.
+cells, and from nothing else. It is a design for practising three things
+in the open: designing a hash function, proving its properties by machine,
+and attacking it. It takes no component from a deployed design, so it has
+to be understood on its own terms. Results about this construction do
+not, by themselves, establish weaknesses in deployed algorithms.
+Every statement about its strength
+is either proven or labelled as evidence.
 
 Cellular automata were largely abandoned as a basis for cryptographic
 primitives after Wolfram's Rule 30 generator was broken {{MS91}}. Daemen
@@ -767,9 +773,10 @@ What this adds to {{analysis}}:
 
 # Paths of Attack {#attack}
 
-This section is for anyone trying to break PH-32.unconfirmed. It lists
-the routes that look most promising, with what is already known about
-each, and where to start. Nothing here is a claim of security. The rounds
+This section is for anyone trying to break PH-32.unconfirmed, and attacks
+are welcome. It is meant to provide a research target distinct from
+deployed algorithms. This section lists the most promising routes,
+what is already known about each, and where to start. Nothing here is a claim of security. The rounds
 of a reduced-round attack are the first `n` of the 44, with the real
 constants, unless an attack starts in the middle.
 
@@ -830,7 +837,11 @@ author, including results on reduced rounds.
 # Security Considerations
 
 PH-32.unconfirmed is a research object. It has had no outside
-cryptanalysis and MUST NOT be used to protect data.
+cryptanalysis and MUST NOT be used to protect data. It was designed from
+scratch to permit cryptanalysis research without targeting deployed
+algorithms. An attack on this construction does not by itself establish
+a weakness in a deployed algorithm; general cryptanalytic techniques
+may nevertheless transfer.
 
 The 64-bit capacity limits collision resistance to 32 bits and preimage
 resistance to 64 bits even if the permutation were ideal; a collision can be
