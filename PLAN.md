@@ -69,7 +69,7 @@ in its Security Claims section with what is proven, assumed and tested.
 | Leak, spread and add constant pass differences and linear masks through exactly | **Lean theorem** (`Linear.lean`, `Masks.lean`) |
 | Round constants break all 15 translations in every round | **Lean theorem** (`constants_break_translations`) |
 | Degree | upper bounds only, **Lean theorem** (`Degree.lean`): 12 after one round, 108 after two, then the trivial 127; zero sums over 109 directions exist for 2 rounds (`two_rounds_zero_sum`). No lower bound: proves nothing about the true degree |
-| Integral distinguishers | **nothing proven**; zero sums seen up to 4 rounds in tests |
+| Integral distinguishers | the division property finds none on 7 or more rounds (`integral_seven`); zero sums seen up to 4 rounds in tests, proven for 2 |
 | Any security level | **not claimed** |
 
 The `Bounds` library (all trail bounds, sponge and degree facts) is not
@@ -126,9 +126,12 @@ What is left is not trusted code but assumptions, harder to prove:
 
 ### C. Other attack families and stronger statements
 
-- [ ] **Integral distinguishers**: a division-property model, proven
-      like the trail bounds, to bound how many rounds an integral
-      distinguisher (zero sums) can reach. Next.
+- [x] **Integral distinguishers**: in the conventional bit-based
+      division property, a 7-round trail joins every 127-bit cube to
+      every output bit, for every start round (`Integral.lean`,
+      `integral_seven`; trails from `tools/integral.py`, checked by
+      `native_decide`). A limit of the method only: exact monomial
+      counting and other cubes are not covered.
 - [ ] **Differentials and linear hulls (A3)**, not only single trails:
       with 16 cells, summing over the trails of a window may be feasible.
 - [ ] Trail bounds over 5 rounds: probably out of reach (the 4-round

@@ -460,6 +460,7 @@ checked ({{method}}).
 | P5 | Padding is one-to-one. Two different messages leave the sponge in the same state only if, earlier, their runs were in different states with the same 64-bit capacity part, or one run was back in the starting state. |
 | P6 | No round treats the grid the same after it is moved: every nonzero move changes every round constant. |
 | P7 | Two rounds in a row have algebraic degree at most 108, so their outputs sum to zero over any 109 directions. This is a limit on the design, not a strength: it says where a zero sum certainly exists. |
+| P8 | The division property, the standard method for finding zero sums, finds none on 7 or more rounds: for every start round, every set of 127 active input bits and every output bit, a division trail joins them within 7 rounds. This says what the method cannot show, not that no zero sum exists. |
 {: #tab-proven title="Proven for PH-32.unconfirmed"}
 
 ## Assumed
@@ -496,7 +497,7 @@ nothing shows only that it found nothing.
   No such proof exists for any concrete hash function.
 * That its strength is 32 bits. The name keeps `.unconfirmed`.
 * Anything about attacks outside the lists above: algebraic attacks
-  beyond T1, the division property, rebound and other attacks that
+  beyond T1 and P8 (P8 covers only what the division property finds), rebound and other attacks that
   start in the middle, invariant subspaces, and attacks not yet known.
 * Anything about another instance of PheroHash.
 
@@ -592,7 +593,7 @@ none of the six bounds rests on its certificates alone any more.
 
 ## Other Lean Theorems {#lean}
 
-Twenty-six more statements about PH-32.unconfirmed are Lean theorems:
+Twenty-seven more statements about PH-32.unconfirmed are Lean theorems:
 
 | Statement | Theorem |
 |---|---|
@@ -617,6 +618,7 @@ Twenty-six more statements about PH-32.unconfirmed are Lean theorems:
 | Two different messages that leave the sponge in the same state after absorbing: earlier, the two runs were in different states with the same capacity part, or one run was back in the starting state | `absorb_collision`, `message_collision` |
 | As polynomials in the input bits, every output bit of one round has degree at most 12, and of two rounds in a row at most 108, for every start round | `one_round`, `two_rounds_degree` |
 | A function of degree at most `d` sums to zero over any `d + 1` directions; so the outputs of two rounds sum to zero over any 109 directions | `zero_sum`, `two_rounds_zero_sum` |
+| For every start round, every set of 127 active input bits (all but one) and every output bit, a 7-round division trail joins them, in the conventional bit-based division property: kappa and the hunts by their polynomials, leak and spread by invertible submatrices. Checked by `native_decide`; the trails come from `tools/integral.py` | `integral_seven` |
 | A round of a linear trail that the model refuses has a step with correlation exactly zero: React, or one of the four hunts | `refused` |
 | A differential Hunt step the model allows is followed by exactly the states with certain bits fixed, as many bits as the model charges (gates with a difference, less tied pairs) | `follows_iff`, `fixed_count` |
 | A state follows a differential React step exactly when each of its 16 cells does, and a cell with a difference is followed by at most 56 of its 256 values | `react_follows_iff`, `cell_count` |
@@ -689,8 +691,10 @@ compiled evaluation inside Lean, with the same verified checker as the certifica
   permutation of 128 bits can have, and say nothing. A lower bound on
   the degree, which is what would rule zero sums out, is not proven,
   and no direct way to prove one for a 128-bit permutation is known to
-  the author. Zero sums were observed on up to 4 rounds ({{evidence}});
-  the division property is not analysed.
+  the author. Zero sums were observed on up to 4 rounds ({{evidence}}).
+  The division property, the usual way to find zero sums, finds none on
+  7 or more rounds ({{lean}}: `integral_seven`); that is a limit of the
+  method, and other ways to find zero sums are not covered.
 * **Symmetry.** Without constants, every step commutes with moving all
   cells by the same amount. The round constants are what break this: no
   constant is left unchanged by any nonzero move ({{lean}}). No theorem
@@ -742,7 +746,8 @@ What this adds to {{analysis}}:
 * **Zero sums reach the furthest,** 4 of the 44 rounds. Two of those
   rounds are proven ({{lean}}: degree at most 108); the rest is a
   measurement. No lower bound on the algebraic degree is proven, so
-  this is not a limit.
+  this is not a limit; the division property finds nothing on 7 or more
+  rounds ({{lean}}).
 * **The generic attack is unchanged.** A collision costs about 2^32 calls
   at any number of rounds, because the capacity is 64 bits.
 

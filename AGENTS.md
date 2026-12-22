@@ -36,9 +36,9 @@ Install [elan](https://github.com/leanprover/elan), then:
 ```sh
 cd lean
 lake build                     # model, proofs, and test vectors via native_decide
-lake build Bounds              # trail bounds, sponge and degree facts (Bound.lean,
-                               # LinBound.lean, Sponge.lean, Degree.lean, Bound/Four.lean,
-                               # Bound/LinFour.lean);
+lake build Bounds              # trail bounds, sponge, degree and integral facts (Bound.lean,
+                               # LinBound.lean, Sponge.lean, Degree.lean, Integral.lean,
+                               # Bound/Four.lean, Bound/LinFour.lean);
                                # not a default target, not in CI. Without the 4-round
                                # files: a few minutes, about 4 GB of proofs under .lake.
                                # The 4-round files (Bound/Four0, Four1b, Four2, Four3)
@@ -66,6 +66,8 @@ python3 tools/gen.py                                                   # vectors
 ```
 
 `python3 tools/gen.py --check` fails if any generated block is stale.
+After a design change, also rerun `python3 tools/integral.py` (about 10 minutes on all
+cores): it rewrites the division trails in `lean/PheroHash/Integral/Witness.lean`.
 `python3 tools/check_draft.py` re-implements the hash from the draft's text
 alone and compares it with the vectors; run it after any change to the
 draft's specification sections. CI runs both. Any change to the design invalidates `designs/ph-32-certs.tsv`: redo the

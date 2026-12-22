@@ -51,6 +51,8 @@ Also checked by machine:
   collide on the 64 hidden bits of the state, or one returns to the
   starting state.
 - No round treats the grid the same after it is shifted.
+- The standard method for finding zero-sum attacks finds none after 7 of
+  the 44 rounds.
 
 What is not proven:
 
