@@ -83,10 +83,10 @@ reintroduce components from deployed designs unless the user asks.
   `Bounds` is not a default target and is not built in CI: after a change
   to `Trail.lean`, `LinTrail.lean`, the sponge or the design, run `lake build Bounds` locally.
 - A Lean check of a certificate covers "the formula `Encoder.lean` builds
-  is unsatisfiable". That the formula says what the trail model means, and
-  that real trails obey the model, are not proven; the Rust encoder is no
-  longer trusted, only compared (`lean/check_encoder.sh`). This stands
-  until `PLAN.md` step B is done.
+  is unsatisfiable". That the formula says what the trail model means is
+  not proven, so the certificates are only a second check: the argument
+  rests on the direct theorems above. The Rust encoder is not trusted,
+  only compared (`lean/check_encoder.sh`).
 - Toolchain: Lean, Rust, and the CaDiCaL bundled with Lean. No new solvers.
 - Security over speed: rounds may grow as far as proofs need.
 - Nothing is submitted to the IETF datatracker until the user says so; the
