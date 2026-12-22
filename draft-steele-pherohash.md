@@ -134,10 +134,11 @@ proven about it. Its 128-bit permutation is built from
 two parts only: an invertible degree-3 cellular automaton rule (kappa) that
 reacts the 8 bits inside each of 16 cells, and a "pheromone" layer of moved
 copies, XORs and a few AND gates that carries bits between cells on a 4 by 4
-torus. The permutation is used in a sponge. The main result is that every
-differential and every linear trail over 3 rounds has weight at least 26
-bits; it comes from a SAT solver, and each of the solver's proofs is
-checked by a verified checker in Lean 4.
+torus. The permutation is used in a sponge. The main results are Lean 4
+theorems: every differential trail over 4 rounds weighs at least 40 bits
+and every linear trail at least 38, so trails through the 44 rounds weigh
+at least 440 and 418 bits. The document also lists what is not proven and
+the paths of attack that look most promising.
 
 The name states a target of 32 bits of strength and that this target is
 not confirmed. The instance is deliberately small so that it can be tested
@@ -161,7 +162,7 @@ ring whose size is not a multiple of 6 {{DAEMEN95}} {{KK25}}. PheroHash uses
 kappa on rings of 8 bits.
 
 No general theorem bounds the trails of such a design, so bounds are proven
-case by case with a SAT solver and checked in Lean. That is only practical
+case by case, as Lean theorems decided by a SAT solver inside Lean. That is only practical
 on a small state. This document therefore specifies one small instance,
 PH-32.unconfirmed ({{names}}), with a 128-bit state, and treats it as the
 object of study:
@@ -170,7 +171,8 @@ object of study:
   implementations agree;
 * {{claims}} lists, on one page, what is proven, what is assumed and
   what is only tested; and
-* {{analysis}} states what has been proven, how, and what has not.
+* {{analysis}} states what has been proven, how, and what has not; and
+* {{attack}} points an attacker at the routes most likely to work.
 
 > **Status.** PH-32.unconfirmed has had no outside cryptanalysis. With a
 > 64-bit capacity, the best possible collision resistance is 32 bits, and
@@ -499,8 +501,10 @@ nothing shows only that it found nothing.
   No such proof exists for any concrete hash function.
 * That its strength is 32 bits. The name keeps `.unconfirmed`.
 * Anything about attacks outside the lists above: algebraic attacks
-  beyond T1 and P8 (P8 covers only what the division property finds), rebound and other attacks that
-  start in the middle, invariant subspaces, and attacks not yet known.
+  beyond P7 to P9 and T1 (P8 covers only what the division property
+  finds), rebound and other attacks that start in the middle, invariant
+  subspaces, and attacks not yet known. {{attack}} lists the most likely
+  ones.
 * Anything about another instance of PheroHash.
 
 # What Has Been Proven {#analysis}
@@ -509,10 +513,10 @@ nothing shows only that it found nothing.
 
 The strongest statement proven about PH-32.unconfirmed is:
 
-> PH-32.unconfirmed: in any 3 consecutive rounds, every differential trail
-> and every linear trail has weight at least 26 bits.
+> PH-32.unconfirmed: in any 4 consecutive rounds, every differential trail
+> has weight at least 40 bits and every linear trail at least 38 bits.
 
-It holds whichever round the 3 rounds start at, and Lean has checked it.
+It holds whichever round the 4 rounds start at, and it is a Lean theorem.
 
 What it means: the two classic attacks on a permutation follow a pattern of
 differences, or of correlations, from round to round. Such a pattern is a
@@ -524,11 +528,12 @@ independent ({{beyond}}); independence between rounds is assumed. A trail is of 
 its real cost reaches the size of the state, 128 bits.
 
 What follows: weights add up over rounds. The 44 rounds of the permutation
-contain 14 separate groups of 3 rounds, so every trail through the
-permutation has weight at least `14 * 26 = 364` bits. 15 rounds (5 groups,
-130 bits) would already pass 128; the instance uses 44, almost three times as
-many, as margin for the attacks this argument does not cover
-({{beyond}}).
+contain 11 separate groups of 4 rounds, so every differential trail through
+the permutation weighs at least `11 * 40 = 440` bits and every linear trail
+at least `11 * 38 = 418`. The 3-round bound of 26 bits, differential and
+linear, already gives 130 bits over 15 rounds (5 groups), past 128; the
+instance uses 44, almost three times as many, as margin for the attacks
+this argument does not cover ({{beyond}}, {{attack}}).
 
 This is a statement about single trails. It is not a proof that
 PH-32.unconfirmed is secure, and it does not confirm the 32-bit target:
@@ -562,8 +567,12 @@ the name keeps its suffix.
    limit and nothing else. Because leak and spread depend on `r mod 4`,
    this is done for each of the 4 start rounds.
 
-3. **A check.** Neither the solver nor the program that wrote the formula
-   is trusted: Lean builds the formula itself. The solver writes a proof
+3. **A check.** The bounds are Lean theorems stated directly about Lean's
+   definition of a trail (`Trail.lean`, `LinTrail.lean`) and decided by
+   `bv_decide`, whose translation to a formula and proof checker are
+   verified in Lean. As a second, separate check, the solver is also run
+   on a formula: neither the solver nor the program that wrote the
+   formula is trusted, and Lean builds the formula itself. The solver writes a proof
    of "no solution" (LRAT {{LRAT}}), and a Lean 4 {{LEAN4}} program checks
    that proof against Lean's formula with `verifyCert`, the checker behind Lean's `bv_decide` tactic,
    whose soundness is proven in Lean.
@@ -578,20 +587,14 @@ the name keeps its suffix.
 | 2-round linear trails weigh at least 12 bits | all 4 | yes |
 {: #tab-results title="Certificates for PH-32.unconfirmed"}
 
-The 3-round bounds carry the argument. The 4-round bounds are a second,
-independent result: the 44 rounds contain 11 separate groups of 4 rounds,
-so every trail weighs at least `11 * 38 = 418` bits, more than the 364
-that the 3-round bounds give. The 2-round bounds are independent results
-too. When searching for a bound, the tool adds bounds already proven
+The 4-round bounds carry the argument; the 2-round and 3-round bounds are
+separate results. When searching for a bound, the tool adds bounds already proven
 for shorter windows as extra clauses, in the spirit of Matsui's
 branch-and-bound {{MATSUI94}}; the certificates do not use them. None of
 the six can be raised: a model trail of exactly that weight exists.
 
-The 2-round and 3-round bounds, differential and linear, no longer need
-their certificates: each is also a Lean theorem stated directly about
-Lean's definition of a trail, with no formula written by a program in
-between ({{lean}}). So are the 4-round bounds, differential and linear:
-none of the six bounds rests on its certificates alone any more.
+None of the six bounds rests on its certificate: each is also a Lean
+theorem stated directly about Lean's definition of a trail ({{lean}}).
 
 ## Other Lean Theorems {#lean}
 
@@ -629,8 +632,8 @@ Twenty-eight more statements about PH-32.unconfirmed are Lean theorems:
 | A hunt's AND gate costs an active differential at least 1 bit and has correlation exactly 1/2 (2 bits) | `gate_diff`, `gate_cor` |
 {: #tab-lean title="Lean theorems about PH-32.unconfirmed"}
 
-All but the two about adding up weights and the last use a SAT solver or
-compiled evaluation inside Lean, with the same verified checker as the certificates.
+Most of these use a SAT solver (`bv_decide`) or compiled evaluation
+(`native_decide`) inside Lean; the round-count arithmetic does not.
 
 ## What Is Not Proven {#beyond}
 
@@ -642,8 +645,8 @@ compiled evaluation inside Lean, with the same verified checker as the certifica
   appears for exactly half of all states, a cost of 1 bit and not 2.
 
   The certified model allows for this. A tied pair is charged as one
-  gate: 1 bit for differences, 2 bits for masks. All the certificates of
-  {{argument}} are for this model, and the bounds are the same as when
+  gate: 1 bit for differences, 2 bits for masks. All the bounds of
+  {{method}} are for this model, and the bounds are the same as when
   every gate was charged separately.
 
   For differences the rule is now a Lean theorem (`follows_iff`,
@@ -658,17 +661,11 @@ compiled evaluation inside Lean, with the same verified checker as the certifica
 * **Independence between steps.** Costs are added across steps and
   rounds as if those were independent of each other. That is the usual
   assumption for a permutation with no key, and it is not proven here.
-* **The model.** For differences, the 2-round, 3-round and 4-round
-  bounds no longer rest on a formula written by a program. Lean defines a trail
-  and its weight (`Trail.lean`) and proves the bounds as theorems about
-  those definitions (`two_rounds`, `three_rounds`, `four_rounds`), with Lean's own
-  verified translation to a formula. The differences that any pair of
-  inputs goes through form such a trail (`real_trail`), so for every
-  state and every nonzero difference the trail through the 44 rounds
-  weighs at least 440 bits in the model (`permutation_bound4`: 11
-  groups of 4 rounds at 40 bits).
-
-  The steps' costs are proven one by one. React: a state follows
+* **From the model to probabilities.** The differences that any pair
+  of inputs goes through form a trail of the model (`real_trail`), so
+  the pair's trail through the 44 rounds weighs at least 440 bits in
+  the model (`permutation_bound4`). The steps' costs are proven one by
+  one. React: a state follows
   exactly when each cell does, and a cell with a difference allows at
   most 56 of its 256 values, fewer than a quarter
   (`react_follows_iff`, `cell_count`). Hunt: exactly as many bits are
@@ -676,12 +673,10 @@ compiled evaluation inside Lean, with the same verified checker as the certifica
   Lean: the counting from these to fractions of states, and that the
   costs of the steps and rounds of a trail multiply.
 
-  For masks the 2-round, 3-round and 4-round bounds are Lean theorems
-  in the same way (`lin_two_rounds`, `lin_three_rounds`,
-  `lin_four_rounds`, about the linear trail of `LinTrail.lean`), and
-  every linear trail through the 44 rounds that the model allows
-  weighs at least 418 bits (`lin_permutation_bound4`). A round the model refuses has a step with
-  correlation exactly zero (`refused`). Not in Lean: that a linear
+  For masks, every linear trail through the 44 rounds that the model
+  allows weighs at least 418 bits (`lin_permutation_bound4`), and a
+  round the model refuses has a step with correlation exactly zero
+  (`refused`). Not in Lean: that a linear
   trail of weight `w` has correlation at most `2^-(w/2)`, and that a
   correlation is the sum over linear trails.
 * **Many trails at once.** kappa maps one input difference to between 12
@@ -725,7 +720,7 @@ compiled evaluation inside Lean, with the same verified checker as the certifica
   proves that this permutation behaves like one. The theorems cover
   absorbing, not collisions in the squeezed output alone. Attacks that
   start in the middle of the permutation are covered only by the margin
-  in the round count.
+  in the round count ({{attack}}).
 
 # Evidence From Experiments {#evidence}
 
@@ -764,11 +759,73 @@ What this adds to {{analysis}}:
   Measured, the outputs side vanishes much sooner: varying the bits of
   row 3 and then row 5, the outputs two rounds forward summed to zero
   for every set of 2^15 to 2^26 middle states tried, while the inputs
-  two rounds back did not sum to zero for any set up to 2^26. No lower bound on the algebraic degree is proven, so
-  this is not a limit; the division property finds nothing on 7 or more
-  rounds ({{lean}}).
+  two rounds back did not sum to zero for any set up to 2^26. No lower
+  bound on the algebraic degree is proven, so this is not a limit; the
+  division property finds nothing on 7 or more rounds ({{lean}}).
 * **The generic attack is unchanged.** A collision costs about 2^32 calls
   at any number of rounds, because the capacity is 64 bits.
+
+# Paths of Attack {#attack}
+
+This section is for anyone trying to break PH-32.unconfirmed. It lists
+the routes that look most promising, with what is already known about
+each, and where to start. Nothing here is a claim of security. The rounds
+of a reduced-round attack are the first `n` of the 44, with the real
+constants, unless an attack starts in the middle.
+
+| Route | Best known (proven P, tested T) | Open question |
+|---|---|---|
+| Generic collision | About `2^32` calls, at any number of rounds: the capacity is 64 bits. | Nothing to find: this is the design's stated limit. |
+| Zero sums and integrals | 4 rounds from the middle with `2^42` states (P9). Measured: the forward half vanishes from `2^15` states. | 5 rounds; sets smaller than `2^42`. |
+| Differential | Real trails: 16.2 bits over 2 rounds, 40.7 over 3 (T2). Model bounds: 15, 26, 40 bits over 2, 3, 4 rounds (P2). | A real 3-round trail of 26 to 36 bits is not excluded. Clustering of trails (A3). |
+| Linear | Model bounds: 12, 26, 38 bits over 2, 3, 4 rounds (P3). No real linear trail was searched. | Real linear trails; linear hulls (A3). |
+| Collision of the hash | SAT solver: 1 round at once, 2 rounds not in 600 s (T3). | 2 to 4 rounds, with a differential that starts in the rate and ends with no difference in the capacity. |
+| Preimage | SAT solver: 1 round at once, 2 rounds not in 600 s (T3). | Meet-in-the-middle: the permutation is easy to invert. |
+| Symmetry and invariants | The constants break every translation of the grid (P6). | Other symmetries; invariant subspaces. |
+{: #tab-attack title="Routes of attack on PH-32.unconfirmed"}
+
+Features of the design an attacker may use:
+
+* **The algebra is light.** kappa has degree 3 and its inverse degree 5,
+  and the only other nonlinear parts are the 4 hunts: 64 AND gates per
+  round in all. One round has degree at most 12 forwards and 10
+  backwards. Degree is where the proven reach is longest (4 rounds, P9),
+  and the rules behind it are simple: they add degrees row by row. A
+  sharper estimate is the most direct way to reach 5 rounds.
+* **Hunt leaves half the rows alone.** Hunt writes only rows 1, 4, 5 and
+  7; rows 0, 2, 3 and 6 pass through it unchanged, and their only
+  nonlinear step in a round is kappa. Row 4 is written but never read by
+  a hunt, so a difference in row 4 activates no hunt gate. The trail
+  bounds count all of this, but a structure over many rounds might use
+  it.
+* **kappa is the same on every chemical.** React treats the 8 chemicals
+  of a cell as a ring and is unchanged by rotating it. Hunt, leak and
+  spread are not, but a symmetry that combines a rotation of the
+  chemicals with a move of the grid has not been ruled out.
+* **The round function repeats with period 4.** Leak and spread depend on
+  `r mod 4`, so rounds `r` and `r + 4` differ only in their constants. The
+  constants come from one linear feedback shift register.
+* **Many trails per differential.** kappa sends one input difference to
+  between 12 and 99 output differences, so a differential may be much
+  more likely than its best trail. The measured 2-round and 3-round
+  differentials were not (T2), but only a few were measured.
+* **No key.** The permutation is public and cheap to evaluate and to
+  invert (about 1.2 microseconds for the 44 rounds on a laptop), and an
+  attacker controls 64 bits of the state with each block of message.
+
+Where to start, from the repository {{REPO}}:
+
+* the reference code `rust/src/lib.rs` (permutation, inverse, sponge) and
+  the Lean model `lean/PheroHash/Spec.lean`;
+* `rust/examples/attack.rs` for the reduced-round experiments of
+  {{evidence}}, and `rust/src/eco.rs` with `rust/examples/eco.rs` for the
+  trail model and its SAT encoding, which takes any number of rounds and
+  any start round;
+* `lean/PheroHash/Degree.lean` and `lean/PheroHash/InsideOut.lean` for the
+  degree rules, forwards and backwards.
+
+Any result that beats a row of {{tab-attack}} is worth reporting to the
+author, including results on reduced rounds.
 
 # Security Considerations
 
@@ -779,9 +836,10 @@ The 64-bit capacity limits collision resistance to 32 bits and preimage
 resistance to 64 bits even if the permutation were ideal; a collision can be
 found by brute force on a laptop. That is intended: the function is small so
 that its permutation can be tested exhaustively in places and proven
-thoroughly. The proven statements are those of {{claims}} and {{analysis}} and nothing
-more; {{evidence}} is evidence only. They concern single trails, are not a proof of security, and apply
-to this instance only.
+thoroughly. The proven statements are those of {{claims}} and
+{{analysis}} and nothing more; {{evidence}} is evidence only. They concern
+single trails, are not a proof of security, and apply to this instance
+only. {{attack}} lists where an attack is most likely to succeed.
 
 # IANA Considerations
 
