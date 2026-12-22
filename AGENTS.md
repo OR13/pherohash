@@ -96,3 +96,14 @@ start round, checks each proof in Lean against the Lean-built formula and
 appends a line to `lean/certs/ph-32/manifest.tsv`; copy the checked lines
 into `designs/ph-32-certs.tsv`. Certificates use the plain model: `ECO_KNOWN` affects only the search
 commands (`windows`, `prove`), not `cert` or `cnf`. Proofs (`lean/certs/`) are not kept in git.
+
+## Benchmark (PH-256.unconfirmed against SHAKE256)
+
+`bench/` is a crate of its own, not built in CI. It links OpenSSL's
+libcrypto (`OPENSSL_DIR`, default `/opt/homebrew/opt/openssl`).
+
+```sh
+cd bench && cargo run --release
+```
+
+Results and caveats are in `bench/README.md`.

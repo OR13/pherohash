@@ -15,7 +15,17 @@ carries over to another instance. It is kept small (128-bit state) so that
 it can be tested and proven thoroughly. Do not scale it up, add variants or
 reintroduce components from deployed designs unless the user asks.
 
+A second instance, **PH-256.unconfirmed** (1024-bit state, 512-bit
+capacity), exists only in `bench/` to compare speed and memory with
+SHAKE256, at the user's request. Nothing about it is proven or analysed;
+it is not in the draft, the Lean model, `tools/gen.py` or CI, and no
+security statement may mention it.
+
 ## Layout
+
+- `bench/`: PH-256.unconfirmed (`designs/ph-256.txt`, parameters drawn
+  from a fixed seed) and the speed and memory comparison with SHAKE256
+  (`bench/README.md`). A crate of its own, outside CI.
 
 - `draft-steele-pherohash.md`: the only draft. It specifies the algorithm
   and reports what is proven about it (kramdown-rfc, i-d-template; `make`

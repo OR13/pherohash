@@ -22,6 +22,7 @@ report.xml
 !requirements.txt
 /lib
 /rust/target/
+/bench/target/
 /lean/.lake/
 
 # SAT certificates (large; regenerate with `eco cert`)

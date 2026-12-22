@@ -1,0 +1,13 @@
+[package]
+name = "pherohash-bench"
+version = "0.0.1"
+edition = "2024"
+description = "Speed and memory of PH-256.unconfirmed (unproven, benchmark only) against SHAKE256; not built in CI"
+publish = false
+
+[dependencies]
+pherohash = { path = "../rust" }
+
+[profile.release]
+codegen-units = 1
+lto = true
