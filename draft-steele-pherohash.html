@@ -6,22 +6,23 @@
 <meta content="initial-scale=1.0" name="viewport">
 <title>PheroHash: A Small Hash Function from a Cellular Automaton and Pheromones</title>
 <meta content="Orie Steele" name="author">
-<meta content="
+<meta content='
        This document specifies PH-32.unconfirmed, the first and smallest instance
 of the experimental PheroHash hash function, and reports what has been
 proven about it. Its 128-bit permutation is built from
 two parts only: an invertible degree-3 cellular automaton rule (kappa) that
-reacts the 8 bits inside each of 16 cells, and a &quot;pheromone&quot; layer of moved
+reacts the 8 bits inside each of 16 cells, and a "pheromone" layer of moved
 copies, XORs and a few AND gates that carries bits between cells on a 4 by 4
-torus. The permutation is used in a sponge. The main result is that every
-differential and every linear trail over 3 rounds has weight at least 26
-bits; it comes from a SAT solver, and each of the solver's proofs is
-checked by a verified checker in Lean 4. 
+torus. The permutation is used in a sponge. The main results are Lean 4
+theorems: every differential trail over 4 rounds weighs at least 40 bits
+and every linear trail at least 38, so trails through the 44 rounds weigh
+at least 440 and 418 bits. The document also lists what is not proven and
+the paths of attack that look most promising. 
        The name states a target of 32 bits of strength and that this target is
 not confirmed. The instance is deliberately small so that it can be tested
 and proven thoroughly before anything larger is built. It  MUST NOT  be used
 to protect data. 
-    " name="description">
+    ' name="description">
 <meta content="xml2rfc 3.35.0" name="generator">
 <meta content="hash function" name="keyword">
 <meta content="sponge" name="keyword">
@@ -1098,10 +1099,11 @@ proven about it. Its 128-bit permutation is built from
 two parts only: an invertible degree-3 cellular automaton rule (kappa) that
 reacts the 8 bits inside each of 16 cells, and a "pheromone" layer of moved
 copies, XORs and a few AND gates that carries bits between cells on a 4 by 4
-torus. The permutation is used in a sponge. The main result is that every
-differential and every linear trail over 3 rounds has weight at least 26
-bits; it comes from a SAT solver, and each of the solver's proofs is
-checked by a verified checker in Lean 4.<a href="#section-abstract-1" class="pilcrow">¶</a></p>
+torus. The permutation is used in a sponge. The main results are Lean 4
+theorems: every differential trail over 4 rounds weighs at least 40 bits
+and every linear trail at least 38, so trails through the 44 rounds weigh
+at least 440 and 418 bits. The document also lists what is not proven and
+the paths of attack that look most promising.<a href="#section-abstract-1" class="pilcrow">¶</a></p>
 <p id="section-abstract-2">The name states a target of 32 bits of strength and that this target is
 not confirmed. The instance is deliberately small so that it can be tested
 and proven thoroughly before anything larger is built. It <span class="bcp14">MUST NOT</span> be used
@@ -1250,36 +1252,39 @@ to protect data.<a href="#section-abstract-2" class="pilcrow">¶</a></p>
             <p id="section-toc.1-1.9.1"><a href="#section-9" class="auto internal xref">9</a>.  <a href="#name-evidence-from-experiments" class="internal xref">Evidence From Experiments</a></p>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10">
-            <p id="section-toc.1-1.10.1"><a href="#section-10" class="auto internal xref">10</a>. <a href="#name-security-considerations" class="internal xref">Security Considerations</a></p>
+            <p id="section-toc.1-1.10.1"><a href="#section-10" class="auto internal xref">10</a>. <a href="#name-paths-of-attack" class="internal xref">Paths of Attack</a></p>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.11">
-            <p id="section-toc.1-1.11.1"><a href="#section-11" class="auto internal xref">11</a>. <a href="#name-iana-considerations" class="internal xref">IANA Considerations</a></p>
+            <p id="section-toc.1-1.11.1"><a href="#section-11" class="auto internal xref">11</a>. <a href="#name-security-considerations" class="internal xref">Security Considerations</a></p>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12">
-            <p id="section-toc.1-1.12.1"><a href="#section-12" class="auto internal xref">12</a>. <a href="#name-references" class="internal xref">References</a></p>
-<ul class="compact toc ulBare ulEmpty">
-<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12.2.1">
-                <p id="section-toc.1-1.12.2.1.1"><a href="#section-12.1" class="auto internal xref">12.1</a>.  <a href="#name-normative-references" class="internal xref">Normative References</a></p>
+            <p id="section-toc.1-1.12.1"><a href="#section-12" class="auto internal xref">12</a>. <a href="#name-iana-considerations" class="internal xref">IANA Considerations</a></p>
 </li>
-              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12.2.2">
-                <p id="section-toc.1-1.12.2.2.1"><a href="#section-12.2" class="auto internal xref">12.2</a>.  <a href="#name-informative-references" class="internal xref">Informative References</a></p>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13">
+            <p id="section-toc.1-1.13.1"><a href="#section-13" class="auto internal xref">13</a>. <a href="#name-references" class="internal xref">References</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13.2.1">
+                <p id="section-toc.1-1.13.2.1.1"><a href="#section-13.1" class="auto internal xref">13.1</a>.  <a href="#name-normative-references" class="internal xref">Normative References</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13.2.2">
+                <p id="section-toc.1-1.13.2.2.1"><a href="#section-13.2" class="auto internal xref">13.2</a>.  <a href="#name-informative-references" class="internal xref">Informative References</a></p>
 </li>
             </ul>
 </li>
-          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13">
-            <p id="section-toc.1-1.13.1"><a href="#appendix-A" class="auto internal xref">Appendix A</a>.  <a href="#name-test-vectors" class="internal xref">Test Vectors</a></p>
-</li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.14">
-            <p id="section-toc.1-1.14.1"><a href="#appendix-B" class="auto internal xref">Appendix B</a>.  <a href="#name-the-design-in-text-form" class="internal xref">The Design in Text Form</a></p>
+            <p id="section-toc.1-1.14.1"><a href="#appendix-A" class="auto internal xref">Appendix A</a>.  <a href="#name-test-vectors" class="internal xref">Test Vectors</a></p>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.15">
-            <p id="section-toc.1-1.15.1"><a href="#appendix-C" class="auto internal xref">Appendix C</a>.  <a href="#name-reproducing-the-results" class="internal xref">Reproducing the Results</a></p>
+            <p id="section-toc.1-1.15.1"><a href="#appendix-B" class="auto internal xref">Appendix B</a>.  <a href="#name-the-design-in-text-form" class="internal xref">The Design in Text Form</a></p>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.16">
-            <p id="section-toc.1-1.16.1"><a href="#appendix-D" class="auto internal xref"></a><a href="#name-acknowledgments" class="internal xref">Acknowledgments</a></p>
+            <p id="section-toc.1-1.16.1"><a href="#appendix-C" class="auto internal xref">Appendix C</a>.  <a href="#name-reproducing-the-results" class="internal xref">Reproducing the Results</a></p>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.17">
-            <p id="section-toc.1-1.17.1"><a href="#appendix-E" class="auto internal xref"></a><a href="#name-authors-address" class="internal xref">Author's Address</a></p>
+            <p id="section-toc.1-1.17.1"><a href="#appendix-D" class="auto internal xref"></a><a href="#name-acknowledgments" class="internal xref">Acknowledgments</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.18">
+            <p id="section-toc.1-1.18.1"><a href="#appendix-E" class="auto internal xref"></a><a href="#name-authors-address" class="internal xref">Author's Address</a></p>
 </li>
         </ul>
 </nav>
@@ -1301,7 +1306,7 @@ described a degree-3 rule, here called kappa, that is invertible on every
 ring whose size is not a multiple of 6 <span>[<a href="#DAEMEN95" class="cite xref">DAEMEN95</a>]</span> <span>[<a href="#KK25" class="cite xref">KK25</a>]</span>. PheroHash uses
 kappa on rings of 8 bits.<a href="#section-1-2" class="pilcrow">¶</a></p>
 <p id="section-1-3">No general theorem bounds the trails of such a design, so bounds are proven
-case by case with a SAT solver and checked in Lean. That is only practical
+case by case, as Lean theorems decided by a SAT solver inside Lean. That is only practical
 on a small state. This document therefore specifies one small instance,
 PH-32.unconfirmed (<a href="#names" class="auto internal xref">Section 3</a>), with a 128-bit state, and treats it as the
 object of study:<a href="#section-1-3" class="pilcrow">¶</a></p>
@@ -1315,7 +1320,10 @@ implementations agree;<a href="#section-1-4.1.1" class="pilcrow">¶</a></p>
 what is only tested; and<a href="#section-1-4.2.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="section-1-4.3">
-          <p id="section-1-4.3.1"><a href="#analysis" class="auto internal xref">Section 8</a> states what has been proven, how, and what has not.<a href="#section-1-4.3.1" class="pilcrow">¶</a></p>
+          <p id="section-1-4.3.1"><a href="#analysis" class="auto internal xref">Section 8</a> states what has been proven, how, and what has not; and<a href="#section-1-4.3.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-1-4.4">
+          <p id="section-1-4.4.1"><a href="#attack" class="auto internal xref">Section 10</a> points an attacker at the routes most likely to work.<a href="#section-1-4.4.1" class="pilcrow">¶</a></p>
 </li>
       </ul>
 <ul class="normal ulEmpty">
@@ -2010,8 +2018,10 @@ No such proof exists for any concrete hash function.<a href="#section-7.4-1.1.1"
 </li>
           <li class="normal" id="section-7.4-1.3">
             <p id="section-7.4-1.3.1">Anything about attacks outside the lists above: algebraic attacks
-beyond T1 and P8 (P8 covers only what the division property finds), rebound and other attacks that
-start in the middle, invariant subspaces, and attacks not yet known.<a href="#section-7.4-1.3.1" class="pilcrow">¶</a></p>
+beyond P7 to P9 and T1 (P8 covers only what the division property
+finds), rebound and other attacks that start in the middle, invariant
+subspaces, and attacks not yet known. <a href="#attack" class="auto internal xref">Section 10</a> lists the most likely
+ones.<a href="#section-7.4-1.3.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-7.4-1.4">
             <p id="section-7.4-1.4.1">Anything about another instance of PheroHash.<a href="#section-7.4-1.4.1" class="pilcrow">¶</a></p>
@@ -2034,11 +2044,11 @@ start in the middle, invariant subspaces, and attacks not yet known.<a href="#se
 <p id="section-8.1-1">The strongest statement proven about PH-32.unconfirmed is:<a href="#section-8.1-1" class="pilcrow">¶</a></p>
 <ul class="normal ulEmpty">
 <li class="normal ulEmpty" id="section-8.1-2.1">
-            <p id="section-8.1-2.1.1">PH-32.unconfirmed: in any 3 consecutive rounds, every differential trail
-and every linear trail has weight at least 26 bits.<a href="#section-8.1-2.1.1" class="pilcrow">¶</a></p>
+            <p id="section-8.1-2.1.1">PH-32.unconfirmed: in any 4 consecutive rounds, every differential trail
+has weight at least 40 bits and every linear trail at least 38 bits.<a href="#section-8.1-2.1.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
-<p id="section-8.1-3">It holds whichever round the 3 rounds start at, and Lean has checked it.<a href="#section-8.1-3" class="pilcrow">¶</a></p>
+<p id="section-8.1-3">It holds whichever round the 4 rounds start at, and it is a Lean theorem.<a href="#section-8.1-3" class="pilcrow">¶</a></p>
 <p id="section-8.1-4">What it means: the two classic attacks on a permutation follow a pattern of
 differences, or of correlations, from round to round. Such a pattern is a
 trail, and its weight is its cost. The weight is the sum of the costs of
@@ -2048,11 +2058,12 @@ model allows for the one place where parts of a round are known not to be
 independent (<a href="#beyond" class="auto internal xref">Section 8.4</a>); independence between rounds is assumed. A trail is of no use to an attacker once
 its real cost reaches the size of the state, 128 bits.<a href="#section-8.1-4" class="pilcrow">¶</a></p>
 <p id="section-8.1-5">What follows: weights add up over rounds. The 44 rounds of the permutation
-contain 14 separate groups of 3 rounds, so every trail through the
-permutation has weight at least <code>14 * 26 = 364</code> bits. 15 rounds (5 groups,
-130 bits) would already pass 128; the instance uses 44, almost three times as
-many, as margin for the attacks this argument does not cover
-(<a href="#beyond" class="auto internal xref">Section 8.4</a>).<a href="#section-8.1-5" class="pilcrow">¶</a></p>
+contain 11 separate groups of 4 rounds, so every differential trail through
+the permutation weighs at least <code>11 * 40 = 440</code> bits and every linear trail
+at least <code>11 * 38 = 418</code>. The 3-round bound of 26 bits, differential and
+linear, already gives 130 bits over 15 rounds (5 groups), past 128; the
+instance uses 44, almost three times as many, as margin for the attacks
+this argument does not cover (<a href="#beyond" class="auto internal xref">Section 8.4</a>, <a href="#attack" class="auto internal xref">Section 10</a>).<a href="#section-8.1-5" class="pilcrow">¶</a></p>
 <p id="section-8.1-6">This is a statement about single trails. It is not a proof that
 PH-32.unconfirmed is secure, and it does not confirm the 32-bit target:
 the name keeps its suffix.<a href="#section-8.1-6" class="pilcrow">¶</a></p>
@@ -2100,8 +2111,12 @@ limit and nothing else. Because leak and spread depend on <code>r mod 4</code>,
 this is done for each of the 4 start rounds.<a href="#section-8.2-1.2.1" class="pilcrow">¶</a></p>
 </li>
           <li id="section-8.2-1.3">
-            <p id="section-8.2-1.3.1"><strong>A check.</strong> Neither the solver nor the program that wrote the formula
-is trusted: Lean builds the formula itself. The solver writes a proof
+            <p id="section-8.2-1.3.1"><strong>A check.</strong> The bounds are Lean theorems stated directly about Lean's
+definition of a trail (<code>Trail.lean</code>, <code>LinTrail.lean</code>) and decided by
+<code>bv_decide</code>, whose translation to a formula and proof checker are
+verified in Lean. As a second, separate check, the solver is also run
+on a formula: neither the solver nor the program that wrote the
+formula is trusted, and Lean builds the formula itself. The solver writes a proof
 of "no solution" (LRAT <span>[<a href="#LRAT" class="cite xref">LRAT</a>]</span>), and a Lean 4 <span>[<a href="#LEAN4" class="cite xref">LEAN4</a>]</span> program checks
 that proof against Lean's formula with <code>verifyCert</code>, the checker behind Lean's <code>bv_decide</code> tactic,
 whose soundness is proven in Lean.<a href="#section-8.2-1.3.1" class="pilcrow">¶</a></p>
@@ -2154,19 +2169,13 @@ whose soundness is proven in Lean.<a href="#section-8.2-1.3.1" class="pilcrow">�
           </tbody>
         </table>
 </div>
-<p id="section-8.2-3">The 3-round bounds carry the argument. The 4-round bounds are a second,
-independent result: the 44 rounds contain 11 separate groups of 4 rounds,
-so every trail weighs at least <code>11 * 38 = 418</code> bits, more than the 364
-that the 3-round bounds give. The 2-round bounds are independent results
-too. When searching for a bound, the tool adds bounds already proven
+<p id="section-8.2-3">The 4-round bounds carry the argument; the 2-round and 3-round bounds are
+separate results. When searching for a bound, the tool adds bounds already proven
 for shorter windows as extra clauses, in the spirit of Matsui's
 branch-and-bound <span>[<a href="#MATSUI94" class="cite xref">MATSUI94</a>]</span>; the certificates do not use them. None of
 the six can be raised: a model trail of exactly that weight exists.<a href="#section-8.2-3" class="pilcrow">¶</a></p>
-<p id="section-8.2-4">The 2-round and 3-round bounds, differential and linear, no longer need
-their certificates: each is also a Lean theorem stated directly about
-Lean's definition of a trail, with no formula written by a program in
-between (<a href="#lean" class="auto internal xref">Section 8.3</a>). So are the 4-round bounds, differential and linear:
-none of the six bounds rests on its certificates alone any more.<a href="#section-8.2-4" class="pilcrow">¶</a></p>
+<p id="section-8.2-4">None of the six bounds rests on its certificate: each is also a Lean
+theorem stated directly about Lean's definition of a trail (<a href="#lean" class="auto internal xref">Section 8.3</a>).<a href="#section-8.2-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="lean">
@@ -2360,8 +2369,8 @@ none of the six bounds rests on its certificates alone any more.<a href="#sectio
           </tbody>
         </table>
 </div>
-<p id="section-8.3-3">All but the two about adding up weights and the last use a SAT solver or
-compiled evaluation inside Lean, with the same verified checker as the certificates.<a href="#section-8.3-3" class="pilcrow">¶</a></p>
+<p id="section-8.3-3">Most of these use a SAT solver (<code>bv_decide</code>) or compiled evaluation
+(<code>native_decide</code>) inside Lean; the round-count arithmetic does not.<a href="#section-8.3-3" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="beyond">
@@ -2379,8 +2388,8 @@ and one bit in row 5 makes two gates active, yet one output difference
 appears for exactly half of all states, a cost of 1 bit and not 2.<a href="#section-8.4-1.1.1" class="pilcrow">¶</a></p>
 <p id="section-8.4-1.1.2">
 The certified model allows for this. A tied pair is charged as one
-gate: 1 bit for differences, 2 bits for masks. All the certificates of
-<a href="#argument" class="auto internal xref">Section 8.1</a> are for this model, and the bounds are the same as when
+gate: 1 bit for differences, 2 bits for masks. All the bounds of
+<a href="#method" class="auto internal xref">Section 8.2</a> are for this model, and the bounds are the same as when
 every gate was charged separately.<a href="#section-8.4-1.1.2" class="pilcrow">¶</a></p>
 <p id="section-8.4-1.1.3">
 For differences the rule is now a Lean theorem (<code>follows_iff</code>,
@@ -2399,32 +2408,24 @@ rounds as if those were independent of each other. That is the usual
 assumption for a permutation with no key, and it is not proven here.<a href="#section-8.4-1.2.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-8.4-1.3">
-            <p id="section-8.4-1.3.1"><strong>The model.</strong> For differences, the 2-round, 3-round and 4-round
-bounds no longer rest on a formula written by a program. Lean defines a trail
-and its weight (<code>Trail.lean</code>) and proves the bounds as theorems about
-those definitions (<code>two_rounds</code>, <code>three_rounds</code>, <code>four_rounds</code>), with Lean's own
-verified translation to a formula. The differences that any pair of
-inputs goes through form such a trail (<code>real_trail</code>), so for every
-state and every nonzero difference the trail through the 44 rounds
-weighs at least 440 bits in the model (<code>permutation_bound4</code>: 11
-groups of 4 rounds at 40 bits).<a href="#section-8.4-1.3.1" class="pilcrow">¶</a></p>
-<p id="section-8.4-1.3.2">
-The steps' costs are proven one by one. React: a state follows
+            <p id="section-8.4-1.3.1"><strong>From the model to probabilities.</strong> The differences that any pair
+of inputs goes through form a trail of the model (<code>real_trail</code>), so
+the pair's trail through the 44 rounds weighs at least 440 bits in
+the model (<code>permutation_bound4</code>). The steps' costs are proven one by
+one. React: a state follows
 exactly when each cell does, and a cell with a difference allows at
 most 56 of its 256 values, fewer than a quarter
 (<code>react_follows_iff</code>, <code>cell_count</code>). Hunt: exactly as many bits are
 fixed as the model charges (<code>follows_iff</code>, <code>fixed_count</code>). Not in
 Lean: the counting from these to fractions of states, and that the
-costs of the steps and rounds of a trail multiply.<a href="#section-8.4-1.3.2" class="pilcrow">¶</a></p>
-<p id="section-8.4-1.3.3">
-For masks the 2-round, 3-round and 4-round bounds are Lean theorems
-in the same way (<code>lin_two_rounds</code>, <code>lin_three_rounds</code>,
-<code>lin_four_rounds</code>, about the linear trail of <code>LinTrail.lean</code>), and
-every linear trail through the 44 rounds that the model allows
-weighs at least 418 bits (<code>lin_permutation_bound4</code>). A round the model refuses has a step with
-correlation exactly zero (<code>refused</code>). Not in Lean: that a linear
+costs of the steps and rounds of a trail multiply.<a href="#section-8.4-1.3.1" class="pilcrow">¶</a></p>
+<p id="section-8.4-1.3.2">
+For masks, every linear trail through the 44 rounds that the model
+allows weighs at least 418 bits (<code>lin_permutation_bound4</code>), and a
+round the model refuses has a step with correlation exactly zero
+(<code>refused</code>). Not in Lean: that a linear
 trail of weight <code>w</code> has correlation at most <code>2^-(w/2)</code>, and that a
-correlation is the sum over linear trails.<a href="#section-8.4-1.3.3" class="pilcrow">¶</a></p>
+correlation is the sum over linear trails.<a href="#section-8.4-1.3.2" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-8.4-1.4">
             <p id="section-8.4-1.4.1"><strong>Many trails at once.</strong> kappa maps one input difference to between 12
@@ -2474,7 +2475,7 @@ security <span>[<a href="#SPONGE-INDIFF" class="cite xref">SPONGE-INDIFF</a>]</s
 proves that this permutation behaves like one. The theorems cover
 absorbing, not collisions in the squeezed output alone. Attacks that
 start in the middle of the permutation are covered only by the margin
-in the round count.<a href="#section-8.4-1.7.1" class="pilcrow">¶</a></p>
+in the round count (<a href="#attack" class="auto internal xref">Section 10</a>).<a href="#section-8.4-1.7.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
 </section>
@@ -2553,9 +2554,9 @@ proven from the middle (<a href="#lean" class="auto internal xref">Section 8.3</
 Measured, the outputs side vanishes much sooner: varying the bits of
 row 3 and then row 5, the outputs two rounds forward summed to zero
 for every set of 2^15 to 2^26 middle states tried, while the inputs
-two rounds back did not sum to zero for any set up to 2^26. No lower bound on the algebraic degree is proven, so
-this is not a limit; the division property finds nothing on 7 or more
-rounds (<a href="#lean" class="auto internal xref">Section 8.3</a>).<a href="#section-9-4.4.1" class="pilcrow">¶</a></p>
+two rounds back did not sum to zero for any set up to 2^26. No lower
+bound on the algebraic degree is proven, so this is not a limit; the
+division property finds nothing on 7 or more rounds (<a href="#lean" class="auto internal xref">Section 8.3</a>).<a href="#section-9-4.4.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="section-9-4.5">
           <p id="section-9-4.5.1"><strong>The generic attack is unchanged.</strong> A collision costs about 2^32 calls
@@ -2564,39 +2565,164 @@ at any number of rounds, because the capacity is 64 bits.<a href="#section-9-4.5
       </ul>
 </section>
 </div>
-<div id="security-considerations">
+<div id="attack">
 <section id="section-10">
-      <h2 id="name-security-considerations">
-<a href="#section-10" class="section-number selfRef">10. </a><a href="#name-security-considerations" class="section-name selfRef">Security Considerations</a>
+      <h2 id="name-paths-of-attack">
+<a href="#section-10" class="section-number selfRef">10. </a><a href="#name-paths-of-attack" class="section-name selfRef">Paths of Attack</a>
       </h2>
-<p id="section-10-1">PH-32.unconfirmed is a research object. It has had no outside
-cryptanalysis and <span class="bcp14">MUST NOT</span> be used to protect data.<a href="#section-10-1" class="pilcrow">¶</a></p>
-<p id="section-10-2">The 64-bit capacity limits collision resistance to 32 bits and preimage
+<p id="section-10-1">This section is for anyone trying to break PH-32.unconfirmed. It lists
+the routes that look most promising, with what is already known about
+each, and where to start. Nothing here is a claim of security. The rounds
+of a reduced-round attack are the first <code>n</code> of the 44, with the real
+constants, unless an attack starts in the middle.<a href="#section-10-1" class="pilcrow">¶</a></p>
+<span id="name-routes-of-attack-on-ph-32un"></span><div id="tab-attack">
+<table class="center" id="table-10">
+        <caption>
+<a href="#table-10" class="selfRef">Table 10</a>:
+<a href="#name-routes-of-attack-on-ph-32un" class="selfRef">Routes of attack on PH-32.unconfirmed</a>
+        </caption>
+<thead>
+          <tr>
+            <th class="text-left" rowspan="1" colspan="1">Route</th>
+            <th class="text-left" rowspan="1" colspan="1">Best known (proven P, tested T)</th>
+            <th class="text-left" rowspan="1" colspan="1">Open question</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Generic collision</td>
+            <td class="text-left" rowspan="1" colspan="1">About <code>2^32</code> calls, at any number of rounds: the capacity is 64 bits.</td>
+            <td class="text-left" rowspan="1" colspan="1">Nothing to find: this is the design's stated limit.</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Zero sums and integrals</td>
+            <td class="text-left" rowspan="1" colspan="1">4 rounds from the middle with <code>2^42</code> states (P9). Measured: the forward half vanishes from <code>2^15</code> states.</td>
+            <td class="text-left" rowspan="1" colspan="1">5 rounds; sets smaller than <code>2^42</code>.</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Differential</td>
+            <td class="text-left" rowspan="1" colspan="1">Real trails: 16.2 bits over 2 rounds, 40.7 over 3 (T2). Model bounds: 15, 26, 40 bits over 2, 3, 4 rounds (P2).</td>
+            <td class="text-left" rowspan="1" colspan="1">A real 3-round trail of 26 to 36 bits is not excluded. Clustering of trails (A3).</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Linear</td>
+            <td class="text-left" rowspan="1" colspan="1">Model bounds: 12, 26, 38 bits over 2, 3, 4 rounds (P3). No real linear trail was searched.</td>
+            <td class="text-left" rowspan="1" colspan="1">Real linear trails; linear hulls (A3).</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Collision of the hash</td>
+            <td class="text-left" rowspan="1" colspan="1">SAT solver: 1 round at once, 2 rounds not in 600 s (T3).</td>
+            <td class="text-left" rowspan="1" colspan="1">2 to 4 rounds, with a differential that starts in the rate and ends with no difference in the capacity.</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Preimage</td>
+            <td class="text-left" rowspan="1" colspan="1">SAT solver: 1 round at once, 2 rounds not in 600 s (T3).</td>
+            <td class="text-left" rowspan="1" colspan="1">Meet-in-the-middle: the permutation is easy to invert.</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Symmetry and invariants</td>
+            <td class="text-left" rowspan="1" colspan="1">The constants break every translation of the grid (P6).</td>
+            <td class="text-left" rowspan="1" colspan="1">Other symmetries; invariant subspaces.</td>
+          </tr>
+        </tbody>
+      </table>
+</div>
+<p id="section-10-3">Features of the design an attacker may use:<a href="#section-10-3" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-10-4.1">
+          <p id="section-10-4.1.1"><strong>The algebra is light.</strong> kappa has degree 3 and its inverse degree 5,
+and the only other nonlinear parts are the 4 hunts: 64 AND gates per
+round in all. One round has degree at most 12 forwards and 10
+backwards. Degree is where the proven reach is longest (4 rounds, P9),
+and the rules behind it are simple: they add degrees row by row. A
+sharper estimate is the most direct way to reach 5 rounds.<a href="#section-10-4.1.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-10-4.2">
+          <p id="section-10-4.2.1"><strong>Hunt leaves half the rows alone.</strong> Hunt writes only rows 1, 4, 5 and
+7; rows 0, 2, 3 and 6 pass through it unchanged, and their only
+nonlinear step in a round is kappa. Row 4 is written but never read by
+a hunt, so a difference in row 4 activates no hunt gate. The trail
+bounds count all of this, but a structure over many rounds might use
+it.<a href="#section-10-4.2.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-10-4.3">
+          <p id="section-10-4.3.1"><strong>kappa is the same on every chemical.</strong> React treats the 8 chemicals
+of a cell as a ring and is unchanged by rotating it. Hunt, leak and
+spread are not, but a symmetry that combines a rotation of the
+chemicals with a move of the grid has not been ruled out.<a href="#section-10-4.3.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-10-4.4">
+          <p id="section-10-4.4.1"><strong>The round function repeats with period 4.</strong> Leak and spread depend on
+<code>r mod 4</code>, so rounds <code>r</code> and <code>r + 4</code> differ only in their constants. The
+constants come from one linear feedback shift register.<a href="#section-10-4.4.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-10-4.5">
+          <p id="section-10-4.5.1"><strong>Many trails per differential.</strong> kappa sends one input difference to
+between 12 and 99 output differences, so a differential may be much
+more likely than its best trail. The measured 2-round and 3-round
+differentials were not (T2), but only a few were measured.<a href="#section-10-4.5.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-10-4.6">
+          <p id="section-10-4.6.1"><strong>No key.</strong> The permutation is public and cheap to evaluate and to
+invert (about 1.2 microseconds for the 44 rounds on a laptop), and an
+attacker controls 64 bits of the state with each block of message.<a href="#section-10-4.6.1" class="pilcrow">¶</a></p>
+</li>
+      </ul>
+<p id="section-10-5">Where to start, from the repository <span>[<a href="#REPO" class="cite xref">REPO</a>]</span>:<a href="#section-10-5" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-10-6.1">
+          <p id="section-10-6.1.1">the reference code <code>rust/src/lib.rs</code> (permutation, inverse, sponge) and
+the Lean model <code>lean/PheroHash/Spec.lean</code>;<a href="#section-10-6.1.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-10-6.2">
+          <p id="section-10-6.2.1"><code>rust/examples/attack.rs</code> for the reduced-round experiments of
+<a href="#evidence" class="auto internal xref">Section 9</a>, and <code>rust/src/eco.rs</code> with <code>rust/examples/eco.rs</code> for the
+trail model and its SAT encoding, which takes any number of rounds and
+any start round;<a href="#section-10-6.2.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-10-6.3">
+          <p id="section-10-6.3.1"><code>lean/PheroHash/Degree.lean</code> and <code>lean/PheroHash/InsideOut.lean</code> for the
+degree rules, forwards and backwards.<a href="#section-10-6.3.1" class="pilcrow">¶</a></p>
+</li>
+      </ul>
+<p id="section-10-7">Any result that beats a row of <a href="#tab-attack" class="auto internal xref">Table 10</a> is worth reporting to the
+author, including results on reduced rounds.<a href="#section-10-7" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="security-considerations">
+<section id="section-11">
+      <h2 id="name-security-considerations">
+<a href="#section-11" class="section-number selfRef">11. </a><a href="#name-security-considerations" class="section-name selfRef">Security Considerations</a>
+      </h2>
+<p id="section-11-1">PH-32.unconfirmed is a research object. It has had no outside
+cryptanalysis and <span class="bcp14">MUST NOT</span> be used to protect data.<a href="#section-11-1" class="pilcrow">¶</a></p>
+<p id="section-11-2">The 64-bit capacity limits collision resistance to 32 bits and preimage
 resistance to 64 bits even if the permutation were ideal; a collision can be
 found by brute force on a laptop. That is intended: the function is small so
 that its permutation can be tested exhaustively in places and proven
-thoroughly. The proven statements are those of <a href="#claims" class="auto internal xref">Section 7</a> and <a href="#analysis" class="auto internal xref">Section 8</a> and nothing
-more; <a href="#evidence" class="auto internal xref">Section 9</a> is evidence only. They concern single trails, are not a proof of security, and apply
-to this instance only.<a href="#section-10-2" class="pilcrow">¶</a></p>
+thoroughly. The proven statements are those of <a href="#claims" class="auto internal xref">Section 7</a> and
+<a href="#analysis" class="auto internal xref">Section 8</a> and nothing more; <a href="#evidence" class="auto internal xref">Section 9</a> is evidence only. They concern
+single trails, are not a proof of security, and apply to this instance
+only. <a href="#attack" class="auto internal xref">Section 10</a> lists where an attack is most likely to succeed.<a href="#section-11-2" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="iana-considerations">
-<section id="section-11">
+<section id="section-12">
       <h2 id="name-iana-considerations">
-<a href="#section-11" class="section-number selfRef">11. </a><a href="#name-iana-considerations" class="section-name selfRef">IANA Considerations</a>
+<a href="#section-12" class="section-number selfRef">12. </a><a href="#name-iana-considerations" class="section-name selfRef">IANA Considerations</a>
       </h2>
-<p id="section-11-1">This document has no IANA actions.<a href="#section-11-1" class="pilcrow">¶</a></p>
+<p id="section-12-1">This document has no IANA actions.<a href="#section-12-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="sec-combined-references">
-<section id="section-12">
+<section id="section-13">
       <h2 id="name-references">
-<a href="#section-12" class="section-number selfRef">12. </a><a href="#name-references" class="section-name selfRef">References</a>
+<a href="#section-13" class="section-number selfRef">13. </a><a href="#name-references" class="section-name selfRef">References</a>
       </h2>
 <div id="sec-normative-references">
-<section id="section-12.1">
+<section id="section-13.1">
         <h3 id="name-normative-references">
-<a href="#section-12.1" class="section-number selfRef">12.1. </a><a href="#name-normative-references" class="section-name selfRef">Normative References</a>
+<a href="#section-13.1" class="section-number selfRef">13.1. </a><a href="#name-normative-references" class="section-name selfRef">Normative References</a>
         </h3>
 <dl class="references">
 <dt id="RFC2119">[RFC2119]</dt>
@@ -2611,9 +2737,9 @@ to this instance only.<a href="#section-10-2" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="sec-informative-references">
-<section id="section-12.2">
+<section id="section-13.2">
         <h3 id="name-informative-references">
-<a href="#section-12.2" class="section-number selfRef">12.2. </a><a href="#name-informative-references" class="section-name selfRef">Informative References</a>
+<a href="#section-13.2" class="section-number selfRef">13.2. </a><a href="#name-informative-references" class="section-name selfRef">Informative References</a>
         </h3>
 <dl class="references">
 <dt id="DAEMEN95">[DAEMEN95]</dt>
