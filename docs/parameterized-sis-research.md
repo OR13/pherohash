@@ -4,7 +4,72 @@ Status: research candidate, not a replacement or usable security profile. The
 published fixed PH-32/PH-256 implementation, parameters, and vectors are
 unchanged. No 256-bit work-factor claim is made.
 
-## Current result: literature-anchored conditional 256-bit profile
+## Compact binary-input reference (MiNTT, 2026)
+
+The previous 6048-byte profile is preserved below. A substantially smaller
+independent research reference uses the concrete compression dimensions
+from Vaughn and Borowczak, [MiNTT, IEEE Access 2026, section III-B and
+Tables 2–3](https://doi.org/10.1109/ACCESS.2026.3668453).
+
+| Property | Compact reference |
+|---|---|
+| Polynomial ring | Z_65537[X]/(X^128+1) |
+| Public module | 2 output rows, 68 input columns, independently uniform coefficients |
+| Input | 8704 bits (1088 bytes), binary coefficients |
+| Full digest | 544 bytes (256 residues, 17 bits each) |
+| Full public parameter | 36992 bytes packed |
+| Hypothetical collision relation | nonzero ternary vector; squared Euclidean norm <= 8704 |
+| Concrete theorem | 256-bit work/success conditional on exact 257-bit relation hardness and E <= T |
+
+This follows n=128, N=256, d=2, q=65537 and m=2*d*ceil(log2(q))=68
+from the paper. The one-byte tagged chain uses the full digest; a leading
+bit separates the initial block from continuations which encode a byte
+and the previous digest, with zero padding. The verified digest alphabet
+has cardinality 65537^256, strictly between 2^4096 and 2^4104; a lossless
+base-65537 encoding could use 513 bytes, but is not implemented here.
+Neither representation can be truncated to 64 bytes under this reduction.
+The reference is not optimized for throughput.
+
+Lean checks the exact nonzero ternary relation extraction, its norm,
+same-key success transfer, conditional resource-aware theorem, and
+random-second-preimage/long-uniform-message inversion bounds in
+`Research/CompactModule.lean`. For an independently uniform original
+message of at least 545 bytes the original-guess term is <= 2^-256;
+this is not a universal preimage bound. No concrete assumption is a
+Lean axiom and the exact problem is not replaced by dense SIS.
+
+The authors classify this parameter row at their NIST level 5 target,
+report a combinatorial cost estimate, and omit a BKZ estimate. That
+omission is **not** evidence that BKZ cannot solve the problem, nor is
+the reported category an independently verified 256-bit lower bound.
+Their estimates need to be rerun for the actual ternary relation,
+including structured attacks and the real cost of the reduction.
+The smaller q=257/N=256 and q=65537/N=128 published rows have lower
+reported security estimates; they do not establish our target.
+The new reference is 11.1 times smaller by digest size than the
+GCKSign-based profile, but the latter has a more explicit published
+Core-SVP estimate for its assumption.
+
+### Why not a 64-byte digest yet?
+
+The original SWIFFT example is approximately 65 bytes packed but its
+authors explicitly note the gap between generic birthday security
+and their concrete estimates ([SWIFFT, section 5](https://cseweb.ucsd.edu/~vlyubash/papers/swifft.pdf)).
+We cannot claim 256-bit strength from the width alone. A separate
+classical comparator is a Pedersen-style two-generator compression
+in P-521 (67-byte SEC1 compressed point, with an explicit distinct
+identity encoding). Collision resistance reduces to discrete logarithms
+with prime-order canonical scalars and independently generated public
+bases, but the concrete hardness/cost assumption is still required
+([NIST SP 800-57 Part 1 Rev. 5](https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final),
+[RFC 9497 section 4.5](https://www.rfc-editor.org/rfc/rfc9497.html#section-4.5)).
+That is a different construction, not a post-quantum candidate or a
+proof about PheroHash's original permutation. Neither it nor truncation
+is selected. The smallest lattice direction with a published category-5 estimate found in
+this pass is the 544-byte research reference, pending independent
+concrete security assessment.
+
+## Preserved larger result: literature-anchored conditional 256-bit profile
 
 The strongest result of the security-first research is a distinct
 Module-SIS profile. Lean proves an exact collision reduction for arbitrary

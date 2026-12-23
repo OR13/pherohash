@@ -17,6 +17,7 @@ import PheroHash.Research.NTTFoundation
 import PheroHash.Research.PublicSampling
 import PheroHash.Research.ConcreteSecurity
 import PheroHash.Research.ModuleSIS
+import PheroHash.Research.CompactModule
 
 /-! Fail the build if any principal transcript theorem depends on
 an axiom other than the standard Lean logical axioms. In particular,
@@ -167,7 +168,19 @@ run_cmd do
     `PheroHash.Research.ModuleSIS.profile_256_conditional,
     `PheroHash.Research.ModuleSIS.profile_291_margin_conditional,
     `PheroHash.Research.ModuleSIS.profile_original_bound,
-    `PheroHash.Research.ModuleSIS.profile_sizes]
+    `PheroHash.Research.ModuleSIS.profile_sizes,
+    `PheroHash.Research.CompactModule.disjoint,
+    `PheroHash.Research.CompactModule.step_inj,
+    `PheroHash.Research.CompactModule.lift_complete,
+    `PheroHash.Research.CompactModule.uniform_reduction,
+    `PheroHash.Research.CompactModule.budget_transfer,
+    `PheroHash.Research.CompactModule.conditional_256,
+    `PheroHash.Research.CompactModule.sizes,
+    `PheroHash.Research.CompactModule.digest_cardinality,
+    `PheroHash.Research.CompactModule.norm_bound,
+    `PheroHash.Research.CompactModule.random_preimage,
+    `PheroHash.Research.CompactModule.random_second,
+    `PheroHash.Research.CompactModule.original_bound]
   for name in targets do
     unless (← getEnv).contains name do
       throwError "Missing transcript theorem {name}"

@@ -606,7 +606,7 @@ What is left is not trusted code but assumptions, harder to prove:
 The original deterministic PH-32/PH-256 remain unchanged. The
 [parameterized research note](docs/parameterized-sis-research.md)
 separates the historical binary-input dense and Ring-SIS candidates from
-the final literature-anchored Module-SIS research profile.
+the two literature-anchored Module-SIS research profiles.
 
 - [x] Same-key dense SIS and structured Ring-SIS collision reductions;
       domain-separated framing, preimage qualifications, independent toy
@@ -620,9 +620,13 @@ the final literature-anchored Module-SIS research profile.
       classical Core-SVP bits); distinguish it from a proved work bound.
 - [ ] Independently reproduce and review exact structured hardness
       estimates and validate the full concrete resource convention.
-- [ ] Decide whether a 6048-byte research digest and 102816-byte public
-      parameter are acceptable. No truncation, standardization or
-      replacement absent a new proof and approval.
+- [x] Compact binary Module-SIS reference using the MiNTT 2026 dimensions:
+      544-byte digest, 36992-byte public parameter, checked exact norm
+      and conditional 256-bit theorem. No independently verified
+      concrete hardness bound.
+- [ ] Decide whether the compact research reference is sufficient or
+      whether a different assumption is required to approach 64 bytes.
+      No truncation, standardization or replacement absent proof and approval.
 
 Do not resume NTT optimization or performance work until that decision.
 The complete earlier proofs and experimental evidence remain in the

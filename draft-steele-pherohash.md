@@ -299,6 +299,11 @@ A separate literature-anchored Module-SIS reference has a
 kernel-checked conditional 256-bit work/success theorem, using a
 published heuristic parameter estimate. This is not a proof of
 the underlying hardness assumption or a usable compact hash.
+A second binary-input Module-SIS reference has a 544-byte full
+digest and a checked conditional 256-bit theorem. Its smaller
+parameters follow a published compression-function study, but the
+underlying hardness is not independently established. Neither
+reference may be truncated under the checked reduction.
 Independent concrete assessment remains open. No change to either
 specified fixed instance is made here.
 

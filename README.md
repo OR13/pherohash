@@ -315,5 +315,8 @@ SIS reduction for arbitrary byte messages, with optional PH-256 bijective
 preprocessing, canonical framing, and full digest output. The literature-anchored Module-SIS reference now has a checked conditional
 256-bit work/success theorem and a published 291-bit heuristic hardness
 estimate for its assumption. It has a 6048-byte digest and 102816-byte
-public parameter; independent concrete security assessment and practical
-deployment remain open.
+public parameter. A separate compact binary-input reference uses the
+2026 MiNTT module dimensions, with a 544-byte full digest and 36992-byte
+public parameter, and a checked conditional 256-bit theorem. The published
+heuristics do not establish the concrete hardness premises. Independent
+security assessment and practical deployment remain open.
