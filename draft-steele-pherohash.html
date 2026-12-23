@@ -1223,7 +1223,7 @@ practical. PheroHash <span class="bcp14">MUST NOT</span> be used to protect data
                 <p id="section-toc.1-1.7.2.1.1"><a href="#section-7.1" class="auto internal xref">7.1</a>.  <a href="#name-proven" class="internal xref">Proven</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7.2.2">
-                <p id="section-toc.1-1.7.2.2.1"><a href="#section-7.2" class="auto internal xref">7.2</a>.  <a href="#name-assumed" class="internal xref">Assumed</a></p>
+                <p id="section-toc.1-1.7.2.2.1"><a href="#section-7.2" class="auto internal xref">7.2</a>.  <a href="#name-open-obligations-and-assump" class="internal xref">Open Obligations and Assumptions</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7.2.3">
                 <p id="section-toc.1-1.7.2.3.1"><a href="#section-7.3" class="auto internal xref">7.3</a>.  <a href="#name-only-tested" class="internal xref">Only Tested</a></p>
@@ -1313,8 +1313,9 @@ ring whose size is not a multiple of 6 <span>[<a href="#DAEMEN95" class="cite xr
 kappa on rings of 8 bits.<a href="#section-1-2" class="pilcrow">¶</a></p>
 <p id="section-1-3">Trail bounds are established for specific designs using Lean theorems.
 This document specifies PH-32 (<a href="#names" class="auto internal xref">Section 3</a>), which has a 128-bit state.
-The larger PH-256 is an implementation and performance study, not a
-security result. The remainder of this document concerns PH-32:<a href="#section-1-3" class="pilcrow">¶</a></p>
+The larger PH-256 has a separate structural Lean model and benchmark,
+not an established security level. The remainder of this document
+concerns PH-32:<a href="#section-1-3" class="pilcrow">¶</a></p>
 <ul class="normal">
 <li class="normal" id="section-1-4.1">
           <p id="section-1-4.1.1"><a href="#state" class="auto internal xref">Section 4</a> to <a href="#sponge" class="auto internal xref">Section 6</a> specify it precisely enough that independent
@@ -1403,7 +1404,10 @@ nonzero.<a href="#section-2-2.16.1" class="pilcrow">¶</a></p>
         <dd class="break"></dd>
 <dt id="section-2-2.17">Weight:</dt>
         <dd style="margin-left: 1.5em" id="section-2-2.18">
-          <p id="section-2-2.18.1"><code>-log2</code> of a probability or of a squared correlation, in bits.<a href="#section-2-2.18.1" class="pilcrow">¶</a></p>
+          <p id="section-2-2.18.1">A nonnegative model score motivated by the negative base-2 logarithm
+of local probabilities or squared correlations. A sum of such scores
+is not, in general, the negative logarithm of an actual trail
+probability for a fixed permutation.<a href="#section-2-2.18.1" class="pilcrow">¶</a></p>
 </dd>
       <dd class="break"></dd>
 </dl>
@@ -1434,7 +1438,11 @@ capacity. The name is not a security claim.<a href="#section-3-3.2.1" class="pil
 PH-256 is a larger research implementation with an 8 by 8 grid,
 16 chemicals per cell, a 1024-bit state, 512-bit rate, 512-bit capacity,
 and 44 rounds. Its current parameter set and benchmarks are in the
-repository <span>[<a href="#REPO" class="cite xref">REPO</a>]</span>. No result for PH-32 establishes security for PH-256.<a href="#section-3-4" class="pilcrow">¶</a></p>
+repository <span>[<a href="#REPO" class="cite xref">REPO</a>]</span>. Its own Lean model proves permutation injectivity,
+injective padding and the full-state collision condition; five shared
+vectors agree with the scalar and NEON implementations. These structural
+results are not a proof of hash security, and no result for PH-32
+establishes security for PH-256.<a href="#section-3-4" class="pilcrow">¶</a></p>
 <p id="section-3-5">The parameters specified by this document are:<a href="#section-3-5" class="pilcrow">¶</a></p>
 <span id="name-the-instance-defined-by-thi"></span><div id="tab-instance">
 <table class="center" id="table-1">
@@ -1846,9 +1854,9 @@ Other domain bytes are reserved.<a href="#section-6.2-2" class="pilcrow">¶</a><
       <h2 id="name-security-claims">
 <a href="#section-7" class="section-number selfRef">7. </a><a href="#name-security-claims" class="section-name selfRef">Security Claims</a>
       </h2>
-<p id="section-7-1">This section is the whole claim, on one page. Everything is about
-PH-32 and carries over to no other instance. A statement is
-in exactly one of three groups: proven, assumed, or only tested.<a href="#section-7-1" class="pilcrow">¶</a></p>
+<p id="section-7-1">This section separates proven results, open obligations and experimental
+evidence. The results concern PH-32 and do not establish security for
+another instance.<a href="#section-7-1" class="pilcrow">¶</a></p>
 <div id="proven">
 <section id="section-7.1">
         <h3 id="name-proven">
@@ -1879,7 +1887,7 @@ checked (<a href="#method" class="auto internal xref">Section 8.2</a>).<a href="
             </tr>
             <tr>
               <td class="text-left" rowspan="1" colspan="1">P3</td>
-              <td class="text-left" rowspan="1" colspan="1">Every linear trail through the 44 rounds that the model allows weighs at least 418 bits. A round the model refuses has a step with correlation exactly zero.</td>
+              <td class="text-left" rowspan="1" colspan="1">Every linear trail through the 44 rounds that the model allows weighs at least 418 bits. A round that the basic mask rules refuse has a step with correlation exactly zero; the tied-gate rule is separate.</td>
             </tr>
             <tr>
               <td class="text-left" rowspan="1" colspan="1">P4</td>
@@ -1905,47 +1913,62 @@ checked (<a href="#method" class="auto internal xref">Section 8.2</a>).<a href="
               <td class="text-left" rowspan="1" colspan="1">P9</td>
               <td class="text-left" rowspan="1" colspan="1">Four rounds have zero-sum partitions built from the middle. Take any middle state and any 42 directions that change only rows 3, 5 and 7. Over the 2^42 middle states they span, the inputs two rounds before and the outputs two rounds after both sum to zero, for every start round. Like P7, this is a limit on the design: it says where a zero sum certainly exists.</td>
             </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">P10</td>
+              <td class="text-left" rowspan="1" colspan="1">A realized fixed-permutation trail has probability at least 2^-128 for a uniformly chosen base state. A concrete PH-32 trail weighs 164 in the first three rounds and 3356 over 44; interpreting those weights as actual probability exponents contradicts this lower bound.</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">P11</td>
+              <td class="text-left" rowspan="1" colspan="1">For actual endpoint differentials the exact count is the sum of full fibers of distinct realized trail keys that reach the endpoint. A fixed trail key determines its endpoint.</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">P12</td>
+              <td class="text-left" rowspan="1" colspan="1">For fixed deterministic PH-32 state functions, the normalized signed Walsh coefficient of their composition is the sum of the products of their normalized coefficients over all intermediate masks. A path rejected by the basic mask rules contributes zero.</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">P13</td>
+              <td class="text-left" rowspan="1" colspan="1">The XOF always produces exactly the requested number of bytes, and shorter outputs are prefixes of longer ones. A collision at a given output length is a collision at every shorter length.</td>
+            </tr>
           </tbody>
         </table>
 </div>
 </section>
 </div>
-<div id="assumed">
+<div id="open-obligations-and-assumptions">
 <section id="section-7.2">
-        <h3 id="name-assumed">
-<a href="#section-7.2" class="section-number selfRef">7.2. </a><a href="#name-assumed" class="section-name selfRef">Assumed</a>
+        <h3 id="name-open-obligations-and-assump">
+<a href="#section-7.2" class="section-number selfRef">7.2. </a><a href="#name-open-obligations-and-assump" class="section-name selfRef">Open Obligations and Assumptions</a>
         </h3>
-<p id="section-7.2-1">The step from the proven statements to "no practical attack of this
-kind" uses these. None is proven, and each is a standard assumption that
-can fail for a particular design.<a href="#section-7.2-1" class="pilcrow">¶</a></p>
-<span id="name-assumed-not-proven"></span><div id="tab-assumed">
+<p id="section-7.2-1">The model bounds do not imply attack complexity. The following obligations
+must be met before making such claims.<a href="#section-7.2-1" class="pilcrow">¶</a></p>
+<span id="name-open-obligations-and-assumpt"></span><div id="tab-assumed">
 <table class="center" id="table-5">
           <caption>
 <a href="#table-5" class="selfRef">Table 5</a>:
-<a href="#name-assumed-not-proven" class="selfRef">Assumed, not proven</a>
+<a href="#name-open-obligations-and-assumpt" class="selfRef">Open obligations and assumptions</a>
           </caption>
 <thead>
             <tr>
               <th class="text-left" rowspan="1" colspan="1">#</th>
-              <th class="text-left" rowspan="1" colspan="1">Assumption</th>
-              <th class="text-left" rowspan="1" colspan="1">Needed for</th>
+              <th class="text-left" rowspan="1" colspan="1">Obligation or assumption</th>
+              <th class="text-left" rowspan="1" colspan="1">Status</th>
             </tr>
           </thead>
           <tbody>
             <tr>
               <td class="text-left" rowspan="1" colspan="1">A1</td>
-              <td class="text-left" rowspan="1" colspan="1">The costs of the steps and rounds of a trail multiply, as if they were independent.</td>
-              <td class="text-left" rowspan="1" colspan="1">Reading the 440 bits of P2 as a probability of <code>2^-440</code>.</td>
+              <td class="text-left" rowspan="1" colspan="1">Bound the actual conditional counts of differential steps and rounds, rather than multiplying unconditional local probabilities.</td>
+              <td class="text-left" rowspan="1" colspan="1">The literal full-trail probability interpretation of the model weight is false (P10). Conditional count inequalities can be composed, but they are not established for PH-32.</td>
             </tr>
             <tr>
               <td class="text-left" rowspan="1" colspan="1">A2</td>
-              <td class="text-left" rowspan="1" colspan="1">A linear trail of weight <code>w</code> has squared correlation at most <code>2^-w</code>.</td>
-              <td class="text-left" rowspan="1" colspan="1">Reading the 418 bits of P3 as a correlation.</td>
+              <td class="text-left" rowspan="1" colspan="1">Bound signed linear trail contributions, including tied-gate groups, using the real Walsh coefficients.</td>
+              <td class="text-left" rowspan="1" colspan="1">Exact composition and basic-invalid zero contribution are proven (P12); the individual and grouped magnitude bounds are open.</td>
             </tr>
             <tr>
               <td class="text-left" rowspan="1" colspan="1">A3</td>
-              <td class="text-left" rowspan="1" colspan="1">No differential, and no linear approximation, is much better than its best single trail: the many trails with the same ends do not add up.</td>
-              <td class="text-left" rowspan="1" colspan="1">Going from trails to differential and linear attacks.</td>
+              <td class="text-left" rowspan="1" colspan="1">Bound aggregate differentials and linear hulls across intermediate trails.</td>
+              <td class="text-left" rowspan="1" colspan="1">Exact summation identities are proven (P11, P12); useful upper bounds on the sums are not.</td>
             </tr>
             <tr>
               <td class="text-left" rowspan="1" colspan="1">A4</td>
@@ -2049,23 +2072,24 @@ has weight at least 40 bits and every linear trail at least 38 bits.<a href="#se
 </li>
         </ul>
 <p id="section-8.1-3">It holds whichever round the 4 rounds start at, and it is a Lean theorem.<a href="#section-8.1-3" class="pilcrow">¶</a></p>
-<p id="section-8.1-4">What it means: the two classic attacks on a permutation follow a pattern of
-differences, or of correlations, from round to round. Such a pattern is a
-trail, and its weight is its cost. The weight is the sum of the costs of
-the trail's active parts; if those parts behave independently, a trail of
-weight <code>w</code> holds with probability (or squared correlation) <code>2^-w</code>. The
-model allows for the one place where parts of a round are known not to be
-independent (<a href="#beyond" class="auto internal xref">Section 8.4</a>); independence between rounds is assumed. A trail is of no use to an attacker once
-its real cost reaches the size of the state, 128 bits.<a href="#section-8.1-4" class="pilcrow">¶</a></p>
-<p id="section-8.1-5">What follows: weights add up over rounds. The 44 rounds of the permutation
-contain 11 separate groups of 4 rounds, so every differential trail through
-the permutation weighs at least <code>11 * 40 = 440</code> bits and every linear trail
-at least <code>11 * 38 = 418</code>. The 3-round bound of 26 bits, differential and
-linear, already gives 130 bits over 15 rounds (5 groups), past 128; the
-instance uses 44, almost three times as many, as margin for the attacks
-this argument does not cover (<a href="#beyond" class="auto internal xref">Section 8.4</a>, <a href="#attack" class="auto internal xref">Section 10</a>).<a href="#section-8.1-5" class="pilcrow">¶</a></p>
-<p id="section-8.1-6">This is a statement about single trails. It is not a proof that
-PH-32 is secure, and it does not establish the 32-bit target.<a href="#section-8.1-6" class="pilcrow">¶</a></p>
+<p id="section-8.1-4">A trail records intermediate differences or masks from round to round.
+The model assigns each active part a weight and sums these weights. The
+44 rounds contain 11 groups of 4 rounds, giving model weights at least
+<code>11 * 40 = 440</code> for differential trails and <code>11 * 38 = 418</code> for linear
+trails. These are combinatorial lower bounds for the stated models.
+They are not probability or attack-complexity bounds for the fixed
+permutation.<a href="#section-8.1-4" class="pilcrow">¶</a></p>
+<p id="section-8.1-5">In particular, consider a uniformly chosen 128-bit base state and a
+fixed nonzero input difference. The probability of a specific realized
+trail is its number of base states divided by 2^128. A realized trail
+has at least one base state and hence probability at least 2^-128.
+Lean verifies a concrete example: the zero base state and a difference
+of 1 in row 0 has model weight 164 over the first 3 rounds and 3356 over
+all 44. A literal upper bound of 2^-164 or 2^-3356 for these realized
+trails is impossible. This does not imply a collision or a useful attack;
+it rules out an incorrect interpretation of the model.<a href="#section-8.1-5" class="pilcrow">¶</a></p>
+<p id="section-8.1-6">The 44 rounds are retained as a design parameter. Neither the weights
+nor the round-count margin establish the 32-bit security target.<a href="#section-8.1-6" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="method">
@@ -2402,9 +2426,14 @@ is not proven: it was derived by hand and agreed with sampled
 correlations.<a href="#section-8.4-1.1.3" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-8.4-1.2">
-            <p id="section-8.4-1.2.1"><strong>Independence between steps.</strong> Costs are added across steps and
-rounds as if those were independent of each other. That is the usual
-assumption for a permutation with no key, and it is not proven here.<a href="#section-8.4-1.2.1" class="pilcrow">¶</a></p>
+            <p id="section-8.4-1.2.1"><strong>Conditional differential counts.</strong> The actual distribution after
+a previous step can be highly nonuniform when conditioned on that
+step's realized difference. Unconditional local costs cannot simply
+be multiplied. Lean proves conditional count composition
+(<code>conditional_compose</code>) and a concrete counterexample to interpreting
+the full model weight as a uniform-input probability
+(<code>ph32_three_round_weight_is_not_probability</code>,
+<code>ph32_weight_is_not_probability</code>).<a href="#section-8.4-1.2.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-8.4-1.3">
             <p id="section-8.4-1.3.1"><strong>From the model to probabilities.</strong> The differences that any pair
@@ -2416,26 +2445,37 @@ exactly when each cell does, and a cell with a difference allows at
 most 56 of its 256 values, fewer than a quarter
 (<code>react_follows_iff</code>, <code>cell_count</code>). Hunt: exactly as many bits are
 fixed as the model charges (<code>follows_iff</code>, <code>fixed_count</code>). Not in
-Lean: the counting from these to fractions of states, and that the
-costs of the steps and rounds of a trail multiply.<a href="#section-8.4-1.3.1" class="pilcrow">¶</a></p>
+Lean: the counting from these local structural results to whole-step
+uniform-input fractions, and useful bounds conditioned on earlier
+trail steps.<a href="#section-8.4-1.3.1" class="pilcrow">¶</a></p>
 <p id="section-8.4-1.3.2">
 For masks, every linear trail through the 44 rounds that the model
 allows weighs at least 418 bits (<code>lin_permutation_bound4</code>), and a
 round the model refuses has a step with correlation exactly zero
-(<code>refused</code>). Not in Lean: that a linear
-trail of weight <code>w</code> has correlation at most <code>2^-(w/2)</code>, and that a
-correlation is the sum over linear trails.<a href="#section-8.4-1.3.2" class="pilcrow">¶</a></p>
+(<code>refused</code>). Lean now proves exact signed composition over a
+complete, duplicate-free enumeration of the actual 128-bit state
+(<code>ph32_exact_walsh_comp</code>): if W is the integer Walsh numerator and
+N = 2^128, then N times W of the composition is the sum of products
+of the two component numerators over all intermediate masks. The
+contribution of a path rejected by the basic mask rules is zero
+(<code>ph32_refused_basic_zero</code>), without assuming a tied-gate rule.
+Bounds on the absolute contributions and on their signed sums
+remain open.<a href="#section-8.4-1.3.2" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-8.4-1.4">
             <p id="section-8.4-1.4.1"><strong>Many trails at once.</strong> kappa maps one input difference to between 12
 and 99 output differences, so one model trail stands for many real ones.
-Single-trail bounds do not bound a differential or a linear hull, and
-no proof of A3 is in reach with the methods used here. Over one round,
+Single-trail model bounds do not bound a differential or linear hull.
+Lean proves that actual endpoint differences partition into realized
+trail fibers and that their counts add exactly
+(<code>differential_is_sum_of_full_fibers</code>); the corresponding signed
+linear identity is <code>ph32_exact_walsh_comp</code>. These identities do not
+give a feasible enumeration or an upper bound on the sums. Over one round,
 the four rows Hunt never writes give a bound that covers all trails
 at once, but only 0.83 bits per active cell, against 2.19 for one
 trail; the linear version gives nothing. Over more rounds, the usual
 proofs assume independent round keys, which a permutation without a
-key does not have. A3 therefore stays an assumption. The measured
+key does not have. A3 remains an open obligation. The measured
 2-round and 3-round differentials matched their best trails
 (<a href="#evidence" class="auto internal xref">Section 9</a>).<a href="#section-8.4-1.4.1" class="pilcrow">¶</a></p>
 </li>
