@@ -37,10 +37,21 @@ The strongest Lean-checked results are:
   A concrete three-round trail weighs 164, but its actual probability
   is at least 2^-128. Model weights therefore cannot be treated as
   literal fixed-permutation probability exponents.
+- Exact uniform-state React differential counts factor across cells;
+  Hunt differential counts are exactly `2^(128-huntWeight)` for valid
+  steps. Every realized multi-round trail count is bounded by each
+  local count, without assuming independence.
+- Actual React signed linear correlations also factor across cells;
+  their absolute normalized magnitude is at most `2^-k` for k active
+  input-mask cells. The entire Hunt layer also factors into local
+  signed coefficients; the bound matches half its model weight and
+  tied-mask violations cancel the whole-Hunt coefficient.
 - Lean proves the exact partition of endpoint differential counts and
   the exact signed Walsh composition identity for linear correlations.
   These identities require no round-independence assumption; bounds
-  on the aggregate sums remain open.
+  on multi-round aggregate sums remain open. A one-round differential
+  hull has probability at most `(144/256)^k` for k active cells, now
+  checked in Lean.
 - Two distinct messages that leave the sponge in the same state must
   encounter a capacity collision or a return to the starting state.
 - Four-round zero-sum partitions exist. The division-property analysis

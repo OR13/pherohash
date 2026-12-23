@@ -35,12 +35,13 @@ half of all states: there is a way to pair up the states (`Balanced`) so
 that the approximation holds for one state of each pair and fails for the
 other. So only trails the model allows contribute to a correlation.
 
-**Not proven here:** that the correlation of a valid trail is at most
-`2 ^ -(weight / 2)` in absolute value; the tied-gate clause of `LValid`,
-which is about two trails cancelling and not about one trail (see
-`Dependence.lean` and `PLAN.md`); that the correlation of an approximation
-over several steps is the sum over trails; and that the formulas of
-`Encoder.lean` say `LValid` and `weight`.
+The exact signed composition and basic-refusal link are proved in
+`Security/LinearComposition.lean`. Exact React and whole-Hunt
+coefficients, tied-mask cancellation, and the grouped path contribution
+bound for a round are proved in `Security/LinearLocal.lean`. These
+results do not bound the sum over complete multi-round hulls and are
+not a proof that the formulas of `Encoder.lean` say `LValid` and
+`weight`.
 -/
 
 namespace PheroHash.LinTrail

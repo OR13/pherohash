@@ -22,3 +22,5 @@ import PheroHash.Tables
 import PheroHash.Security.Differential
 import PheroHash.Security.LinearComposition
 import PheroHash.Security.Goals
+import PheroHash.Security.LocalCounts
+import PheroHash.Security.LinearLocal

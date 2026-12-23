@@ -88,7 +88,10 @@ in its Security Claims section with what is proven, assumed and tested.
 | The differential cost of each step: React (each active cell at most 56 of 256 values), Hunt (exactly `huntWeight` bits fixed, tied gates included) | **Lean theorem** (`react_follows_iff`, `cell_count`, `ReactCost.lean`; `follows_iff`, `fixed_count`, `HuntCost.lean`) |
 | Literal exponent interpretation of differential model weights | **refuted** for the fixed permutation: a realized trail has probability at least 2^-128; concrete witness weights 164 (3 rounds), 3356 (44 rounds). |
 | Conditional count composition; actual differential fiber partition and signed Walsh composition | **Lean theorems**, `Security/Differential.lean`, `Security/LinearComposition.lean`. No independence assumption. |
-| Actual conditional counts, tied-gate mask magnitude bounds, aggregate differential and linear hull bounds | **open** (A1–A3). |
+| Exact local differential counts; fixed-trail bounds by individual local counts | **Lean theorems**, `Security/LocalCounts.lean`. |
+| Exact signed React and whole-Hunt correlation products, magnitude bounds, tied-mask cancellation | **Lean theorems**, `Security/LinearLocal.lean`. |
+| One-round differential hull probability at most (144/256)^k for k active cells | **Lean theorem**, `one_round_any_hull_bound`, covering all intermediate differences. |
+| Stronger conditional counts and aggregate multi-round differential and linear hull bounds | **open** (A1–A3). |
 | 44 rounds | kept from the 2-round figure (2·22) as margin; the 3-round rule would allow 30 (decided 2026-12-19) |
 | The permutation is a bijection | **Lean theorem**, with an explicit inverse (`permuteInv_permute`, `permute_permuteInv`) |
 | Leak, spread and add constant pass differences and linear masks through exactly | **Lean theorem** (`Linear.lean`, `Masks.lean`) |
@@ -144,15 +147,23 @@ What is left is not trusted code but assumptions, harder to prove:
       count semantics, mathematical packed-state enumeration, and a
       concrete three-round witness refuting literal weight exponents.
       Conditional count inequalities compose (`conditional_compose`).
-- [ ] **Actual conditional counts (A1)**: count uniform React and Hunt
-      populations, then bound the actual population conditioned on
-      previous trail steps. Do not multiply unconditional probabilities.
+- [x] **Exact uniform local differential counts (A1)**: explicit
+      state-coordinate bijections, product count, and whole-trail
+      upper bounds by each local count, checked in `LocalCounts.lean`.
+- [ ] **Actual conditional counts (A1)**: bound the population
+      conditioned on previous trail steps with more than the minimum
+      local-count bound. Do not multiply unconditional probabilities.
 - [x] **Exact signed composition (A2)**: `ph32_exact_walsh_comp` proves
       the Walsh composition identity on the complete PH-32 state space.
       `ph32_refused_basic_zero` proves zero contribution for basic-invalid
       paths.
-- [ ] **Linear contribution magnitudes (A2)**: establish individual and
-      tied-gate grouped magnitude bounds with exact signed sums.
+- [x] **React contribution magnitude (A2)**: exact signed product and
+      normalized magnitude bound for all masks (`LinearLocal.lean`).
+- [x] **Hunt grouped linear contribution magnitudes (A2)**: exact
+      whole-Hunt product, model-weight magnitude bound and tied-mask
+      cancellation (`hunt_exact`, `hunt_model_bound`,
+      `hunt_model_tied_cancel`). This is a grouped coefficient, not
+      the product bound for each individual internal mask.
 
 ### C. Other attack families and stronger statements
 
@@ -166,11 +177,11 @@ What is left is not trusted code but assumptions, harder to prove:
       proves that the differential count is the sum of distinct realized
       trail fibers; `ph32_exact_walsh_comp` establishes the signed linear
       sum. There is no aggregate upper bound yet.
-- [ ] **Differential and linear hull bounds (A3)**: earlier attempts
-      at aggregate bounds were limited. Over one round, the four
-      rows Hunt never writes (0, 2, 3, 6) give a real bound covering
-      every trail, but a weak one: at most 144 of 256 values per active
-      cell (2^-0.83), against 56 (2^-2.19) for one trail. The linear
+- [x] **One-round differential hull (A3)**: Lean-checked bound over
+      every trail (`one_round_any_hull_bound`). The four unchanged
+      Hunt rows yield at most 144 of 256 values per active cell
+      (2^-0.83), against 56 (2^-2.19) for one trail.
+- [ ] **Multi-round differential and linear hull bounds (A3)**: The linear
       version (row 4 keeps its mask) gives nothing. Over two or more
       rounds, a differential of an unkeyed permutation is a count over
       2^128 states with dependent rounds; the usual proofs assume
@@ -208,7 +219,10 @@ What is left is not trusted code but assumptions, harder to prove:
       agreement, not a universal equivalence theorem.
 - [ ] Prove cross-language implementation equivalence for both instances.
 - [ ] Check PH-256's trail encodings, certificates and security assumptions
-      separately from PH-32.
+      separately from PH-32. Port the independent-coordinate count and
+      signed-sum theorems to its 64 cells. Derive 16-bit local bounds
+      using the local Boolean rule or certified counting, rather than
+      extrapolating the PH-32 constants or enumerating the 1024-bit state.
 
 - [x] **Size-independent proofs** (`lean/PheroHash/General/`, library
   `General`; CI builds the PH-256 model): for any torus side `n`, any number of chemicals

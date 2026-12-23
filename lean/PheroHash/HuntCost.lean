@@ -22,9 +22,8 @@ difference `t.b` going into Hunt and `t.c` coming out. A state `x`
 
 Fixing `w` bits of a state leaves `2 ^ (128 - w)` of the `2 ^ 128`
 states. So a valid Hunt step is followed by exactly the fraction
-`2 ^ -huntWeight` of all states: active gates minus tied pairs. That last
-step, from "`w` bits are fixed" to the fraction, is counting and is not
-written in Lean. A step that is not `Valid` is followed by no state
+`2 ^ -huntWeight` of all states: active gates minus tied pairs. The corresponding exact count is proved in
+`Security/LocalCounts.lean` (`hunt_exact_power`). A step that is not `Valid` is followed by no state
 (`Trail.hunt_valid`).
 
 How it works. Each gate with a difference on an input turns into one
@@ -38,7 +37,7 @@ equations are about the same bit exactly for a tied pair, and then
 
 **Not proven here:** the same for masks. A tied pair of a linear trail is
 two trails whose correlations add or cancel; that needs sums of
-correlations, which this project has not defined in Lean.
+correlations, which are formalized separately in `Security/LinearComposition.lean`.
 -/
 
 namespace PheroHash.HuntCost

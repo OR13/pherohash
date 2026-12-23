@@ -26,9 +26,8 @@ out of React with the difference `t.b`. The theorems:
 
 So a React step is followed by at most the fraction `(56 / 256) ^ n` of
 all states, `n` the number of active cells, and `(56 / 256) ^ n` is less
-than `2 ^ -(2 n) = 2 ^ -reactWeight`. That last step, from "each of `n`
-separate cells allows at most 56 of 256 values" to the fraction, is
-counting and is not written in Lean.
+than `2 ^ -(2 n) = 2 ^ -reactWeight`. The corresponding exact product count and bound are proved in
+`Security/LocalCounts.lean` (`react_cell_count_exact`, `react_power_bound`).
 
 **Not proven here:** that the cost of React and the cost of Hunt in the
 same round, and the costs of different rounds, multiply (the usual
