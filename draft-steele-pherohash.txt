@@ -391,6 +391,23 @@ Table of Contents
    24 recorded PH-32 DIMACS hashes and all checked PH-256 DIMACS bytes,
    including the regenerated certificates.
 
+   *PH-256 full-round model weight.* The generated CNF is invariant
+   under changing the start to the same drift phase (Security/
+   PH256WindowBounds.lean, formula_phase), even though actual round
+   constants differ.  The exact prefix bijection preserves nonzero
+   differences at every cut; observation_shift proves that the actual
+   suffix trace is the trace obtained by rebasing on the states at that
+   cut.  Splitting into disjoint two-round windows discards only
+   nonnegative connecting Hunt charges, so their certified weight bounds
+   add.  The general theorem realized_paired_bound uses one checked
+   certificate per start phase as an explicit premise.  The four
+   regenerated threshold-8 certificates thus imply an accumulated model
+   weight of at least 176 for every nonzero realized 44-round trace
+   (realized_full44_bound, 22 pairs times 8).  This bound is independent
+   of round constants and does not assume independence of state
+   differences.  It is not a 176-bit security claim or a probability
+   bound; numerical whole-hull and sponge security bounds remain open.
+
    *PH-256 multi-round endpoint fibers.* For any input difference,
    endpoint and number of rounds, the set of realized trace labels is
    defined from the symbolic state enumeration, without duplicates.
