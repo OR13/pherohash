@@ -34,3 +34,7 @@ root = "GenCnf"
 [[lean_exe]]
 name = "gencnf256"
 root = "GenCnf256"
+
+[[lean_exe]]
+name = "genprojection256"
+root = "GenProjection256"

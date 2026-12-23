@@ -109,6 +109,13 @@ actual endpoint probability at most 2^-256. The exclusion is not
 proved for full rounds. A one-round counterexample to the sufficient
 criterion is checked in Lean; run the bounded scalar diagnostic with
 `cd bench && cargo run --release --bin projection256`.
+An actual-state CNF compiler now has verified satisfying-extension
+theorems for arbitrary round prefixes and the true endpoint
+difference. A concrete five-state query accepts the known pinned
+one-round witness and rejects those particular inputs at two rounds
+with a checked LRAT certificate. Reproduce with
+`sh lean/check_projection256.sh`. The universal top-level query
+coverage theorem and unpinned witness exclusion remain open.
 No hash security level follows from these conditional theorems.
 
 The trail solver now matches the implementation's four-phase drift

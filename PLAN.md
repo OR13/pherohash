@@ -338,9 +338,21 @@ What is left is not trusted code but assumptions, harder to prove:
       at full rounds. A one-round five-state witness is Lean-checked
       (`one_round_five_witness`); a 259-input scalar probe finds none
       at sampled longer round windows, which is not proof.
-- [ ] Build an exact Boolean encoder for the five-state
-      projection-multiplicity exclusion, with checked correspondence
-      to actual rounds; attack the target on reduced rounds first.
+- [x] Exact actual-state Boolean circuits (`Security/ExactCircuit.lean`,
+      `Security/PH256Exact.lean`) with constructive satisfying-extension
+      proofs for the Boolean expression compiler, full React/Hunt/linear
+      tail/constants, arbitrary prefixes, and state XOR.
+- [x] Actual derivative subcircuit and concrete five-state query
+      (`Security/PH256ProjectionEncoder.lean`): exact
+      `endpoint_witness` for two actual permutation evaluations.
+      `sh lean/check_projection256.sh` validates the known pinned
+      one-round SAT witness against every clause and checks an LRAT
+      certificate rejecting those particular inputs at two rounds.
+- [ ] Compose top-level query allocation, nonzero, distinctness,
+      projection-equality and endpoint-equality clauses into a
+      universal semantic-to-CNF coverage theorem; only then use
+      unpinned UNSAT certificates to exclude five-state witnesses.
+      Explore tractable reduced and ultimately full-round queries.
 - [ ] Find a tractable strong aggregate multi-round differential and
       linear hull bound; independently review the security assumptions.
 
