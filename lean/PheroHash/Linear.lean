@@ -1,7 +1,7 @@
 import PheroHash.Bijection
 
 /-!
-# Leak, spread and add-constant pass differences through exactly (PH-32.unconfirmed)
+# Leak, spread and add-constant pass differences through exactly (PH-32)
 
 The trail model treats leak and spread as exact: a difference `d` at their
 input gives the difference `L d` at their output, with certainty, whatever

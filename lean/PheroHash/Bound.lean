@@ -5,7 +5,7 @@ import PheroHash.Bound.Three2
 import PheroHash.Bound.Three3
 
 /-!
-# Differential trail bounds for PH-32.unconfirmed, as Lean theorems
+# Differential trail bounds for PH-32, as Lean theorems
 
 The trail bounds as theorems about the trail definitions of `Trail.lean`,
 with no formula written by another program in between. Each statement is

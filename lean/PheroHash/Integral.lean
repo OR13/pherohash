@@ -3,7 +3,7 @@ import PheroHash.ReactCells
 import PheroHash.Integral.Witness
 
 /-!
-# The division property of PH-32.unconfirmed: no integral distinguisher found after 7 rounds
+# The division property of PH-32: no integral distinguisher found after 7 rounds
 
 An integral distinguisher (a zero sum) takes a cube of inputs, every
 value of some input bits with the others fixed, and finds an output bit

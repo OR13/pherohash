@@ -1,7 +1,7 @@
 import PheroHash.HuntCost
 
 /-!
-# The unary counter of the trail bounds (PH-32.unconfirmed)
+# The unary counter of the trail bounds (PH-32)
 
 See `PheroHash/Bound.lean`. `tick` counts inside the statements that
 `bv_decide` proves; `counter_ge` and `counter_ge3` turn the counter into

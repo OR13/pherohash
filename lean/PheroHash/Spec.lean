@@ -1,9 +1,9 @@
 import PheroHash.Kappa
 
 /-!
-# PheroHash reference specification: PH-32.unconfirmed
+# PheroHash reference specification: PH-32
 
-An executable Lean model of the PH-32.unconfirmed permutation and hash, written to
+An executable Lean model of the PH-32 permutation and hash, written to
 be read next to `draft-steele-pherohash.md`. It favours clarity over speed:
 every definition here matches one paragraph of the draft.
 
@@ -13,9 +13,9 @@ eight 16-bit rows: bit `x + 4 y` of row `i` is chemical `i` of cell `(x, y)`.
 
 namespace PheroHash
 
-/-- The instance this model defines: `PH-<strength>`, the strength in bits it
-aims for, with `.unconfirmed` while that strength is not confirmed. -/
-def name : String := "PH-32.unconfirmed"
+/-- The PH-32 instance. The number is a collision-resistance target,
+not an established security level. -/
+def name : String := "PH-32"
 
 /-- One row: chemical `i` of all 16 cells. -/
 abbrev Word := BitVec 16

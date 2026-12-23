@@ -1,5 +1,5 @@
 /-!
-# The cost of one hunt gate (PH-32.unconfirmed)
+# The cost of one hunt gate (PH-32)
 
 A hunt computes, for every cell, `prey ^= pred AND NOT other`. The trail
 model charges an active gate 1 bit in a differential trail and 2 bits in a

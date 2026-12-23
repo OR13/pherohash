@@ -14,7 +14,7 @@ and any state, permutation and way of adding a block:
   collision (different states with the same capacity part) or a return
   to the starting state (`message_collision`).
 
-`PheroHash.General.PH32` applies this to PH-32.unconfirmed.
+`PheroHash.General.PH32` applies this to PH-32.
 -/
 
 namespace PheroHash.General.Sponge

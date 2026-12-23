@@ -1,7 +1,7 @@
 import PheroHash.Linear
 
 /-!
-# Leak, spread and add-constant pass linear masks through exactly (PH-32.unconfirmed)
+# Leak, spread and add-constant pass linear masks through exactly (PH-32)
 
 A linear mask `β` selects state bits; `dotS s β` is the XOR of the selected
 bits of `s`. The trail model treats leak and spread as exact for linear

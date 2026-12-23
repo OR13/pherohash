@@ -1,4 +1,4 @@
-//! PheroHash, instance PH-32.unconfirmed: a small experimental hash function
+//! PheroHash, instance PH-32: a small experimental hash function
 //! built from a cellular automaton and a pheromone layer.
 //!
 //! The state is a 4 by 4 torus of 16 cells; each cell holds 8 bits, one per
@@ -33,9 +33,9 @@ pub mod eco;
 #[cfg(feature = "std")]
 pub mod attack;
 
-/// The instance this crate implements: `PH-<strength>`, the strength in bits
-/// it aims for, with `.unconfirmed` while that strength is not confirmed.
-pub const NAME: &str = "PH-32.unconfirmed";
+/// The PH-32 instance. The number is a collision-resistance target,
+/// not an established security level.
+pub const NAME: &str = "PH-32";
 
 /// Number of rows (chemicals).
 pub const ROWS: usize = 8;

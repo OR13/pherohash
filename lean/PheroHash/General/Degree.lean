@@ -12,7 +12,7 @@ zero, so `F` sums to zero over any `d + 1` directions (`zero_sum`).
 the rows of one round after `F` have degrees at most `roundDeg D ds`.
 The rule is the same for every size; the numbers it gives depend on the
 design (which rows the hunts and the leak combine), so they are computed
-for each design (`PheroHash.General.PH32` for PH-32.unconfirmed).
+for each design (`PheroHash.General.PH32` for PH-32).
 -/
 
 namespace PheroHash.General

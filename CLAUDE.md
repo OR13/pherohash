@@ -7,32 +7,29 @@ leak and spread between the 16 cells of a 4 by 4 torus). Nothing here is
 for real use. Build, test and run commands are in `AGENTS.md`; the road map
 is `PLAN.md`.
 
-The project has one algorithm, the instance **PH-32.unconfirmed** of the
-PheroHash family. Instances are named `PH-<strength>` (bits of strength
-aimed for, half the sponge capacity) with `.unconfirmed` appended until the
-strength is confirmed; every result must name its instance, and no result
-carries over to another instance. It is kept small (128-bit state) so that
-it can be tested and proven thoroughly. Do not scale it up, add variants or
-reintroduce components from deployed designs unless the user asks.
+The family has two instances: **PH-32** (128-bit state) and **PH-256**
+(1024-bit state). The number is a collision-resistance target, half the
+sponge capacity, not an established security level. Every result must
+identify its instance. Do not add variants or reintroduce components
+from deployed designs unless the user asks.
 
-A second instance, **PH-256.unconfirmed** (1024-bit state, 512-bit
-capacity), exists only in `bench/` to compare speed and memory with
-SHAKE256, at the user's request. Nothing about it is proven or analysed;
-it is not in the draft, the Lean model, `tools/gen.py` or CI, and no
-security statement may mention it.
+PH-32 is specified in the draft and checked against the Rust and Lean
+models. PH-256 lives in `bench/` with its current searched design,
+benchmark results and preliminary solver evidence. It is not specified
+by the draft or covered by PH-32's proofs; do not claim security for it.
 
 ## Layout
 
-- `bench/`: PH-256.unconfirmed (`designs/ph-256.txt`, parameters drawn
+- `bench/`: PH-256 (`designs/ph-256.txt`, parameters drawn
   from a fixed seed, then tuned by a search on the trail model) and the speed and memory comparison with SHAKE256
   (`bench/README.md`). A crate of its own, outside CI.
 
 - `draft-steele-pherohash.md`: the only draft. It specifies the algorithm
   and reports what is proven about it (kramdown-rfc, i-d-template; `make`
   builds the `.html` and `.txt`; `lib/` is the cloned template).
-- `designs/ph-32.txt`: PH-32.unconfirmed's design (moves, drifts, hunts)
+- `designs/ph-32.txt`: PH-32's design (moves, drifts, hunts)
   in the one-line form the tools read. Files of an instance are prefixed
-  with its name in lower case, without the suffix. `designs/ph-32-rounds.txt`: the round count.
+  with its name in lower case. `designs/ph-32-rounds.txt`: the round count.
   `designs/ph-32-vectors.txt`: the test vectors. `designs/ph-32-certs.tsv`: the checked
   certificates.
 - `tools/gen.py`: writes the parameter tables and test vectors into the
@@ -78,14 +75,15 @@ security statement may mention it.
   `Certs.lean` with the `checkcert` executable checks LRAT proofs against
   them. `General/` (library `General`) states invertibility, the degree
   rules and the sponge facts for any grid side, number of chemicals and
-  design; `General/PH32.lean` shows PH-32.unconfirmed is an instance
+  design; `General/PH32.lean` shows PH-32 is an instance
   (`enc_permute`) and re-derives its facts from the general theorems. `lean/certify.sh` regenerates and checks
   one certificate per start round.
 
 ## Invariants
 
-- One algorithm, three descriptions: the draft, `rust/src/lib.rs` and
-  `lean/PheroHash/Spec.lean` must agree. Change the design only through
+- PH-32 has three descriptions: the draft, `rust/src/lib.rs` and
+  `lean/PheroHash/Spec.lean` must agree. PH-256 retains its scalar
+  reference and fastest NEON implementation in `bench/`. Change the design only through
   `designs/`, then run `tools/gen.py`, regenerate the vectors and rebuild
   all three (see `AGENTS.md`).
 - Nothing taken from deployed designs (AES, Whirlpool, Keccak, Ascon, ...).

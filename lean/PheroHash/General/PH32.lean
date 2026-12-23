@@ -4,16 +4,16 @@ import PheroHash.Dependence
 import PheroHash.Sponge
 
 /-!
-# PH-32.unconfirmed is an instance of PheroHash at any size
+# PH-32 is an instance of PheroHash at any size
 
-`enc` reads PH-32.unconfirmed's state (`PheroHash.Spec`: eight 16-bit
+`enc` reads PH-32's state (`PheroHash.Spec`: eight 16-bit
 rows, bit `x + 4 y` of row `i` is chemical `i` of cell `(x, y)`) as a
 state of the size-independent model with `n = 4` and `c = 8`, and
-`design` is PH-32.unconfirmed's design in that model. Proven here:
+`design` is PH-32's design in that model. Proven here:
 
 * `enc_permute`: `enc (permute s) = permute design 44 (enc s)`, round by
   round and step by step (`enc_round`). The size-independent model with
-  this design *is* PH-32.unconfirmed.
+  this design *is* PH-32.
 * `valid`: the design meets the conditions under which every step is
   invertible (side `4 = 2^2`; κ injective on 8 chemicals, by `bv_decide`;
   no hunt's prey is its own predator or other row; jump 6 not a multiple
@@ -22,7 +22,7 @@ state of the size-independent model with `n = 4` and `c = 8`, and
 * `one_round`, `two_rounds`: the size-independent degree rules give 12
   and 108, the numbers `PheroHash.Degree` proves directly.
 * `parts`, `message_collision`: the size-independent sponge theorem,
-  applied to PH-32.unconfirmed's own sponge (rate 8 bytes, capacity rows
+  applied to PH-32's own sponge (rate 8 bytes, capacity rows
   4 to 7, domain byte `0x1F`).
 
 Nothing in `PheroHash.Spec` or the existing proofs is changed; this file
@@ -129,7 +129,7 @@ theorem enc_setRow (s : PheroHash.State) (i : Nat) (w : PheroHash.Word) :
 
 def toHunt (h : PheroHash.Hunt) : Hunt 4 := ⟨h.prey, h.pred, toCell h.pm, h.other, toCell h.om⟩
 
-/-- PH-32.unconfirmed's design in the size-independent model. -/
+/-- PH-32's design in the size-independent model. -/
 def design : Design 4 8 where
   hunts := PheroHash.hunts.map toHunt
   jump := PheroHash.jump
@@ -139,7 +139,7 @@ def design : Design 4 8 where
     toCell (PheroHash.drifted m (PheroHash.spreadDrift.getD i (0, 0)) r)
   rc := fun r i => encW (PheroHash.rc r (Fin.ofNat 8 i))
 
-/-! ## Step by step, the model with this design is PH-32.unconfirmed -/
+/-! ## Step by step, the model with this design is PH-32 -/
 
 theorem fold_enc {α β : Type} (f : PheroHash.State → α → PheroHash.State)
     (g : GState 4 8 → β → GState 4 8) (φ : α → β) (h : ∀ s a, enc (f s a) = g (enc s) (φ a)) :
@@ -214,8 +214,8 @@ theorem enc_round (r : Nat) (s : PheroHash.State) :
     enc (PheroHash.round r s) = round design r (enc s) := by
   simp only [PheroHash.round, round, enc_addConstant, enc_spread, enc_leak, enc_hunt, enc_react]
 
-/-- **The size-independent model with PH-32.unconfirmed's design is
-PH-32.unconfirmed.** -/
+/-- **The size-independent model with PH-32's design is
+PH-32.** -/
 theorem enc_permute (s : PheroHash.State) :
     enc (PheroHash.permute s) = permute design PheroHash.rounds (enc s) := by
   have k := fold_enc (fun s r => PheroHash.round r s) (fun S r => round design r S) id
@@ -259,7 +259,7 @@ theorem spread_lengths (i : Nat) : (PheroHash.spread.getD i []).length % 2 = 0 :
   | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 => decide
   | _ + 8 => simp [PheroHash.spread]
 
-/-- PH-32.unconfirmed's design meets the conditions of the
+/-- PH-32's design meets the conditions of the
 size-independent invertibility theorem, with side `2^2`. -/
 theorem valid : Valid design 2 where
   side := rfl
@@ -272,7 +272,7 @@ theorem valid : Valid design 2 where
   jump := by decide
   spread := fun r i => by simp only [design, List.length_map]; exact spread_lengths i
 
-/-- **PH-32.unconfirmed's permutation is injective**, as an instance of
+/-- **PH-32's permutation is injective**, as an instance of
 the size-independent theorem. -/
 theorem permute_injective (s t : PheroHash.State) (h : PheroHash.permute s = PheroHash.permute t) :
     s = t := by
@@ -280,7 +280,7 @@ theorem permute_injective (s t : PheroHash.State) (h : PheroHash.permute s = Phe
   apply General.permute_injective design 2 valid PheroHash.rounds
   rw [← enc_permute, ← enc_permute, h]
 
-/-- A row of PH-32.unconfirmed's spread, applied 4 times, gives the row
+/-- A row of PH-32's spread, applied 4 times, gives the row
 back. -/
 theorem spreadRow_four (r i : Nat) (f : Row 4) : iter 4 (spreadRow (design.spread r i)) f = f :=
   spreadRow_iter 2 rfl _ (valid.spread r i) f
@@ -293,7 +293,7 @@ theorem deg1 : roundDeg design ((List.range 8).map fun _ => 1) = [3, 6, 12, 9, 1
 theorem deg2 : roundDeg design [3, 6, 12, 9, 12, 9, 3, 6] = [27, 42, 108, 84, 108, 84, 27, 60] := by
   decide
 
-/-- **One round of PH-32.unconfirmed has degree at most 12**, from the
+/-- **One round of PH-32 has degree at most 12**, from the
 size-independent rules. -/
 theorem one_round (r : Nat) (i : Nat) (hi : i < 8) :
     DegLe 12 (fun x => row (round design r x) i) := by
@@ -303,7 +303,7 @@ theorem one_round (r : Nat) (i : Nat) (hi : i < 8) :
   rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
     exact mono _ _ _ k (by decide)
 
-/-- **Two rounds of PH-32.unconfirmed have degree at most 108.** -/
+/-- **Two rounds of PH-32 have degree at most 108.** -/
 theorem two_rounds (r : Nat) (i : Nat) (hi : i < 8) :
     DegLe 108 (fun x => row (round design (r + 1) (round design r x)) i) := by
   have k := rows_round design (r + 1) _ _ (rows_round design r _ _ rows_id) i hi
@@ -340,7 +340,7 @@ theorem xorBlock_block (s : PheroHash.State) (b b' : List UInt8) (hb : b.length 
   have w3 := PheroHash.Sponge.word_inj _ _ _ _ (PheroHash.Sponge.xor_cancel _ _ _ q3)
   simp [w0.1, w0.2, w1.1, w1.2, w2.1, w2.2, w3.1, w3.2]
 
-/-- PH-32.unconfirmed's sponge meets the conditions of the
+/-- PH-32's sponge meets the conditions of the
 size-independent sponge theorem. -/
 theorem parts : Sponge.Parts PheroHash.permute PheroHash.xorBlock cap 8 where
   perm := permute_injective
@@ -361,7 +361,7 @@ theorem absorb_eq : ∀ (fuel : Nat) (s : PheroHash.State) (l : List UInt8),
 theorem pad_eq (m : List UInt8) : PheroHash.pad PheroHash.domainXof m = Sponge.pad 8 PheroHash.domainXof m :=
   rfl
 
-/-- The state of PH-32.unconfirmed's sponge after absorbing `m`, as the
+/-- The state of PH-32's sponge after absorbing `m`, as the
 hash computes it, is the size-independent `absorbed`. -/
 theorem absorbed_eq (m : List UInt8) :
     PheroHash.absorb (PheroHash.pad PheroHash.domainXof m).length (Vector.replicate 8 0#16)
@@ -370,7 +370,7 @@ theorem absorbed_eq (m : List UInt8) :
         (Vector.replicate 8 0#16) m := by
   rw [absorb_eq, pad_eq]; rfl
 
-/-- **Two different messages that leave PH-32.unconfirmed's sponge in the
+/-- **Two different messages that leave PH-32's sponge in the
 same state** had an inner collision or a return to the start, as an
 instance of the size-independent theorem. -/
 theorem message_collision (m m' : List UInt8) (hne : m ≠ m')

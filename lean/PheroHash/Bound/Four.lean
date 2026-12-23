@@ -5,7 +5,7 @@ import PheroHash.Bound.Four2
 import PheroHash.Bound.Four3
 
 /-!
-# The 4-round differential trail bound for PH-32.unconfirmed
+# The 4-round differential trail bound for PH-32
 
 The same direct method as `PheroHash/Bound.lean`, one round longer.
 

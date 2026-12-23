@@ -10,23 +10,23 @@ the way. Not for real use.
 
 ## Names
 
-The family is PheroHash. An instance is `PH-<strength>`, the strength in
-bits it aims for (half its sponge capacity), with `.unconfirmed` on the end
-until that strength is confirmed. The only instance is **PH-32.unconfirmed**.
-Every result names its instance, and no result carries over to another
-instance. What it takes to drop `.unconfirmed` is not decided yet.
+The family is PheroHash. Its two instances are **PH-32** and **PH-256**.
+The number is the target collision resistance (half the sponge capacity),
+not an established security level. Results name their instance and do not
+automatically transfer.
 
 ## Method: small first
 
-PH-32.unconfirmed is small: 16 cells of 8 chemicals, a 128-bit state.
+PH-32 is small: 16 cells of 8 chemicals, a 128-bit state.
 Small is what makes proofs and exhaustive tests practical on one machine
-(10 cores, 64 GB RAM). Only when the small algorithm has the proofs listed
-below does the project consider a larger version.
+(10 cores, 64 GB RAM). The larger PH-256 is implemented and benchmarked;
+the next goal is its own checked formal results.
 
 Rules:
 
-- One algorithm. The draft, the Rust code and the Lean model describe the
-  same thing, generated from `designs/` by `tools/gen.py`.
+- Two instances. PH-32's draft, Rust code and Lean model agree, generated
+  from `designs/` by `tools/gen.py`. PH-256's scalar and NEON versions
+  implement the same current design in `designs/ph-256.txt`.
 - Nothing from deployed designs (AES, Whirlpool, Keccak, Ascon, ...).
 - Proven or labelled evidence. A searched trail weight is an upper bound,
   never a proof. Proven bounds are for single trails.
@@ -47,7 +47,7 @@ No one can prove a concrete hash function secure. What can be established:
 
 ## Where we are (2026-12-21)
 
-PH-32.unconfirmed is the 4x4 design in `designs/ph-32.txt`, found by a short
+PH-32 is the 4x4 design in `designs/ph-32.txt`, found by a short
 automated search (11 steps) scored by exact 2-round bounds; the search
 code and its log are no longer in the tree. 44 rounds, rate 8
 bytes, capacity 64 bits. The draft's argument is the trail bound, stated
@@ -140,7 +140,7 @@ What is left is not trusted code but assumptions, harder to prove:
       version (row 4 keeps its mask) gives nothing. Over two or more
       rounds, a differential of an unkeyed permutation is a count over
       2^128 states with dependent rounds; the usual proofs assume
-      independent round keys, which PH-32.unconfirmed has not, and core
+      independent round keys, which PH-32 has not, and core
       Lean has no counting framework (the same gap as A1). A3 stays an
       assumption; the measurements at 2 and 3 rounds (evidence) found no
       clustering.
@@ -157,10 +157,17 @@ What is left is not trusted code but assumptions, harder to prove:
 - [x] Model against real rounds: no real trail lighter than the model.
 - [ ] Finish the 3-round real-trail search (weights 26 to 36 are open).
 
-### E. Scale up (not started, on purpose)
+### E. PH-256: scale up and verify
 
-Only after B and C. A larger design would be searched for and proven
-afresh, using what the small algorithm teaches.
+- [x] Current parameter search and benchmark, with matching scalar and
+      NEON implementations (`bench/README.md`).
+- [x] Preliminary differential trail model: exact minimum 16 over two
+      rounds at every start, and a three-round trail of weight 45 found.
+      These are solver evidence only; the three-round minimum is unknown.
+- [ ] Instantiate the size-independent Lean model for PH-256 and validate
+      its implementation against both implementations.
+- [ ] Check PH-256's trail encodings, certificates and security assumptions
+      separately from PH-32.
 
 - [x] **Size-independent proofs** (`lean/PheroHash/General/`, library
   `General`, not in CI): for any torus side `n`, any number of chemicals
@@ -169,7 +176,7 @@ afresh, using what the small algorithm teaches.
   `n` applications give the row back; React: κ injective on `c` bits,
   checked per `c`), the degree rules of one round, padding is one-to-one
   for any rate, and a collision of sponge states needs an inner collision
-  or a return to the start. `General/PH32.lean` proves PH-32.unconfirmed's
+  or a return to the start. `General/PH32.lean` proves PH-32's
   reference model equal to the general permutation with its design and
   re-derives its invertibility, its degree bounds 12 and 108 and its
   sponge fact from the general theorems. The trail bounds stay per design:

@@ -1,7 +1,7 @@
 import PheroHash.Spec
 
 /-!
-# From a 3-round bound to the whole permutation (PH-32.unconfirmed)
+# From a 3-round bound to the whole permutation (PH-32)
 
 The weight of a trail is the sum of the weights of its rounds. If every 3
 consecutive rounds of a trail weigh at least 26 bits, then the 44 rounds

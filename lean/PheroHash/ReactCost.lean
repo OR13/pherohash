@@ -2,7 +2,7 @@ import PheroHash.Trail
 import PheroHash.ReactCells
 
 /-!
-# The differential cost of React (PH-32.unconfirmed)
+# The differential cost of React (PH-32)
 
 `Trail.lean` charges the React step of a differential trail 2 bits for
 each active cell (`reactWeight`). This file proves what that rests on.

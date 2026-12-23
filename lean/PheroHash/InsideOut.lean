@@ -2,7 +2,7 @@ import PheroHash.Degree
 import PheroHash.Inverse
 
 /-!
-# Inside-out zero sums over 4 rounds of PH-32.unconfirmed
+# Inside-out zero sums over 4 rounds of PH-32
 
 **What is proven.** Fix any state `m₀` and any 42 directions that change
 only rows 3, 5 and 7. Over the 2^42 middle states `m` they span from `m₀`,

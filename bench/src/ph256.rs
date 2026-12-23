@@ -1,15 +1,15 @@
-//! PH-256.unconfirmed: a larger PheroHash for speed and memory comparisons
-//! only. **Nothing about it is proven or tested for security**; its
-//! parameters (designs/ph-256.txt) were drawn at random from a fixed seed,
-//! not searched or analysed, and its round count is PH-32's.
+//! PH-256: the larger experimental PheroHash instance. Its current
+//! parameters (designs/ph-256.txt) were selected by a trail-model design
+//! search. No security level is established; the solver evidence is not
+//! Lean-checked. Its round count is PH-32's.
 //!
-//! The same construction as PH-32.unconfirmed, scaled: an 8 by 8 torus of
+//! The same construction as PH-32, scaled: an 8 by 8 torus of
 //! 64 cells with 16 chemicals each, held as sixteen 64-bit rows (bit
 //! `x + 8 y` of row `i` is chemical `i` of cell `(x, y)`): a 1024-bit
 //! state. Rate 64 bytes (rows 0 to 7), capacity 512 bits (rows 8 to 15),
 //! the capacity of SHAKE256.
 
-pub const NAME: &str = "PH-256.unconfirmed";
+pub const NAME: &str = "PH-256";
 pub const ROWS: usize = 16;
 pub const SIDE: i32 = 8;
 pub const RATE: usize = 64;

@@ -1,6 +1,6 @@
-//! Direct attacks on reduced-round PH-32.unconfirmed: rounds `0..n-1` of the
+//! Direct attacks on reduced-round PH-32: rounds `0..n-1` of the
 //! real permutation, same constants. **Every number printed is evidence,
-//! never proof**, and holds for PH-32.unconfirmed only.
+//! never proof**, and holds for PH-32 only.
 //!
 //! ```text
 //! cargo run --release --example attack -- avalanche [LOG2_SAMPLES=16]

@@ -3,7 +3,7 @@ import PheroHash.Masks
 import PheroHash.Inverse
 
 /-!
-# Linear trails of PH-32.unconfirmed and their weight
+# Linear trails of PH-32 and their weight
 
 The same as `Trail.lean`, for masks. A mask `β` selects bits of the state;
 `dotS x β` is the XOR of the selected bits. A linear trail gives a mask at

@@ -1,11 +1,11 @@
 //! The differential trail model of `rust/src/eco.rs`, for any torus and any
 //! number of chemicals, to see whether the solver copes with
-//! PH-256.unconfirmed's 1024-bit state. A trial only: nothing about
-//! PH-256.unconfirmed is proven, analysed or claimed.
+//! PH-256's 1024-bit state. Model evidence only: no PH-256
+//! security result is established.
 //!
 //! It ports `Design::model` (differential kind, no known-window caps, no
 //! cubes) line for line, with the grid and row count read from the design
-//! file, so that for PH-32.unconfirmed it writes byte for byte the CNF that
+//! file, so that for PH-32 it writes byte for byte the CNF that
 //! `cargo run --example eco -- cnf 2 diff W` writes (checked by `check`).
 //!
 //! ```sh

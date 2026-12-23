@@ -6,7 +6,7 @@ import Std.Tactic.BVDecide
 The PheroHash round on an `n` by `n` torus of cells with `c` chemicals in
 each cell, for any `n` and `c`, with the design (hunts, leak and spread
 moves, round constants) as parameters. Nothing here is specific to an
-instance: `PheroHash.General.PH32` shows that PH-32.unconfirmed's
+instance: `PheroHash.General.PH32` shows that PH-32's
 reference model (`PheroHash.Spec`) is this permutation with `n = 4`,
 `c = 8` and its design.
 

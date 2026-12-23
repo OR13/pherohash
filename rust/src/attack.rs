@@ -1,6 +1,6 @@
-//! Reduced-round attack experiments on PH-32.unconfirmed: the pieces that
+//! Reduced-round attack experiments on PH-32: the pieces that
 //! `examples/attack.rs` runs. Everything measured with this module is
-//! **evidence, never proof**, and it is about PH-32.unconfirmed with the
+//! **evidence, never proof**, and it is about PH-32 with the
 //! round count reduced to rounds `0..n-1` of the real permutation (same
 //! constants) and nothing else.
 //!

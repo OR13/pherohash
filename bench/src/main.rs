@@ -1,4 +1,4 @@
-//! Speed and memory of PH-256.unconfirmed against SHAKE256 (and PH-32 for
+//! Speed and memory of PH-256 against SHAKE256 (and PH-32 for
 //! reference). Not part of the hash, not built in CI.
 //!
 //!     cargo run --release            # checks, then the timing table
@@ -112,7 +112,7 @@ fn main() {
         ("PH-256 NEON", Box::new(|m: &[u8], o: &mut [u8]| ph256::xof_with::<ph256::Neon>(m, o))),
         ("SHAKE256 portable Rust", Box::new(|m: &[u8], o: &mut [u8]| keccak::shake256(m, o))),
         ("SHAKE256 OpenSSL", Box::new(move |m: &[u8], o: &mut [u8]| ossl.xof(m, o))),
-        ("PH-32.unconfirmed", Box::new(|m: &[u8], o: &mut [u8]| (ph32 as Alg)(m, o))),
+        ("PH-32", Box::new(|m: &[u8], o: &mut [u8]| (ph32 as Alg)(m, o))),
     ];
     if args.get(1).map(|s| s.as_str()) == Some("rss") {
         let pick = args.get(2).cloned().unwrap_or_default();

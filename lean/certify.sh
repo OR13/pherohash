@@ -1,5 +1,5 @@
 #!/bin/sh
-# Reproduce and check the SAT bounds of PH-32.unconfirmed, one certificate
+# Reproduce and check the SAT bounds of PH-32, one certificate
 # per start round of its period.
 #
 #   lean/certify.sh ROUNDS diff|lin W DESIGN_FILE OUT_DIR [START...]

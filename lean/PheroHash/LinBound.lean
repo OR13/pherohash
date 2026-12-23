@@ -6,7 +6,7 @@ import PheroHash.Bound.LinThree3
 import PheroHash.HuntCost
 
 /-!
-# Linear trail bounds for PH-32.unconfirmed, as Lean theorems
+# Linear trail bounds for PH-32, as Lean theorems
 
 The same as `Bound.lean`, for masks: the bounds are theorems about the
 linear trail definitions of `LinTrail.lean`, proven by `bv_decide`, with

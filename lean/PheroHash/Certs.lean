@@ -3,7 +3,7 @@ Checking a CNF file against an LRAT proof with Lean's verified checker.
 
 `verifyCert` is the checker `bv_decide` uses; `verifyCert_correct` proves
 that it only accepts unsatisfiable formulas. This file checks any CNF file.
-The certificates of PH-32.unconfirmed are checked against formulas that
+The certificates of PH-32 are checked against formulas that
 Lean builds itself (`Encoder.lean`, `checkcert --gen`). What neither
 checks: that the trail model's weights bound real trails.
 -/

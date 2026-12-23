@@ -1,7 +1,7 @@
 import PheroHash.Bound.Counter
 
 /-!
-# The unary counter of the 4-round trail bound (PH-32.unconfirmed)
+# The unary counter of the 4-round trail bound (PH-32)
 
 The counter of `Bound/Counter.lean`, 40 bits wide. See
 `PheroHash/Bound/Four.lean`.

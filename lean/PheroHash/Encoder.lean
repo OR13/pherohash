@@ -2,7 +2,7 @@ import PheroHash.Spec
 import PheroHash.Certs
 
 /-!
-# The trail model of PH-32.unconfirmed as a CNF formula
+# The trail model of PH-32 as a CNF formula
 
 This file defines, in Lean, the formulas behind the SAT certificates of
 `designs/ph-32-certs.tsv`. `cnfText p` is byte for byte the DIMACS text that

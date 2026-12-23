@@ -1,7 +1,7 @@
 import PheroHash.Bijection
 
 /-!
-# React is the rule κ, cell by cell (PH-32.unconfirmed)
+# React is the rule κ, cell by cell (PH-32)
 
 The state is a 4 by 4 torus of 16 cells with 8 chemicals each, held as
 eight 16-bit rows: bit `x + 4 y` of row `i` is chemical `i` of cell

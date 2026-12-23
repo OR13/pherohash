@@ -133,7 +133,7 @@ pub struct Design {
 }
 
 impl Design {
-    /// The design of PH-32.unconfirmed (`designs/ph-32.txt`).
+    /// The design of PH-32 (`designs/ph-32.txt`).
     pub fn pherohash() -> Design {
         Design::decode(include_str!("../../designs/ph-32.txt").trim()).expect("designs/ph-32.txt")
     }

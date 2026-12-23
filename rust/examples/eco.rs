@@ -1,6 +1,6 @@
 //! The design tool: proven trail bounds and other checks for a design
 //! (`src/eco.rs`). DESIGN is the one-line text form; it defaults to
-//! `designs/ph-32.txt`, the design of PH-32.unconfirmed.
+//! `designs/ph-32.txt`, the design of PH-32.
 //!
 //! ```text
 //! cargo run --release --example eco -- bound ROUNDS [DESIGN]

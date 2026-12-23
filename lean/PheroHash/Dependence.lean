@@ -1,7 +1,7 @@
 import PheroHash.Linear
 
 /-!
-# Two hunts of one round can depend on each other (PH-32.unconfirmed)
+# Two hunts of one round can depend on each other (PH-32)
 
 Charging every active hunt gate 1 bit treats the gates as independent.
 Inside one hunt they are. Across hunts they need not be: hunt 2

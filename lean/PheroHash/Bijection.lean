@@ -2,7 +2,7 @@ import PheroHash.Spec
 import Std.Tactic.BVDecide
 
 /-!
-# The permutation of PH-32.unconfirmed is injective
+# The permutation of PH-32 is injective
 
 Every step of a round of `Spec.lean` is injective, so the round and the
 44-round permutation are. The state set is finite and the permutation maps
@@ -194,7 +194,7 @@ theorem round_injective (r : Nat) : ∀ s t, round r s = round r t → s = t := 
   exact react_injective _ _ (hunt_injective _ _ (leakStep_injective r _ _
     (spreadStep_injective r _ _ (addConstant_injective r _ _ e))))
 
-/-- **The permutation of PH-32.unconfirmed is injective.** Its domain and
+/-- **The permutation of PH-32 is injective.** Its domain and
 codomain are the same finite set (128-bit states), so it is a bijection. -/
 theorem permute_injective : ∀ s t, permute s = permute t → s = t := by
   unfold permute

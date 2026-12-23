@@ -5,7 +5,7 @@ import PheroHash.Bound.LinFour2
 import PheroHash.Bound.LinFour3c
 
 /-!
-# The 4-round linear trail bound for PH-32.unconfirmed
+# The 4-round linear trail bound for PH-32
 
 The same direct method as `PheroHash/LinBound.lean`, one round longer.
 

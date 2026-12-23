@@ -1,4 +1,4 @@
-//! Writes PH-256.unconfirmed's tables from designs/ph-256.txt, and links
+//! Writes PH-256's tables from designs/ph-256.txt, and links
 //! OpenSSL's libcrypto for the reference SHAKE256 (OPENSSL_DIR, default
 //! /opt/homebrew/opt/openssl).
 use std::{env, fs, path::Path};

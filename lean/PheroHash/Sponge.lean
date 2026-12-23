@@ -1,7 +1,7 @@
 import PheroHash.Bijection
 
 /-!
-# Two facts about the sponge of PH-32.unconfirmed
+# Two facts about the sponge of PH-32
 
 These hold for the sponge construction whatever the permutation is; from
 the permutation they use only that it is a bijection (`Bijection.lean`).
@@ -26,7 +26,7 @@ one of these two events happen. For a permutation with no structure the
 first takes about `2 ^ 32` tries (a birthday collision on the 64 bits of
 capacity) and the second about `2 ^ 128`. That estimate is the usual
 sponge argument; it is not a Lean theorem, and nothing here says the
-permutation of PH-32.unconfirmed has no structure.
+permutation of PH-32 has no structure.
 -/
 
 namespace PheroHash.Sponge

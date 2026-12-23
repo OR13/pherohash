@@ -1,9 +1,10 @@
 # Working on PheroHash
 
-The project's one algorithm is the instance **PH-32.unconfirmed** (naming
-rule in `CLAUDE.md`); its files are prefixed `ph-32`. How to build, test
-and change the project. Layout and invariants are in
-[`CLAUDE.md`](CLAUDE.md); the road map is [`PLAN.md`](PLAN.md).
+PheroHash has two instances: **PH-32**, the formally studied instance,
+and **PH-256**, the larger benchmark instance. Their names indicate
+collision-resistance targets, not established security. Layout and
+invariants are in [`CLAUDE.md`](CLAUDE.md); the road map is
+[`PLAN.md`](PLAN.md).
 
 ## Draft
 
@@ -37,7 +38,7 @@ Install [elan](https://github.com/leanprover/elan), then:
 cd lean
 lake build                     # model, proofs, and test vectors via native_decide
 lake build General             # size-independent invertibility, degree rules and sponge
-                               # facts (PheroHash/General/), with PH-32.unconfirmed shown
+                               # facts (PheroHash/General/), with PH-32 shown
                                # as an instance; not a default target, not in CI; seconds
 lake build Bounds              # trail bounds, sponge, degree and integral facts (Bound.lean,
                                # LinBound.lean, Sponge.lean, Degree.lean, InsideOut.lean, Integral.lean,
@@ -100,7 +101,7 @@ appends a line to `lean/certs/ph-32/manifest.tsv`; copy the checked lines
 into `designs/ph-32-certs.tsv`. Certificates use the plain model: `ECO_KNOWN` affects only the search
 commands (`windows`, `prove`), not `cert` or `cnf`. Proofs (`lean/certs/`) are not kept in git.
 
-## Benchmark (PH-256.unconfirmed against SHAKE256)
+## Benchmark (PH-256 against SHAKE256)
 
 `bench/` is a crate of its own, not built in CI. It links OpenSSL's
 libcrypto (`OPENSSL_DIR`, default `/opt/homebrew/opt/openssl`).

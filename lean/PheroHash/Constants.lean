@@ -1,7 +1,7 @@
 import PheroHash.Spec
 
 /-!
-# The round constants break every translation (PH-32.unconfirmed)
+# The round constants break every translation (PH-32)
 
 Hunt, leak, spread and react treat all 16 cells alike: moving every cell by
 the same nonzero move `(a, b)` commutes with them. Only the round constants

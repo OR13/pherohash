@@ -1,7 +1,7 @@
 import PheroHash.Bijection
 
 /-!
-# An explicit inverse of the PH-32.unconfirmed permutation
+# An explicit inverse of the PH-32 permutation
 
 `Bijection.lean` proves the permutation injective. Here each step gets an
 explicit inverse, so the permutation is a bijection in the plain sense:
@@ -227,7 +227,7 @@ theorem permute_permuteInv (s : State) : permute (permuteInv s) = s := by
     (fun r _ s => round_roundInv r s) s
 
 /-- `permuteInv` undoes `permute`. With `permute_permuteInv`:
-**the permutation of PH-32.unconfirmed is a bijection.** -/
+**the permutation of PH-32 is a bijection.** -/
 theorem permuteInv_permute (s : State) : permuteInv (permute s) = s :=
   permute_injective _ _ (permute_permuteInv (permute s))
 

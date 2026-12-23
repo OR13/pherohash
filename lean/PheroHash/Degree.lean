@@ -2,7 +2,7 @@ import PheroHash.Trail
 import PheroHash.LinTrail
 
 /-!
-# An upper bound on the algebraic degree of PH-32.unconfirmed's rounds
+# An upper bound on the algebraic degree of PH-32's rounds
 
 **What is proven.** Seen as polynomials in the 128 input bits, every
 output bit of one round has degree at most 12 (`one_round`), and every

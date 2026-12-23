@@ -2,7 +2,7 @@ import PheroHash.Linear
 import PheroHash.Dependence
 
 /-!
-# Differential trails of PH-32.unconfirmed and their weight
+# Differential trails of PH-32 and their weight
 
 `Encoder.lean` builds formulas about trails; this file says in Lean what a
 differential trail *is*, what the model charges for it, and proves the

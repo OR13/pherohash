@@ -1,4 +1,4 @@
-//! PH-256.unconfirmed's permutation with NEON: the same function as
+//! PH-256's permutation with NEON: the same function as
 //! `ph256::permute`, checked against it in `main.rs`. The bit-sliced state
 //! (16 rows of 64 bits) is held as 8 vectors of two rows; a move is two
 //! byte rotation and a table lookup, on both rows at once. Two hunts, two

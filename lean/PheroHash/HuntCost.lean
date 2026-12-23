@@ -1,7 +1,7 @@
 import PheroHash.LinTrail
 
 /-!
-# The exact differential cost of Hunt, tied gates included (PH-32.unconfirmed)
+# The exact differential cost of Hunt, tied gates included (PH-32)
 
 `Trail.lean` charges the Hunt step of a differential trail 1 bit for each
 gate with a difference on an input, and a tied pair of gates as one gate
