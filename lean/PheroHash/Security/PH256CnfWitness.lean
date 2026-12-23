@@ -1,6 +1,6 @@
 import PheroHash.Security.CnfWitness
 import PheroHash.Security.PH256Encoder
-import PheroHash.Security.PH256React
+import PheroHash.Security.PH256Trace
 
 /-!
 # Constructive witnesses for PH-256 encoder cell activity
@@ -153,5 +153,138 @@ theorem initial_witness (f : Cnf) (v : Assignment) (d : S)
     have hbit := stateBits_get d j p
     rw [getElem!_pos (stateBits d) (j.val*64+(cellIndex p).val) hi] at hbit
     exact hh.trans hbit
+
+
+/-- The model's actual 64 equality pairs, with unchanged clause order. -/
+theorem matchActivity_shape (f : Cnf) (act out : Array Lit) :
+    (PH256Encoder.matchActivity act out).run f =
+      ((), { f with clauses := f.clauses ++ (PH256Encoder.activityClauses act out).toArray }) := rfl
+
+theorem activity_clause_shape (act out : Array Lit) (c : Clause)
+    (hc : c ∈ PH256Encoder.activityClauses act out) :
+    ∃ i < 64, c = #[-act[i]!,out[i]!] ∨ c = #[act[i]!,-out[i]!] := by
+  obtain ⟨i,hi,he⟩ := List.mem_flatMap.mp hc
+  exact ⟨i,List.mem_range.mp hi,by simpa using he⟩
+
+/-- When the two arrays represent equal activity flags, the exact
+equality clauses emitted by the PH-256 encoder are satisfied. -/
+theorem matchActivity_witness (f : Cnf) (v : Assignment) (act out : Array Lit)
+    (hb : bounded f) (hs : satisfied f v)
+    (hact : act.size = 64) (hout : out.size = 64)
+    (ha : ∀ l ∈ act.toList, validLit f.vars l)
+    (ho : ∀ l ∈ out.toList, validLit f.vars l)
+    (he : ∀ i < 64, litValue v act[i]! = litValue v out[i]!) :
+    bounded ((PH256Encoder.matchActivity act out).run f).2 ∧
+    satisfied ((PH256Encoder.matchActivity act out).run f).2 v := by
+  rw [matchActivity_shape]
+  have av (i : Nat) (hi : i < 64) : validLit f.vars act[i]! := by
+    have hh : i < act.size := by rwa [hact]
+    rw [getElem!_pos act i hh]
+    exact ha _ (Array.getElem_mem_toList hh)
+  have ov (i : Nat) (hi : i < 64) : validLit f.vars out[i]! := by
+    have hh : i < out.size := by rwa [hout]
+    rw [getElem!_pos out i hh]
+    exact ho _ (Array.getElem_mem_toList hh)
+  have hbc : ∀ c ∈ (PH256Encoder.activityClauses act out).toArray.toList, ∀ l ∈ c.toList,
+      validLit f.vars l := by
+    intro c hc l hl
+    rcases activity_clause_shape _ _ _ hc with ⟨i,hi,rfl | rfl⟩
+    · change l ∈ [-act[i]!,out[i]!] at hl
+      simp only [List.mem_cons,List.not_mem_nil,or_false] at hl
+      rcases hl with rfl | rfl
+      · exact (valid_neg _ _).mpr (av i hi)
+      · exact ov i hi
+    · change l ∈ [act[i]!,-out[i]!] at hl
+      simp only [List.mem_cons,List.not_mem_nil,or_false] at hl
+      rcases hl with rfl | rfl
+      · exact av i hi
+      · exact (valid_neg _ _).mpr (ov i hi)
+  have hsc : ∀ c ∈ (PH256Encoder.activityClauses act out).toArray.toList, clauseSat v c := by
+    intro c hc
+    rcases activity_clause_shape _ _ _ hc with ⟨i,hi,rfl | rfl⟩
+    · apply pairClause_sat
+      rw [lit_neg _ _ (valid_nonzero _ _ (av i hi)),he i hi]
+      cases litValue v out[i]! <;> decide
+    · apply pairClause_sat
+      rw [lit_neg _ _ (valid_nonzero _ _ (ov i hi)),he i hi]
+      cases litValue v out[i]! <;> decide
+  exact append_bounded_sat f v v f.vars _ (Nat.le_refl _) hb hs
+    (agree_refl _ _) hbc hsc
+
+
+
+/-- Conversely, satisfying the emitted activity pairs forces identical
+Boolean flags. -/
+theorem matchActivity_sound (f : Cnf) (v : Assignment) (act out : Array Lit)
+    (hact : act.size = 64) (hout : out.size = 64)
+    (ha : ∀ l ∈ act.toList, validLit f.vars l)
+    (ho : ∀ l ∈ out.toList, validLit f.vars l)
+    (hs : satisfied ((PH256Encoder.matchActivity act out).run f).2 v) :
+    ∀ i < 64, litValue v act[i]! = litValue v out[i]! := by
+  rw [matchActivity_shape] at hs
+  intro i hi
+  have av : validLit f.vars act[i]! := by
+    have hh : i < act.size := by rwa [hact]
+    rw [getElem!_pos act i hh]
+    exact ha _ (Array.getElem_mem_toList hh)
+  have ov : validLit f.vars out[i]! := by
+    have hh : i < out.size := by rwa [hout]
+    rw [getElem!_pos out i hh]
+    exact ho _ (Array.getElem_mem_toList hh)
+  have h1 : (#[-act[i]!,out[i]!] : Clause) ∈ PH256Encoder.activityClauses act out :=
+    List.mem_flatMap.mpr ⟨i,List.mem_range.mpr hi,by simp⟩
+  have h2 : (#[act[i]!,-out[i]!] : Clause) ∈ PH256Encoder.activityClauses act out :=
+    List.mem_flatMap.mpr ⟨i,List.mem_range.mpr hi,by simp⟩
+  have e (c : Clause) (hc : c ∈ PH256Encoder.activityClauses act out) : clauseSat v c := by
+    apply hs
+    change c ∈ (f.clauses ++ (PH256Encoder.activityClauses act out).toArray).toList
+    rw [Array.toList_append,List.toList_toArray]
+    exact List.mem_append_right _ hc
+  have h1' := (clauseSat_list v _).mp (e _ h1)
+  have h2' := (clauseSat_list v _).mp (e _ h2)
+  simp only [List.map_cons,List.map_nil,List.any_cons,List.any_nil,id_eq,Bool.or_false] at h1' h2'
+  rw [lit_neg _ _ (valid_nonzero _ _ av)] at h1'
+  rw [lit_neg _ _ (valid_nonzero _ _ ov)] at h2'
+  cases hA : litValue v act[i]! <;> cases hO : litValue v out[i]! <;> simp_all
+
+theorem matchActivity_exact (f : Cnf) (v : Assignment) (act out : Array Lit)
+    (hb : bounded f) (hs : satisfied f v)
+    (hact : act.size = 64) (hout : out.size = 64)
+    (ha : ∀ l ∈ act.toList, validLit f.vars l)
+    (ho : ∀ l ∈ out.toList, validLit f.vars l) :
+    satisfied ((PH256Encoder.matchActivity act out).run f).2 v ↔
+      ∀ i < 64, litValue v act[i]! = litValue v out[i]! :=
+  ⟨matchActivity_sound _ _ _ _ hact hout ha ho,
+   fun h => (matchActivity_witness _ _ _ _ hb hs hact hout ha ho h).2⟩
+
+
+
+theorem activity_flags (d : S) :
+    (List.range 64).map (fun c => active (cellView d (Fin.ofNat 64 c))) =
+      List.ofFn (fun i : Fin 64 => active (cellView d i)) := by
+  apply List.ext_getElem (by simp)
+  intro i hi hj
+  simp only [List.getElem_map,List.getElem_range,List.getElem_ofFn]
+  have e : Fin.ofNat 64 i = ⟨i,by simpa using hj⟩ := by
+    apply Fin.eq_of_val_eq
+    have h : i < 64 := by simpa using hj
+    simp [Fin.val_ofNat,Nat.mod_eq_of_lt h]
+  rw [e]
+
+theorem activity_weight (v : Assignment) (act : Array Lit) (d : S)
+    (h : act.toList.map (litValue v) =
+      (List.range 64).map fun c => active (cellView d (Fin.ofNat 64 c))) :
+    act.toList.countP (litValue v) = PH256Trace.activeReact d := by
+  unfold PH256Trace.activeReact
+  rw [← activity_flags,← h,List.countP_map]
+  rfl
+
+
+theorem react_charge_weight (v : Assignment) (act : Array Lit) (d : S)
+    (h : act.toList.map (litValue v) =
+      (List.range 64).map fun c => active (cellView d (Fin.ofNat 64 c))) :
+    (act ++ act).toList.countP (litValue v) = 2 * PH256Trace.activeReact d := by
+  rw [Array.toList_append,List.countP_append,activity_weight _ _ _ h]
+  omega
 
 end PheroHash.Security.PH256CnfWitness

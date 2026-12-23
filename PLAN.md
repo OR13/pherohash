@@ -291,9 +291,13 @@ What is left is not trusted code but assumptions, harder to prove:
       are installed together; arbitrary existing satisfying assignments
       extend through the ordered Leak and Spread sequence to the exact
       structural linear difference. Checked formulas retain identical bytes.
-- [ ] Compose the ordered Hunt loop, React activity equality, verified
-      linear tail/counter and windows into a full semantic-to-CNF
-      satisfaction theorem. Universal Rust/Lean
+- [x] The actual 64 React activity equality pairs are satisfied
+      iff their Boolean flags agree (`matchActivity_exact`), and
+      duplicating the flags gives exactly twice the active cell
+      count (`react_charge_weight`).
+- [ ] Compose the ordered Hunt loop and the verified activity,
+      linear-tail and counter stages over a complete window into
+      a full semantic-to-CNF satisfaction theorem. Universal Rust/Lean
       equivalence remains open.
 - [ ] Find a tractable strong aggregate multi-round differential and
       linear hull bound; independently review the security assumptions.

@@ -89,6 +89,12 @@ def cellInputs (s : Sym) : List (Array Lit) :=
 
 def cellOr (s : Sym) : Build (Array Lit) := orManyArray (cellInputs s)
 
+def activityClauses (act out : Array Lit) : List Clause :=
+  (List.range 64).flatMap fun c => [#[-act[c]!,out[c]!],#[act[c]!,-out[c]!]]
+
+def matchActivity (act out : Array Lit) : Build Unit :=
+  modify fun f => { f with clauses := f.clauses ++ (activityClauses act out).toArray }
+
 def model (n start k : Nat) : Build (Array Lit) := do
   let mut a ← freshN 1024
   let mut units : Array Lit := #[]
@@ -100,9 +106,7 @@ def model (n start k : Nat) : Build (Array Lit) := do
     let e ← freshN 1024
     let (next, u) ← symForward e (start+t) units
     let out ← cellOr e
-    for c in [0:64] do
-      add #[-act[c]!, out[c]!]
-      add #[act[c]!, -out[c]!]
+    matchActivity act out
     a := next
     units := u
   let _ ← atMost units k
