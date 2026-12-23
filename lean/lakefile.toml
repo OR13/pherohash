@@ -58,3 +58,7 @@ root = "CheckCapacityUnion"
 [[lean_exe]]
 name = "gencapacitydiff256"
 root = "GenCapacityDiff256"
+
+[[lean_exe]]
+name = "wordmodel256"
+root = "WordModel256"

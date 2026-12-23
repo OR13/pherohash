@@ -249,6 +249,41 @@ vectors agree with the scalar and NEON implementations. These structural
 results are not a proof of hash security, and no result for PH-32
 establishes security for PH-256.
 
+**Kernel-checked React injectivity and word refinement.**
+The 16-chemical React rule now has a proof independent of
+native computation. A pair of equal-output rings defines a
+closed walk of length 16 in a 256-node graph of paired
+four-symbol windows. `General/KappaGraph.lean` checks each
+of the 1024 candidate local edges in the Lean kernel.
+Every allowed edge respects a nondecreasing component rank;
+same-rank edges preserve whether a window is diagonal,
+and non-diagonal same-rank edges advance a phase modulo six.
+A closed walk must have constant rank, and a non-diagonal
+walk of length 16 cannot return to its initial phase.
+Thus the input rings agree at every coordinate. The full
+44-round permutation is bijective by finite-state injectivity
+and surjectivity (`actual_permutation_bijective`). This and
+the full-state sponge
+collision implication now depend only on the standard
+Lean logical axioms, not a native Boolean solver axiom.
+
+The word-oriented model in `Security/PH256WordModel.lean`
+uses the scalar implementation's 64-bit row layout,
+masked horizontal shifts and vertical rotations. The
+theorems `move_offsets` and `move_bit` verify the signed
+movement convention and every cell bit.
+`unpack_permutation`, `unpack_absorbed` and
+`xof_refinement` prove that the word model implements the
+reference permutation, absorption and XOF for every
+state, message and output length. The generated Rust scalar
+implementation independently matches all 1220 synthetic
+full-state fixtures and 104 message/output fixtures;
+each message also checks five streaming chunk sizes.
+The universal refinement is a Lean-to-Lean theorem,
+not a verification of Rust source compilation or of the
+NEON implementation. No security level follows solely
+from this equivalence or permutation injectivity.
+
 **PH-256 local differential results.** The separate Lean module
 `Security/PH256React.lean` proves that the actual 1024-bit React
 state count for a specified input and output difference is the

@@ -1,4 +1,5 @@
 import PheroHash.General.PH32
+import PheroHash.General.KappaGraph
 
 /-!
 # PH-256: a concrete instance of the size-independent reference model
@@ -85,35 +86,12 @@ def design : Design 8 16 where
     toCell (drifted m (spreadDrift.getD i (0, 0)) r)
   rc := fun r i => encW (rcWords[r * 16 + i]!)
 
+/-- A kernel-checked paired-window graph certificate proves React
+injective, with no native-computation axiom. -/
 theorem kappa16_injective (u v : Fin 16 → Bool)
-    (h : kappa u = kappa v) : u = v := by
-  have e : ∀ i : Fin 16, kappa u i = kappa v i := fun i => congrFun h i
-  have e0 := e ⟨0, by decide⟩; have e1 := e ⟨1, by decide⟩; have e2 := e ⟨2, by decide⟩; have e3 := e ⟨3, by decide⟩; have e4 := e ⟨4, by decide⟩; have e5 := e ⟨5, by decide⟩; have e6 := e ⟨6, by decide⟩; have e7 := e ⟨7, by decide⟩; have e8 := e ⟨8, by decide⟩; have e9 := e ⟨9, by decide⟩; have e10 := e ⟨10, by decide⟩; have e11 := e ⟨11, by decide⟩; have e12 := e ⟨12, by decide⟩; have e13 := e ⟨13, by decide⟩; have e14 := e ⟨14, by decide⟩; have e15 := e ⟨15, by decide⟩
-  simp [kappa, Fin.ofNat] at e0 e1 e2 e3 e4 e5 e6 e7 e8 e9 e10 e11 e12 e13 e14 e15
-  have all : u 0 = v 0 ∧ u 1 = v 1 ∧ u 2 = v 2 ∧ u 3 = v 3 ∧ u 4 = v 4 ∧ u 5 = v 5 ∧ u 6 = v 6 ∧ u 7 = v 7 ∧ u 8 = v 8 ∧ u 9 = v 9 ∧ u 10 = v 10 ∧ u 11 = v 11 ∧ u 12 = v 12 ∧ u 13 = v 13 ∧ u 14 = v 14 ∧ u 15 = v 15 := by
-    generalize u 0 = a0 at *; generalize u 1 = a1 at *; generalize u 2 = a2 at *; generalize u 3 = a3 at *; generalize u 4 = a4 at *; generalize u 5 = a5 at *; generalize u 6 = a6 at *; generalize u 7 = a7 at *; generalize u 8 = a8 at *; generalize u 9 = a9 at *; generalize u 10 = a10 at *; generalize u 11 = a11 at *; generalize u 12 = a12 at *; generalize u 13 = a13 at *; generalize u 14 = a14 at *; generalize u 15 = a15 at *
-    generalize v 0 = b0 at *; generalize v 1 = b1 at *; generalize v 2 = b2 at *; generalize v 3 = b3 at *; generalize v 4 = b4 at *; generalize v 5 = b5 at *; generalize v 6 = b6 at *; generalize v 7 = b7 at *; generalize v 8 = b8 at *; generalize v 9 = b9 at *; generalize v 10 = b10 at *; generalize v 11 = b11 at *; generalize v 12 = b12 at *; generalize v 13 = b13 at *; generalize v 14 = b14 at *; generalize v 15 = b15 at *
-    bv_decide
-  funext i
-  rcases i with ⟨i, hi⟩
-  have q : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 ∨ i = 8 ∨ i = 9 ∨ i = 10 ∨ i = 11 ∨ i = 12 ∨ i = 13 ∨ i = 14 ∨ i = 15 := by omega
-  rcases q with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact all.1
-  · exact all.2.1
-  · exact all.2.2.1
-  · exact all.2.2.2.1
-  · exact all.2.2.2.2.1
-  · exact all.2.2.2.2.2.1
-  · exact all.2.2.2.2.2.2.1
-  · exact all.2.2.2.2.2.2.2.1
-  · exact all.2.2.2.2.2.2.2.2.1
-  · exact all.2.2.2.2.2.2.2.2.2.1
-  · exact all.2.2.2.2.2.2.2.2.2.2.1
-  · exact all.2.2.2.2.2.2.2.2.2.2.2.1
-  · exact all.2.2.2.2.2.2.2.2.2.2.2.2.1
-  · exact all.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-  · exact all.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-  · exact all.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
+    (h : kappa u = kappa v) : u = v :=
+  KappaGraph.kappa16_injective u v h
+
 theorem spread_lengths (i : Nat) : (spreadMoves.getD i []).length % 2 = 0 := by
   match i with
   | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 => decide

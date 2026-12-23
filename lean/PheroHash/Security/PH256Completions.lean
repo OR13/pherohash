@@ -199,6 +199,15 @@ theorem state_injective_surjective (P : S → S) (hi : ∀ a b, P a = P b → a 
     rw [List.length_map,List.length_erase_of_mem (stateInputs_complete y),stateInputs_length] at he
     omega
 
+/-- The actual 44-round state permutation is bijective. This is a
+structural consequence of injectivity and the finite state space,
+not a computational claim about the XOF. -/
+theorem actual_permutation_bijective :
+    (∀ a b : S, PheroHash.General.PH256.permutation a = PheroHash.General.PH256.permutation b → a = b) ∧
+    (∀ y : S, ∃ x : S, PheroHash.General.PH256.permutation x = y) :=
+  ⟨PheroHash.General.PH256.permutation_injective,
+    state_injective_surjective PheroHash.General.PH256.permutation PheroHash.General.PH256.permutation_injective⟩
+
 /-- Every code specifies a unique injective total state map extending
 the partial transcript. This justifies counting the codes as full
 permutation completions, not just abstract sample sequences. -/

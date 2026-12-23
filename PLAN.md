@@ -223,7 +223,19 @@ What is left is not trusted code but assumptions, harder to prove:
       winning predicates and digest-plus-capacity equality
       (`Security/PH256Goals.lean`). A digest collision alone does not
       imply a full-state collision.
-- [ ] Prove cross-language implementation equivalence for both instances.
+- [x] Remove the native Boolean solver axiom from PH-256 permutation
+      bijectivity using a kernel-checked 256-node paired-window graph.
+      Check 1024 possible edges: monotone rank and modulo-six phase
+      exclude non-diagonal closed walks of length 16. The structural
+      full-state sponge collision implication is now axiom-audited.
+- [x] Prove exact PH-256 word-model refinement for all states, messages
+      and output lengths (masked moves, little-endian absorption,
+      byte extraction, entire permutation and XOF). Independently check
+      all 1220 synthetic full-state and 104 XOF fixtures against the
+      generated scalar Rust implementation, including streaming updates.
+- [ ] Prove source-language/compiler equivalence for Rust/NEON and PH-32.
+      The Lean-to-Lean refinement and cross-language fixtures are not a
+      proof of the Rust compiler or streaming implementation.
 - [x] PH-256 exact local React differential counts: product over all
       64 cells, nonzero 16-bit cell difference probability at most 1/4
       using a certified 8-bit projected table and a bijective split

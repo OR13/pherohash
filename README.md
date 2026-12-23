@@ -270,3 +270,14 @@ is at most 1/65, not an adversarial security bound. All 2016 unordered two-bit p
 reproduce the sweep with
 `python3 tools/check_capacity_packing.py` after building
 `gencapacitydiff256` and the Rust `capacity256` executable.
+
+PH-256 React injectivity is now verified by a 256-node local
+paired-window graph certificate checked in the Lean kernel.
+A non-diagonal closed walk advances a phase modulo six and cannot
+have length 16. The entire 44-round permutation bijection and
+full-state sponge collision implication pass the logical axiom audit.
+A separate verified 64-bit word model implements exactly the
+reference XOF for every message and output length; 1220 full-state
+and 104 XOF fixtures also match the generated scalar Rust code.
+This verifies mathematical refinement and cross-language conformance,
+not the Rust compiler, cryptographic security, or the NEON implementation.

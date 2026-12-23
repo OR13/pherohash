@@ -8,6 +8,7 @@ import PheroHash.Security.PH256CapacityFingerprint
 import PheroHash.Security.PH256CapacityTail
 import PheroHash.Security.PH256FoldedDiff
 import PheroHash.Security.PH256CapacityPacking
+import PheroHash.Security.PH256WordModel
 
 /-! Fail the build if any principal transcript theorem depends on
 an axiom other than the standard Lean logical axioms. In particular,
@@ -60,7 +61,17 @@ run_cmd do
     `PheroHash.Security.PH256FoldedDiff.Mask.formula_perm,
     `PheroHash.Security.PH256CapacityPacking.fiber_packing,
     `PheroHash.Security.PH256CapacityPacking.row6_unordered_bound,
-    `PheroHash.Security.PH256CapacityPacking.row6_uniform_pair_bound]
+    `PheroHash.Security.PH256CapacityPacking.row6_uniform_pair_bound,
+    `PheroHash.General.KappaGraph.edge_certificate,
+    `PheroHash.General.KappaGraph.kappa16_injective,
+    `PheroHash.General.PH256.permutation_injective,
+    `PheroHash.Security.PH256Completions.actual_permutation_bijective,
+    `PheroHash.General.PH256.message_collision,
+    `PheroHash.Security.PH256WordModel.move_offsets,
+    `PheroHash.Security.PH256WordModel.move_bit,
+    `PheroHash.Security.PH256WordModel.unpack_permutation,
+    `PheroHash.Security.PH256WordModel.unpack_absorbed,
+    `PheroHash.Security.PH256WordModel.xof_refinement]
   for name in targets do
     unless (← getEnv).contains name do
       throwError "Missing transcript theorem {name}"
