@@ -302,6 +302,37 @@ Table of Contents
    output differences bijectively.  This is a weak one-round result, not
    a bound over 44 rounds.
 
+   *PH-256 differential model coverage.* The semantic relaxation of
+   bench/src/bin/trail.rs is verified in Security/PH256Model.lean.
+   Every real nonzero differential window has a normalized semantic
+   witness with cell (0,0) active, the same React activity, legal Hunt
+   gate differences and tied signs, exact next input difference, and the
+   same weight (n React charges and n-1 Hunt charges,
+   actual_window_admitted).  Translation is a symmetry of the
+   relaxation, not of the fixed round constants.  The elementary OR,
+   XOR, free-gate, tied-pair clauses and the initial/step invariants of
+   a sequential counter assignment are checked.  The complete Rust
+   variable allocation and DIMACS serialization are not yet proven
+   equivalent to the semantic model.  Twelve concrete trace witnesses
+   (four sparse, eight dense) covering all drift starts satisfy the
+   actual emitted CNF clauses, with exact round input bits and charge
+   counts; the sparse witnesses also satisfy the counter at their weight
+   and fail one below.  These are finite executable regression tests,
+   not a universal CNF proof.
+
+   *PH-256 multi-round endpoint fibers.* For any input difference,
+   endpoint and number of rounds, the set of realized trace labels is
+   defined from the symbolic state enumeration, without duplicates.
+   Every label uniquely determines its endpoint.  The actual endpoint
+   count equals the sum of whole-space fiber populations (Security/
+   PH256Fibers.lean, exact_hull_count).  It is therefore bounded above
+   by the sum, over those realized labels, of each fiber's minimum local
+   React or Hunt population and the full state space size
+   (actual_hull_upper).  This bound does not require independent rounds,
+   but there is no efficient enumeration or sufficient upper bound on
+   the number of realized labels.  It does not establish a full-round-
+   count numerical security target.
+
    *PH-256 exact signed composition.* Walsh orthogonality for the real
    1024-bit state and mask enumeration is verified in Security/
    PH256Composition.lean.  The actual coefficient of a composition is
