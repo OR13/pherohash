@@ -549,6 +549,42 @@ Table of Contents
    exploit sound decompositions or other proof-producing strategies, not
    merely extend the solver timeout.
 
+   *Lossless projection-query reductions.* The five witness labels may
+   be permuted without changing their shared nonzero difference,
+   projection or endpoint.  For states with the same retained bits, the
+   unsigned rank of the 258 omitted bits distinguishes every distinct
+   state. sort_witness (Security/PH256ProjectionOrder.lean) proves that
+   every witness has a strictly increasing omitted-rank representative.
+   The ordered generator replaces ten full-state pairwise distinctness
+   checks with four adjacent exact Boolean comparisons, proved using the
+   rank recurrence.  It retains all projection and endpoint constraints.
+   ordered_formula_sat transports every actual witness to this reduced
+   formula.
+
+   The compact generator additionally allocates one copy of the common
+   766 retained bits, five copies of the 258 omitted bits, and the
+   shared 1024-bit difference, for 3080 input variables instead of 6144.
+   The proof compactBlock_witness verifies the aliasing, including the
+   boundary coordinates, and compact_formula_sat composes it with the
+   ordered proof. ordered_target256_certificate and
+   compact_target256_certificate transfer a checked unpinned UNSAT
+   certificate of either reduced formula to the same 2^-256 actual
+   endpoint differential bound; the premises at full rounds remain
+   unproved.  These theorems do not introduce an assumption about
+   independence or round constants.
+
+   For an unpinned one-round query the compact generator reduces the
+   formula from 129024 to 119852 variables and from 470011 to 442477
+   clauses.  Both variants pass the original pinned SAT and checked two-
+   round LRAT regressions.  The ordered and compact one-round unpinned
+   SAT models have been checked against all clauses and independently
+   against the scalar implementation, including strict ordered ranks.
+   Two-round proof-producing experiments on both variants remained
+   inconclusive at the 128 MiB proof-file limit.  A separate 55-second
+   non-certifying compact two-round search with the shared difference
+   fixed to bit zero was also inconclusive.  These reductions make the
+   next certificate search smaller; they do not prove exclusion.
+
    *PH-256 exact signed composition.* Walsh orthogonality for the real
    1024-bit state and mask enumeration is verified in Security/
    PH256Composition.lean.  The actual coefficient of a composition is
