@@ -211,3 +211,49 @@ does not automatically include structured attacks. Sage is not installed
 on the current machine; no estimator outputs for our candidates are
 claimed. Use independently reviewed structured estimates before selecting
 parameters, and do not treat a 512-bit output as evidence of 256-bit work.
+
+## Exact public parameter sampling
+
+The reduction requires truly independent uniform public coefficients, not
+a deterministic expansion assumed to be uniform. In
+`Research/PublicSampling.lean`, an independent uniform w-bit word
+has N = 2^w equally likely values. The sampler accepts values below q,
+otherwise rejects and retries up to a fixed t draws, aborting explicitly
+if none is accepted. It does not use modulo reduction of random words.
+
+The Lean counting model proves a bijection from words to q distinct
+accepted values and N-q distinct rejected labels, counts all N^t draw
+sequences (including unused suffixes), and derives the exact count
+C(0)=0, C(t+1)=N^t+(N-q)C(t) for each accepted residue. Failure has
+count (N-q)^t, and q*C(t)+(N-q)^t=N^t. A Cartesian product proof gives
+each fully accepted L-coefficient vector exactly C(t)^L occurrences in
+a sample space of N^(tL), hence uniformity of the *joint* public key
+conditional on completion. This applies to either dense or ring
+parameters after arranging the coefficients in their canonical order.
+
+For N <= 2q the failure probability of one coefficient is at most
+2^-t. For the illustrative n=512, k=18 ring row, the key has 18,432
+coefficients; with t=300 an elementary union bound makes the probability
+of a generation abort less than 2^-285, under the independent uniform
+word assumption. This is a bound on sampler failure, **not collision
+resistance**. A real entropy source, its implementation, and any
+pseudorandom seed expansion still require a separate assurance argument.
+The existing benchmarks use synthetic keys only.
+
+### Next design decision
+
+The mathematical reduction and the public parameter distribution are
+separate from concrete parameter security. The original SWIFFT paper's
+[Section 5.2](https://people.csail.mit.edu/cpeikert/pubs/swifft.pdf)
+illustrates why an approximately 512-bit image and an asymptotic
+reduction alone cannot justify a 256-bit collision claim. Its estimates
+do not establish the security of any of our experimental parameters.
+A compact-output profile is therefore not yet credible.
+
+One promising way to reduce evaluation cost without changing the
+hardness problem is to serialize the full transform-domain residue
+vector (not truncate it), provided the transform is proved bijective
+over the chosen modulus. The original SWIFFT authors describe this
+optimization in Section 2.1. A complete orthogonality/inverse proof
+would justify the new representation; the actual wire digest and
+internal node encoding would be a separate research profile.
