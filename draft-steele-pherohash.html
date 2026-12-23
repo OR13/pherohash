@@ -1490,7 +1490,24 @@ evaluation. The absolute normalized whole-React correlation is
 therefore at most <code>2^-k</code> for k active input-mask cells
 (<code>react_half_normalized</code>). This is the actual local coefficient, not
 a bound on a full-round or multi-round linear hull.<a href="#section-3-7" class="pilcrow">¶</a></p>
-<p id="section-3-8"><strong>PH-256 actual trace and hull bounds.</strong> For any number of rounds, a
+<p id="section-3-8"><strong>PH-256 sponge output semantics.</strong> <code>Security/PH256Goals.lean</code>
+proves that the executable Lean table evaluator produces exactly
+the requested prefix of the structurally defined sponge stream for
+every message and output length (<code>xof_eq</code>). Requested output length
+and consistency of shorter prefixes are verified, including zero
+bytes (<code>xof_length</code>, <code>xof_prefix</code>). The first 64 output bytes
+serialize the rate rows; each bit is checked against its exact state
+coordinate (<code>readByte_bit</code>, <code>equal_rate_bits</code>). Equal absorbed
+states imply equal output at every length. A 64-byte digest collision
+either has equal full absorbed states or different hidden capacities
+(<code>collision64_split</code>); equal digest and equal hidden capacity imply
+equal full states. Only in the full-state equality case does the
+existing structural capacity-collision-or-return-to-initial-state
+theorem apply. Collision, preimage and second-preimage predicates
+are defined explicitly for arbitrary digest lengths. These results
+do not bound adversarial success and do not establish Rust/Lean
+equivalence for all inputs.<a href="#section-3-8" class="pilcrow">¶</a></p>
+<p id="section-3-9"><strong>PH-256 actual trace and hull bounds.</strong> For any number of rounds, a
 realized trace records both the intermediate React difference and all
 Hunt gate-output differences. <code>Security/PH256Trace.lean</code> proves that
 a bijective round prefix preserves uniform states, so the actual
@@ -1499,8 +1516,8 @@ React and Hunt populations (<code>trace_local_probability_bounds</code>). The
 minimum of those bounds is valid without independence, not their
 product. Each realized trace has positive uniform probability, at
 least <code>2^-1024</code> (<code>no_uniform_weight_bound</code> rules out any literal weight
-exponent above 1024 for a realized trace).<a href="#section-3-8" class="pilcrow">¶</a></p>
-<p id="section-3-9"><code>Security/PH256Hull.lean</code> proves a genuine one-round endpoint bound
+exponent above 1024 for a realized trace).<a href="#section-3-9" class="pilcrow">¶</a></p>
+<p id="section-3-10"><code>Security/PH256Hull.lean</code> proves a genuine one-round endpoint bound
 summing over all intermediate traces. Nine chemical rows are never
 written by Hunt; each active input difference has at least one such
 output in the preceding four offsets of the local rule. A verified
@@ -1509,8 +1526,8 @@ output bit by 192 of 256, and the independent cell count gives an
 actual probability at most <code>(3/4)^k</code> for k active input cells, for any
 full-round endpoint (<code>one_round_hull</code>). The affine tail transports
 output differences bijectively. This is a weak one-round result, not
-a bound over 44 rounds.<a href="#section-3-9" class="pilcrow">¶</a></p>
-<p id="section-3-10"><strong>PH-256 exact signed composition.</strong> Walsh orthogonality for the real
+a bound over 44 rounds.<a href="#section-3-10" class="pilcrow">¶</a></p>
+<p id="section-3-11"><strong>PH-256 exact signed composition.</strong> Walsh orthogonality for the real
 1024-bit state and mask enumeration is verified in
 <code>Security/PH256Composition.lean</code>. The actual coefficient of a
 composition is the sum of products of signed component coefficients
@@ -1521,8 +1538,8 @@ coefficients after the bijective seen and aligned coordinate changes
 gate 1 through the input mask on row 15, and all other gate outputs
 through the output masks on their prey rows, including both writes to
 row 12. This is a whole-layer endpoint coefficient, not the product
-of eight gate correlations.<a href="#section-3-10" class="pilcrow">¶</a></p>
-<p id="section-3-11">The aligned Hunt input graph has a five-edge path (gates 0, 3, 6, 4,
+of eight gate correlations.<a href="#section-3-11" class="pilcrow">¶</a></p>
+<p id="section-3-12">The aligned Hunt input graph has a five-edge path (gates 0, 3, 6, 4,
 1), a two-edge path (2, 7), and a singleton (5). The signed cell
 coefficient factors into the eleven read bits and five unused bits.
 A certified packed Walsh-Hadamard transform checks all 256 edge
@@ -1539,11 +1556,11 @@ spectrum, and multi-round aggregate bounds, are separate questions.
 For one grouped React/Hunt term of the signed expansion, the
 absolute normalized contribution is at most <code>2^(-k-Q)</code>
 (<code>grouped_contribution_bound</code>). That is not the bound on the sum
-of all such terms.<a href="#section-3-11" class="pilcrow">¶</a></p>
-<p id="section-3-12">None of these PH-256 results establishes strong conditional round
+of all such terms.<a href="#section-3-12" class="pilcrow">¶</a></p>
+<p id="section-3-13">None of these PH-256 results establishes strong conditional round
 probabilities, multi-round differential or linear hull bounds, the
-solver encoding, or the 256-bit security target.<a href="#section-3-12" class="pilcrow">¶</a></p>
-<p id="section-3-13">The parameters specified by this document are:<a href="#section-3-13" class="pilcrow">¶</a></p>
+solver encoding, or the 256-bit security target.<a href="#section-3-13" class="pilcrow">¶</a></p>
+<p id="section-3-14">The parameters specified by this document are:<a href="#section-3-14" class="pilcrow">¶</a></p>
 <span id="name-the-instance-defined-by-thi"></span><div id="tab-instance">
 <table class="center" id="table-1">
         <caption>
@@ -1594,19 +1611,19 @@ solver encoding, or the 256-bit security target.<a href="#section-3-12" class="p
         </tbody>
       </table>
 </div>
-<p id="section-3-15">Two rules keep instances apart:<a href="#section-3-15" class="pilcrow">¶</a></p>
-<ol start="1" type="1" class="normal type-1" id="section-3-16">
-<li id="section-3-16.1">
-          <p id="section-3-16.1.1">Results in this document concern PH-32 unless explicitly marked
-as results about PH-256.<a href="#section-3-16.1.1" class="pilcrow">¶</a></p>
+<p id="section-3-16">Two rules keep instances apart:<a href="#section-3-16" class="pilcrow">¶</a></p>
+<ol start="1" type="1" class="normal type-1" id="section-3-17">
+<li id="section-3-17.1">
+          <p id="section-3-17.1.1">Results in this document concern PH-32 unless explicitly marked
+as results about PH-256.<a href="#section-3-17.1.1" class="pilcrow">¶</a></p>
 </li>
-        <li id="section-3-16.2">
-          <p id="section-3-16.2.1">A result about one instance does not establish the corresponding
-result for another. Each has its own parameters and evidence.<a href="#section-3-16.2.1" class="pilcrow">¶</a></p>
+        <li id="section-3-17.2">
+          <p id="section-3-17.2.1">A result about one instance does not establish the corresponding
+result for another. Each has its own parameters and evidence.<a href="#section-3-17.2.1" class="pilcrow">¶</a></p>
 </li>
       </ol>
-<p id="section-3-17">In the rest of this document, "the permutation" and "the hash" mean those
-of PH-32.<a href="#section-3-17" class="pilcrow">¶</a></p>
+<p id="section-3-18">In the rest of this document, "the permutation" and "the hash" mean those
+of PH-32.<a href="#section-3-18" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="state">
