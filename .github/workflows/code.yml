@@ -2,9 +2,9 @@ name: "Rust and Lean"
 
 on:
   push:
-    paths: ["rust/**", "lean/**", "designs/**", "tools/**", "draft-steele-pherohash.md", ".github/workflows/code.yml"]
+    paths: ["rust/**", "lean/**", "bench/**", "designs/**", "tools/**", "draft-steele-pherohash.md", ".github/workflows/code.yml"]
   pull_request:
-    paths: ["rust/**", "lean/**", "designs/**", "tools/**", "draft-steele-pherohash.md", ".github/workflows/code.yml"]
+    paths: ["rust/**", "lean/**", "bench/**", "designs/**", "tools/**", "draft-steele-pherohash.md", ".github/workflows/code.yml"]
 
 jobs:
   rust:
@@ -23,11 +23,21 @@ jobs:
           "$HOME"/.elan/bin/lean --version   # downloads the toolchain
           ls "$HOME"/.elan/toolchains/*/bin/cadical
       - run: cargo test --release
+      - name: PH-256 trail schedule regression
+        run: |
+          rustc --edition=2024 --test -O ../bench/src/bin/trail.rs -o /tmp/ph-trail-tests
+          /tmp/ph-trail-tests
       - name: Generated tables and vectors are up to date
         run: |
           cargo run -q --release --example vectors | diff - ../designs/ph-32-vectors.txt
           python3 ../tools/gen.py --check
           python3 ../tools/check_draft.py
+      - name: PH-256 shared Rust and Lean vector commitments
+        env:
+          OPENSSL_DIR: /usr
+        run: |
+          (cd ../bench && cargo run -q --release --bin vectors256) | diff - ../designs/ph-256-vectors.txt
+          python3 ../tools/check_ph256_vectors.py
 
   lean:
     runs-on: ubuntu-latest
@@ -38,3 +48,6 @@ jobs:
           lake-package-directory: lean
       - name: Lean encoder reproduces the certificate formulas
         run: sh lean/check_encoder.sh
+      - name: Verify PH-256 structural model and vectors
+        working-directory: lean
+        run: lake build PheroHash.General.PH256

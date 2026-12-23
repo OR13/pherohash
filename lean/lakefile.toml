@@ -13,8 +13,8 @@ name = "Bounds"
 roots = ["PheroHash.Bound", "PheroHash.Bound.Four", "PheroHash.LinBound", "PheroHash.Bound.LinFour", "PheroHash.Sponge", "PheroHash.Degree", "PheroHash.InsideOut", "PheroHash.Integral"]
 
 # The size-independent proofs (any grid side, any number of chemicals)
-# and PH-32 as an instance of them. Not a default target and
-# not built in CI: run `lake build General`.
+# and PH-32/PH-256 as instances. Not a default target: run
+# `lake build General`. CI explicitly checks the PH-256 model.
 [[lean_lib]]
 name = "General"
 roots = ["PheroHash.General"]

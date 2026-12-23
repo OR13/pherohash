@@ -18,3 +18,7 @@ import PheroHash.Vectors
 import PheroHash.Certs
 import PheroHash.Encoder
 import PheroHash.Tables
+
+import PheroHash.Security.Differential
+import PheroHash.Security.LinearComposition
+import PheroHash.Security.Goals

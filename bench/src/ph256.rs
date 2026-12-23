@@ -172,7 +172,9 @@ impl Permutation for Scalar {
         permute(s)
     }
 }
+#[cfg(target_arch = "aarch64")]
 pub struct Neon;
+#[cfg(target_arch = "aarch64")]
 impl Permutation for Neon {
     fn permute(s: &mut State) {
         crate::ph256_neon::permute(s)

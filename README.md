@@ -17,7 +17,7 @@ PheroHash to protect data.**
 | Capacity | 64 bits | 512 bits |
 | Rounds | 44 | 44 |
 | Collision-resistance target | 32 bits | 256 bits |
-| Status | Lean-checked structural and trail results | Benchmarked; preliminary solver evidence |
+| Status | Lean-checked structural and trail results | Lean-checked structure; benchmarks and solver evidence |
 
 The number in each name is half the sponge capacity: a collision-resistance
 target, not a claim that the instance achieves it.
@@ -33,9 +33,14 @@ The strongest Lean-checked results are:
 - The permutation is bijective; padding is injective.
 - Every four consecutive rounds have differential trail weight at least
   40 bits and linear trail weight at least 38 bits in the model.
-- Over 44 rounds, the corresponding model weights are at least 440 and
-  418 bits. Interpreting these weights as probabilities requires
-  additional assumptions; these are not collision-resistance bounds.
+- Over 44 rounds, the model weights are at least 440 and 418 bits.
+  A concrete three-round trail weighs 164, but its actual probability
+  is at least 2^-128. Model weights therefore cannot be treated as
+  literal fixed-permutation probability exponents.
+- Lean proves the exact partition of endpoint differential counts and
+  the exact signed Walsh composition identity for linear correlations.
+  These identities require no round-independence assumption; bounds
+  on the aggregate sums remain open.
 - Two distinct messages that leave the sponge in the same state must
   encounter a capacity collision or a return to the starting state.
 - Four-round zero-sum partitions exist. The division-property analysis
@@ -51,11 +56,17 @@ from the theorems above.
 ## PH-256: scaling and performance
 
 PH-256 uses the same family construction at a larger size and matches
-SHAKE256's 512-bit capacity. Its current searched design has a minimum
-two-round differential trail weight of 16 bits in the solver model;
-a three-round trail with weight 45 was found but minimality is unknown.
-The PH-32 proofs do not transfer to PH-256, and the PH-256 solver evidence
-has not been formally verified.
+SHAKE256's 512-bit capacity. Its own Lean model verifies permutation
+injectivity, padding and the full-state collision condition. Five shared
+known-answer vectors agree across Lean, scalar Rust and ARM64 NEON,
+including padding and squeeze boundaries.
+
+The trail solver now matches the implementation's four-phase drift
+schedule. A bounded recheck found two-round trails of model weight at
+most 16 at all four phases; the tests for smaller weights timed out.
+The earlier three-round result at start zero (weight at most 45) is
+historical model evidence, not a proven minimum. Neither structural
+proofs nor solver evidence establish a security level.
 
 Latest benchmark (Apple M1 Max, single thread, 1 MiB input, 64-byte output):
 

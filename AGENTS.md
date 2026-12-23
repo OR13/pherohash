@@ -36,10 +36,9 @@ Install [elan](https://github.com/leanprover/elan), then:
 
 ```sh
 cd lean
-lake build                     # model, proofs, and test vectors via native_decide
-lake build General             # size-independent invertibility, degree rules and sponge
-                               # facts (PheroHash/General/), with PH-32 shown
-                               # as an instance; not a default target, not in CI; seconds
+lake build                     # model, proofs, security identities, vectors
+lake build General             # size-independent theorems and PH-32/PH-256 instances
+lake build PheroHash.General.PH256 # PH-256 structural model and five vectors (also CI)
 lake build Bounds              # trail bounds, sponge, degree and integral facts (Bound.lean,
                                # LinBound.lean, Sponge.lean, Degree.lean, InsideOut.lean, Integral.lean,
                                # Bound/Four.lean, Bound/LinFour.lean);
@@ -103,7 +102,8 @@ commands (`windows`, `prove`), not `cert` or `cnf`. Proofs (`lean/certs/`) are n
 
 ## Benchmark (PH-256 against SHAKE256)
 
-`bench/` is a crate of its own, not built in CI. It links OpenSSL's
+`bench/` is a crate of its own. CI checks the model schedule and scalar
+vectors; the NEON timing benchmark runs on ARM64. It links OpenSSL's
 libcrypto (`OPENSSL_DIR`, default `/opt/homebrew/opt/openssl`).
 
 ```sh
@@ -111,3 +111,7 @@ cd bench && cargo run --release
 ```
 
 Results and caveats are in `bench/README.md`.
+Run `cargo test --release --bin trail` and
+`cargo run -q --release --bin vectors256 | diff - ../designs/ph-256-vectors.txt`
+from `bench/` for phase alignment and the shared vectors; the vector tool
+also tests NEON on ARM64.

@@ -4,8 +4,10 @@
 //! security result is established.
 //!
 //! It ports `Design::model` (differential kind, no known-window caps, no
-//! cubes) line for line, with the grid and row count read from the design
-//! file, so that for PH-32 it writes byte for byte the CNF that
+//! cubes), with the grid and row count read from the design file. Both
+//! published instances reset the drift phase at four rounds, separately
+//! from the torus's coordinate wrap. For PH-32 the CNF is byte-for-byte
+//! identical to what
 //! `cargo run --example eco -- cnf 2 diff W` writes (checked by `check`).
 //!
 //! ```sh
@@ -15,6 +17,10 @@
 use std::env;
 
 type Mv = [i32; 2];
+
+// Match the actual PH-32/PH-256 round functions and generated NEON code.
+// Coordinate wrap is a separate operation in Design::add.
+const DRIFT_PHASES: usize = 4;
 
 struct Hunt {
     prey: usize,
@@ -87,10 +93,12 @@ impl Design {
         out as usize
     }
     fn leak_moves(&self, k: usize, r: usize) -> Vec<Mv> {
-        self.leak[k].iter().map(|m| [m[0] + self.ldrift[k][0] * r as i32, m[1] + self.ldrift[k][1] * r as i32]).collect()
+        let phase = (r % DRIFT_PHASES) as i32;
+        self.leak[k].iter().map(|m| [m[0] + self.ldrift[k][0] * phase, m[1] + self.ldrift[k][1] * phase]).collect()
     }
     fn spread_moves(&self, i: usize, r: usize) -> Vec<Mv> {
-        self.spread[i].iter().map(|m| [m[0] + self.sdrift[i][0] * r as i32, m[1] + self.sdrift[i][1] * r as i32]).collect()
+        let phase = (r % DRIFT_PHASES) as i32;
+        self.spread[i].iter().map(|m| [m[0] + self.sdrift[i][0] * phase, m[1] + self.sdrift[i][1] * phase]).collect()
     }
 }
 
@@ -288,5 +296,33 @@ fn main() {
             print!("{}", d.model(n, start, w - 1).dimacs());
         }
         _ => eprintln!("usage: trail cnf DESIGN ROUNDS W"),
+    }
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ph256_phase_wrap_matches_implementation() {
+        let d = Design::decode(include_str!("../../../designs/ph-256.txt"));
+        assert_eq!(d.dims, [8, 8]);
+        // Both nonzero drifts distinguish phase three from phase zero.
+        assert_ne!(d.leak_moves(15, 3), d.leak_moves(15, 0));
+        assert_ne!(d.spread_moves(1, 3), d.spread_moves(1, 0));
+        assert_eq!(d.leak_moves(15, 4), d.leak_moves(15, 0));
+        assert_eq!(d.spread_moves(1, 4), d.spread_moves(1, 0));
+        // The full multi-round model, including a 3 -> 0 transition,
+        // repeats after four rounds, not merely after eight.
+        assert_eq!(d.model(3, 3, 16).dimacs(), d.model(3, 7, 16).dimacs());
+        assert_eq!(d.model(3, 0, 16).dimacs(), d.model(3, 4, 16).dimacs());
+    }
+
+    #[test]
+    fn ph32_phase_wrap_matches_torus() {
+        let d = Design::decode(include_str!("../../../designs/ph-32.txt"));
+        assert_eq!(d.dims, [4, 4]);
+        assert_eq!(d.model(3, 3, 16).dimacs(), d.model(3, 7, 16).dimacs());
     }
 }

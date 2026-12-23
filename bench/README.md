@@ -2,9 +2,13 @@
 
 PH-256 is the larger PheroHash research instance. It matches SHAKE256's
 512-bit capacity, but its security target is not established. The current
-design is in [`designs/ph-256.txt`](../designs/ph-256.txt). It has no
-instance-specific Lean security proofs and is not specified by the draft
-or built in the project's CI.
+design is in [`designs/ph-256.txt`](../designs/ph-256.txt).
+Its [Lean reference model](../lean/PheroHash/General/PH256.lean) checks
+permutation injectivity, padding and the full-state collision condition.
+Five shared vectors match the scalar and ARM64 NEON implementations;
+CI builds the Lean model, checks the scalar vectors and tests model
+phase alignment. The NEON benchmark is tested locally, not on x86 CI.
+No cryptographic security level follows from these structural results.
 
 | | PH-256 | SHAKE256 |
 |---|---:|---:|
@@ -44,29 +48,36 @@ moves at runtime, so it is not a comparable optimization baseline.
 
 ## Current solver evidence (2026-12-22)
 
-The current PH-256 parameters are the best candidate found by a search
-over 264 designs using the two-round trail model. The search ran for
-two hours using eight workers.
+The model must reset drift every four rounds, as both executable
+implementations do. The previous generic solver advanced drift with the
+unbounded round number and thus evaluated different windows across the
+3→0 transition. The actual hash parameters and outputs are unchanged.
+The solver now matches the four-phase schedule, with regression tests.
 
-| Differential trail model | Current design |
-|---|---:|
-| Minimum two-round weight, all eight start rounds | 16 bits |
-| Lightest three-round trail found | 45 bits |
+A bounded recheck on the current design gave:
 
-The two-round result is exact for this solver model (SAT at 16 and UNSAT
-below 16). The three-round result is only an upper bound: the solver
-timed out when testing the next lower weight. Neither is Lean-checked or
-a security result for PH-256. The generic encoder reproduces PH-32's
-existing model formulas for the tested two- and three-round instances.
+| Differential trail model | Result |
+|---|---|
+| Two rounds, every actual start phase (0–3), weight ≤16 | SAT at all four |
+| Two rounds, weight ≤15 | Inconclusive on all four (90 s each) |
+| Three rounds, start zero, weight ≤45 | Prior solver result; same CNF after correction, not rerun |
 
-The earlier random baseline and solver trial remain in Git history.
-Only the searched design is the current PH-256 instance.
+The former two-round formulas for phases 0–3 are unchanged; the earlier
+search reported a minimum of 16, but the fresh bounded run does not
+establish that lower bound. The earlier eight-phase description is not
+the actual implementation schedule. Three-round minimality was never
+established. See the [recorded recheck](results/2026-12-22-phase-recheck.json)
+for command, solver version, formula hashes, exit codes and time limits.
+These are SAT solver observations, not Lean-verified trail or security
+results.
 
 ## Run
 
 ```sh
 cd bench
 cargo run --release
+cargo test --release --bin trail
+cargo run -q --release --bin vectors256 | diff - ../designs/ph-256-vectors.txt
 /usr/bin/time -l target/release/pherohash-bench rss PH-256
 ```
 

@@ -45,6 +45,29 @@ No one can prove a concrete hash function secure. What can be established:
 | Permutation, known attack classes | Lower bounds for differential and linear trails, and what can be said about clustering, degree, integrals and symmetry. | A proof per class, checked in Lean where possible |
 | Everything else | Nobody breaks it after public scrutiny. | Evidence, never proof |
 
+## Security contract
+
+Use the winning predicates in `lean/PheroHash/Security/Goals.lean`.
+For collision resistance the adversary supplies distinct messages with
+equal output; for preimage resistance it receives a specified target
+digest; for second-preimage resistance it receives a challenge message
+and must find a different message with the same output. Specify the
+challenge distribution and message length when reporting a preimage
+or second-preimage experiment.
+
+The intended comparison uses 64-byte (512-bit) outputs, so output
+truncation does not reduce the collision-resistance targets of PH-32
+and PH-256. PH-32 is an intentionally small research target. All
+security levels here are classical goals, not demonstrated guarantees.
+
+The ideal-permutation sponge argument must state the adversary's total
+primitive-query budget, including absorption, squeezing, and direct
+forward/inverse permutation calls. Its generic birthday term is on
+the order of q² / 2^c, in addition to the finite-output collision term;
+that does not bound attacks exploiting the actual fixed permutation.
+A proof must retain any idealization as an explicit hypothesis. Quantum
+adversaries require a separate model and analysis.
+
 ## Where we are (2026-12-21)
 
 PH-32 is the 4x4 design in `designs/ph-32.txt`, found by a short
@@ -63,7 +86,9 @@ in its Security Claims section with what is proven, assumed and tested.
 | Every pair of inputs follows a differential trail the model allows | **Lean theorem** (`real_trail`, `Trail.lean`) |
 | A linear trail round the model refuses has a step with correlation zero | **Lean theorem** (`refused`, `LinTrail.lean`); the tied-gate clause excepted |
 | The differential cost of each step: React (each active cell at most 56 of 256 values), Hunt (exactly `huntWeight` bits fixed, tied gates included) | **Lean theorem** (`react_follows_iff`, `cell_count`, `ReactCost.lean`; `follows_iff`, `fixed_count`, `HuntCost.lean`) |
-| The steps' costs multiply into a trail's probability; a linear trail's weight bounds its correlation; the tied-gate rule for masks; many trails do not add up | **not proven** (assumptions A1 to A3 of the draft) |
+| Literal exponent interpretation of differential model weights | **refuted** for the fixed permutation: a realized trail has probability at least 2^-128; concrete witness weights 164 (3 rounds), 3356 (44 rounds). |
+| Conditional count composition; actual differential fiber partition and signed Walsh composition | **Lean theorems**, `Security/Differential.lean`, `Security/LinearComposition.lean`. No independence assumption. |
+| Actual conditional counts, tied-gate mask magnitude bounds, aggregate differential and linear hull bounds | **open** (A1–A3). |
 | 44 rounds | kept from the 2-round figure (2·22) as margin; the 3-round rule would allow 30 (decided 2026-12-19) |
 | The permutation is a bijection | **Lean theorem**, with an explicit inverse (`permuteInv_permute`, `permute_permuteInv`) |
 | Leak, spread and add constant pass differences and linear masks through exactly | **Lean theorem** (`Linear.lean`, `Masks.lean`) |
@@ -115,14 +140,19 @@ masks).
 
 What is left is not trusted code but assumptions, harder to prove:
 
-- [ ] **Counting and independence (A1)**: from "each active cell allows
-      at most 56 of 256 values" and "`w` bits are fixed" to fractions of
-      the `2 ^ 128` states; and that the costs of React, Hunt and of
-      different rounds multiply.
-- [ ] **The linear weight half (A2)**: a valid trail's correlation is at
-      most `2 ^ -(weight / 2)`; that a correlation over several steps is
-      the sum over trails; and the tied-gate rule for masks (derived by
-      hand and checked by sampling so far).
+- [x] **Fixed-permutation probability correction (A1)**: exact finite
+      count semantics, mathematical packed-state enumeration, and a
+      concrete three-round witness refuting literal weight exponents.
+      Conditional count inequalities compose (`conditional_compose`).
+- [ ] **Actual conditional counts (A1)**: count uniform React and Hunt
+      populations, then bound the actual population conditioned on
+      previous trail steps. Do not multiply unconditional probabilities.
+- [x] **Exact signed composition (A2)**: `ph32_exact_walsh_comp` proves
+      the Walsh composition identity on the complete PH-32 state space.
+      `ph32_refused_basic_zero` proves zero contribution for basic-invalid
+      paths.
+- [ ] **Linear contribution magnitudes (A2)**: establish individual and
+      tied-gate grouped magnitude bounds with exact signed sums.
 
 ### C. Other attack families and stronger statements
 
@@ -132,8 +162,12 @@ What is left is not trusted code but assumptions, harder to prove:
       `integral_seven`; trails from `tools/integral.py`, checked by
       `native_decide`). A limit of the method only: exact monomial
       counting and other cubes are not covered.
-- [x] **Differentials and linear hulls (A3)**: not provable with this
-      toolchain; tried 2026-12-21 and set aside. Over one round, the four
+- [x] **Exact hull summation (A3)**: `differential_is_sum_of_full_fibers`
+      proves that the differential count is the sum of distinct realized
+      trail fibers; `ph32_exact_walsh_comp` establishes the signed linear
+      sum. There is no aggregate upper bound yet.
+- [ ] **Differential and linear hull bounds (A3)**: earlier attempts
+      at aggregate bounds were limited. Over one round, the four
       rows Hunt never writes (0, 2, 3, 6) give a real bound covering
       every trail, but a weak one: at most 144 of 256 values per active
       cell (2^-0.83), against 56 (2^-2.19) for one trail. The linear
@@ -141,9 +175,10 @@ What is left is not trusted code but assumptions, harder to prove:
       rounds, a differential of an unkeyed permutation is a count over
       2^128 states with dependent rounds; the usual proofs assume
       independent round keys, which PH-32 has not, and core
-      Lean has no counting framework (the same gap as A1). A3 stays an
-      assumption; the measurements at 2 and 3 rounds (evidence) found no
-      clustering.
+      Lean previously lacked the necessary counting framework.
+      The exact composition theorems now provide that foundation;
+      A3 remains open. The measurements at 2 and 3 rounds (evidence)
+      did not reveal clustering.
 - [ ] Trail bounds over 5 rounds: probably out of reach (the 4-round
       differential statements already need 43 GB of memory each).
 - [x] Round constants break the translation symmetry (`Constants.lean`).
@@ -161,16 +196,22 @@ What is left is not trusted code but assumptions, harder to prove:
 
 - [x] Current parameter search and benchmark, with matching scalar and
       NEON implementations (`bench/README.md`).
-- [x] Preliminary differential trail model: exact minimum 16 over two
-      rounds at every start, and a three-round trail of weight 45 found.
-      These are solver evidence only; the three-round minimum is unknown.
-- [ ] Instantiate the size-independent Lean model for PH-256 and validate
-      its implementation against both implementations.
+- [x] Correct the PH-256 solver's drift schedule to four phases, with
+      regression tests for the reset boundary. Bounded recheck finds
+      weight ≤16 over two rounds at all four actual starts; weight ≤15
+      timed out. The earlier start-zero three-round result (weight ≤45)
+      used an unchanged formula, but was not rerun.
+- [x] Instantiate the size-independent Lean model for PH-256: verified
+      kappa16 injectivity, permutation injectivity, padding and full-state
+      collision consequence. Five shared vectors agree with both scalar
+      and NEON Rust implementations. This is test-based cross-language
+      agreement, not a universal equivalence theorem.
+- [ ] Prove cross-language implementation equivalence for both instances.
 - [ ] Check PH-256's trail encodings, certificates and security assumptions
       separately from PH-32.
 
 - [x] **Size-independent proofs** (`lean/PheroHash/General/`, library
-  `General`, not in CI): for any torus side `n`, any number of chemicals
+  `General`; CI builds the PH-256 model): for any torus side `n`, any number of chemicals
   `c` and any design, every step is invertible under stated conditions
   (spread: `n` a power of two and an even number of moves per row, since
   `n` applications give the row back; React: κ injective on `c` bits,

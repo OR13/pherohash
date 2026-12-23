@@ -1,0 +1,76 @@
+{
+  "date": "2026-12-22",
+  "design": "designs/ph-256.txt",
+  "design_sha256": "d930ea2a01750e581039ee161050055bf558bd3f5e80e51678670815305cd34e",
+  "solver_version": "2.1.2",
+  "drift_period": 4,
+  "rounds": 2,
+  "solver_time_limit_seconds": 90,
+  "concurrent_jobs": 3,
+  "command": "ECO_START=<start> target/release/trail cnf ../designs/ph-256.txt 2 <threshold>; cadical -q -n -t 90 <cnf>",
+  "threshold_semantics": "asks whether model trail weight is strictly below threshold",
+  "solver_exit_codes": {
+    "0": "unknown/time limit",
+    "10": "SAT",
+    "20": "UNSAT"
+  },
+  "results": [
+    {
+      "start": 0,
+      "threshold": 16,
+      "returncode": 0,
+      "seconds": 90.02,
+      "cnf_sha256": "65dbaae7df501447b1e5ba5b9d9ccbafce7aac854743221b19eeebb2c9b3f3cf"
+    },
+    {
+      "start": 0,
+      "threshold": 17,
+      "returncode": 10,
+      "seconds": 1.16,
+      "cnf_sha256": "61a7aa894a479581c9b7255cfb959a6847bf3a5a833517c95525b9aa9ddbe42b"
+    },
+    {
+      "start": 1,
+      "threshold": 16,
+      "returncode": 0,
+      "seconds": 90.02,
+      "cnf_sha256": "bf4fe7ccc27e4824dd66b9d816654bcaf4fe85db3a2cc43f0c40e4cd68170bc8"
+    },
+    {
+      "start": 1,
+      "threshold": 17,
+      "returncode": 10,
+      "seconds": 16.68,
+      "cnf_sha256": "960a6700420f611e33ef183dcf69572b86e71b108edf40e18df450babe1817a4"
+    },
+    {
+      "start": 2,
+      "threshold": 16,
+      "returncode": 0,
+      "seconds": 90.01,
+      "cnf_sha256": "d2dc32b70f92785f3d23b6de37fd84f517e1351f6e8982f605c312d6090011d7"
+    },
+    {
+      "start": 2,
+      "threshold": 17,
+      "returncode": 10,
+      "seconds": 45.86,
+      "cnf_sha256": "bf9fe57528f0863c9067965fb177dacd8ea3477750144986e626eca47b115d47"
+    },
+    {
+      "start": 3,
+      "threshold": 16,
+      "returncode": 0,
+      "seconds": 90.02,
+      "cnf_sha256": "46487ea2af5765964ace3b43e217f3987815521e50527606d4cdb4ae13308b98"
+    },
+    {
+      "start": 3,
+      "threshold": 17,
+      "returncode": 10,
+      "seconds": 1.49,
+      "cnf_sha256": "a0aff0deafb89aeaa98685bee774fa08f185033c8f22f4b24eb898a46285c0f3"
+    }
+  ],
+  "interpretation": "All four phases have SAT witnesses of model weight <=16. All queries for weight <=15 were inconclusive at the time limit; no fresh minimum or security bound is established. The previous two-round CNFs for phases 0..3 are unchanged; three-round CNFs spanning the drift reset differ. The prior start-0 three-round threshold-46 CNF is unchanged, but was not re-solved."
+}

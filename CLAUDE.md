@@ -14,9 +14,11 @@ identify its instance. Do not add variants or reintroduce components
 from deployed designs unless the user asks.
 
 PH-32 is specified in the draft and checked against the Rust and Lean
-models. PH-256 lives in `bench/` with its current searched design,
-benchmark results and preliminary solver evidence. It is not specified
-by the draft or covered by PH-32's proofs; do not claim security for it.
+models. PH-256 has scalar and NEON implementations in `bench/` and
+its own structural Lean model in `lean/PheroHash/General/PH256.lean`.
+Both implementations use four drift phases; the solver must match that
+schedule. Its five shared vectors are checked, but cross-language
+equivalence and cryptographic security are not established.
 
 ## Layout
 
@@ -76,7 +78,12 @@ by the draft or covered by PH-32's proofs; do not claim security for it.
   them. `General/` (library `General`) states invertibility, the degree
   rules and the sponge facts for any grid side, number of chemicals and
   design; `General/PH32.lean` shows PH-32 is an instance
-  (`enc_permute`) and re-derives its facts from the general theorems. `lean/certify.sh` regenerates and checks
+  (`enc_permute`) and re-derives its facts from the general theorems.
+  `General/PH256.lean` proves PH-256 structural injectivity, padding,
+  full-state collision consequences and checks five shared vectors.
+  `Security/` proves exact differential and linear summation identities,
+  a counterexample to literal full-trail weight probabilities, and XOF
+  semantics. `lean/certify.sh` regenerates and checks
   one certificate per start round.
 
 ## Invariants
@@ -95,9 +102,12 @@ by the draft or covered by PH-32's proofs; do not claim security for it.
   `bv_decide`; with `Sponge.lean`, `Degree.lean`, `InsideOut.lean`, `Integral.lean` and the files under
   `lean/PheroHash/Bound/` they are a library of their own, `Bounds`,
   because the stored proofs are too large to compile into the executables).
-  `Bounds` and `General` are not default targets and are not built in CI: after a change
-  to `Trail.lean`, `LinTrail.lean`, the sponge or the design, run `lake build Bounds` locally (and
-  `lake build General` after a change to the spec or the design).
+  `Bounds` and `General` are not default targets. CI explicitly builds
+  `PheroHash.General.PH256`; `Bounds` is not built in CI.
+  After a semantic change to `Trail.lean`, `LinTrail.lean`, the sponge
+  or the design, run `lake build Bounds` locally and relevant General
+  checks. Do not interpret fixed-permutation model weights as actual
+  probability exponents.
 - A Lean check of a certificate covers "the formula `Encoder.lean` builds
   is unsatisfiable". That the formula says what the trail model means is
   not proven, so the certificates are only a second check: the argument

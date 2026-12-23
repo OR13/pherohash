@@ -168,8 +168,9 @@ kappa on rings of 8 bits.
 
 Trail bounds are established for specific designs using Lean theorems.
 This document specifies PH-32 ({{names}}), which has a 128-bit state.
-The larger PH-256 is an implementation and performance study, not a
-security result. The remainder of this document concerns PH-32:
+The larger PH-256 has a separate structural Lean model and benchmark,
+not an established security level. The remainder of this document
+concerns PH-32:
 
 * {{state}} to {{sponge}} specify it precisely enough that independent
   implementations agree;
@@ -219,7 +220,10 @@ Active cell:
   nonzero.
 
 Weight:
-: `-log2` of a probability or of a squared correlation, in bits.
+: A nonnegative model score motivated by the negative base-2 logarithm
+  of local probabilities or squared correlations. A sum of such scores
+  is not, in general, the negative logarithm of an actual trail
+  probability for a fixed permutation.
 
 # Names {#names}
 
@@ -238,7 +242,11 @@ There are two experimental instances. This document specifies PH-32.
 PH-256 is a larger research implementation with an 8 by 8 grid,
 16 chemicals per cell, a 1024-bit state, 512-bit rate, 512-bit capacity,
 and 44 rounds. Its current parameter set and benchmarks are in the
-repository {{REPO}}. No result for PH-32 establishes security for PH-256.
+repository {{REPO}}. Its own Lean model proves permutation injectivity,
+injective padding and the full-state collision condition; five shared
+vectors agree with the scalar and NEON implementations. These structural
+results are not a proof of hash security, and no result for PH-32
+establishes security for PH-256.
 
 The parameters specified by this document are:
 
@@ -448,9 +456,9 @@ Other domain bytes are reserved.
 
 # Security Claims {#claims}
 
-This section is the whole claim, on one page. Everything is about
-PH-32 and carries over to no other instance. A statement is
-in exactly one of three groups: proven, assumed, or only tested.
+This section separates proven results, open obligations and experimental
+evidence. The results concern PH-32 and do not establish security for
+another instance.
 
 ## Proven
 
@@ -461,29 +469,32 @@ checked ({{method}}).
 |---|---|
 | P1 | The permutation is a bijection. |
 | P2 | Every pair of different inputs follows, through the 44 rounds, a differential trail that the model allows, and every such trail weighs at least 440 bits. |
-| P3 | Every linear trail through the 44 rounds that the model allows weighs at least 418 bits. A round the model refuses has a step with correlation exactly zero. |
+| P3 | Every linear trail through the 44 rounds that the model allows weighs at least 418 bits. A round that the basic mask rules refuse has a step with correlation exactly zero; the tied-gate rule is separate. |
 | P4 | One step at a time, the model does not undercount a differential trail: a React step with a difference in a cell is followed by fewer than a quarter of that cell's values, and a Hunt step by exactly the states with as many bits fixed as the model charges. |
 | P5 | Padding is one-to-one. Two different messages leave the sponge in the same state only if, earlier, their runs were in different states with the same 64-bit capacity part, or one run was back in the starting state. |
 | P6 | No round treats the grid the same after it is moved: every nonzero move changes every round constant. |
 | P7 | Two rounds in a row have algebraic degree at most 108, so their outputs sum to zero over any 109 directions. This is a limit on the design, not a strength: it says where a zero sum certainly exists. |
 | P8 | The division property, the standard method for finding zero sums, finds none on 7 or more rounds: for every start round, every set of 127 active input bits and every output bit, a division trail joins them within 7 rounds. This says what the method cannot show, not that no zero sum exists. |
 | P9 | Four rounds have zero-sum partitions built from the middle. Take any middle state and any 42 directions that change only rows 3, 5 and 7. Over the 2^42 middle states they span, the inputs two rounds before and the outputs two rounds after both sum to zero, for every start round. Like P7, this is a limit on the design: it says where a zero sum certainly exists. |
+| P10 | A realized fixed-permutation trail has probability at least 2^-128 for a uniformly chosen base state. A concrete PH-32 trail weighs 164 in the first three rounds and 3356 over 44; interpreting those weights as actual probability exponents contradicts this lower bound. |
+| P11 | For actual endpoint differentials the exact count is the sum of full fibers of distinct realized trail keys that reach the endpoint. A fixed trail key determines its endpoint. |
+| P12 | For fixed deterministic PH-32 state functions, the normalized signed Walsh coefficient of their composition is the sum of the products of their normalized coefficients over all intermediate masks. A path rejected by the basic mask rules contributes zero. |
+| P13 | The XOF always produces exactly the requested number of bytes, and shorter outputs are prefixes of longer ones. A collision at a given output length is a collision at every shorter length. |
 {: #tab-proven title="Proven for PH-32"}
 
-## Assumed
+## Open Obligations and Assumptions
 
-The step from the proven statements to "no practical attack of this
-kind" uses these. None is proven, and each is a standard assumption that
-can fail for a particular design.
+The model bounds do not imply attack complexity. The following obligations
+must be met before making such claims.
 
-| # | Assumption | Needed for |
+| # | Obligation or assumption | Status |
 |---|---|---|
-| A1 | The costs of the steps and rounds of a trail multiply, as if they were independent. | Reading the 440 bits of P2 as a probability of `2^-440`. |
-| A2 | A linear trail of weight `w` has squared correlation at most `2^-w`. | Reading the 418 bits of P3 as a correlation. |
-| A3 | No differential, and no linear approximation, is much better than its best single trail: the many trails with the same ends do not add up. | Going from trails to differential and linear attacks. |
+| A1 | Bound the actual conditional counts of differential steps and rounds, rather than multiplying unconditional local probabilities. | The literal full-trail probability interpretation of the model weight is false (P10). Conditional count inequalities can be composed, but they are not established for PH-32. |
+| A2 | Bound signed linear trail contributions, including tied-gate groups, using the real Walsh coefficients. | Exact composition and basic-invalid zero contribution are proven (P12); the individual and grouped magnitude bounds are open. |
+| A3 | Bound aggregate differentials and linear hulls across intermediate trails. | Exact summation identities are proven (P11, P12); useful upper bounds on the sums are not. |
 | A4 | The permutation behaves like one chosen at random, as far as the sponge is concerned. | The generic sponge bound {{SPONGE-INDIFF}}: about `2^32` work for a collision and `2^64` for a preimage. With P5, a collision of states needs an inner collision; that an inner collision costs `2^32` is this assumption. |
 | A5 | The Lean kernel, Lean's compiler (used by `native_decide` and `bv_decide`), and the machine the proofs ran on are correct. | Every proven statement. |
-{: #tab-assumed title="Assumed, not proven"}
+{: #tab-assumed title="Open obligations and assumptions"}
 
 ## Only Tested
 
@@ -521,25 +532,26 @@ The strongest statement proven about PH-32 is:
 
 It holds whichever round the 4 rounds start at, and it is a Lean theorem.
 
-What it means: the two classic attacks on a permutation follow a pattern of
-differences, or of correlations, from round to round. Such a pattern is a
-trail, and its weight is its cost. The weight is the sum of the costs of
-the trail's active parts; if those parts behave independently, a trail of
-weight `w` holds with probability (or squared correlation) `2^-w`. The
-model allows for the one place where parts of a round are known not to be
-independent ({{beyond}}); independence between rounds is assumed. A trail is of no use to an attacker once
-its real cost reaches the size of the state, 128 bits.
+A trail records intermediate differences or masks from round to round.
+The model assigns each active part a weight and sums these weights. The
+44 rounds contain 11 groups of 4 rounds, giving model weights at least
+`11 * 40 = 440` for differential trails and `11 * 38 = 418` for linear
+trails. These are combinatorial lower bounds for the stated models.
+They are not probability or attack-complexity bounds for the fixed
+permutation.
 
-What follows: weights add up over rounds. The 44 rounds of the permutation
-contain 11 separate groups of 4 rounds, so every differential trail through
-the permutation weighs at least `11 * 40 = 440` bits and every linear trail
-at least `11 * 38 = 418`. The 3-round bound of 26 bits, differential and
-linear, already gives 130 bits over 15 rounds (5 groups), past 128; the
-instance uses 44, almost three times as many, as margin for the attacks
-this argument does not cover ({{beyond}}, {{attack}}).
+In particular, consider a uniformly chosen 128-bit base state and a
+fixed nonzero input difference. The probability of a specific realized
+trail is its number of base states divided by 2^128. A realized trail
+has at least one base state and hence probability at least 2^-128.
+Lean verifies a concrete example: the zero base state and a difference
+of 1 in row 0 has model weight 164 over the first 3 rounds and 3356 over
+all 44. A literal upper bound of 2^-164 or 2^-3356 for these realized
+trails is impossible. This does not imply a collision or a useful attack;
+it rules out an incorrect interpretation of the model.
 
-This is a statement about single trails. It is not a proof that
-PH-32 is secure, and it does not establish the 32-bit target.
+The 44 rounds are retained as a design parameter. Neither the weights
+nor the round-count margin establish the 32-bit security target.
 
 ## How It Is Proven {#method}
 
@@ -660,9 +672,14 @@ Most of these use a SAT solver (`bv_decide`) or compiled evaluation
   states, is counting and is not written in Lean. For masks the rule
   is not proven: it was derived by hand and agreed with sampled
   correlations.
-* **Independence between steps.** Costs are added across steps and
-  rounds as if those were independent of each other. That is the usual
-  assumption for a permutation with no key, and it is not proven here.
+* **Conditional differential counts.** The actual distribution after
+  a previous step can be highly nonuniform when conditioned on that
+  step's realized difference. Unconditional local costs cannot simply
+  be multiplied. Lean proves conditional count composition
+  (`conditional_compose`) and a concrete counterexample to interpreting
+  the full model weight as a uniform-input probability
+  (`ph32_three_round_weight_is_not_probability`,
+  `ph32_weight_is_not_probability`).
 * **From the model to probabilities.** The differences that any pair
   of inputs goes through form a trail of the model (`real_trail`), so
   the pair's trail through the 44 rounds weighs at least 440 bits in
@@ -672,24 +689,35 @@ Most of these use a SAT solver (`bv_decide`) or compiled evaluation
   most 56 of its 256 values, fewer than a quarter
   (`react_follows_iff`, `cell_count`). Hunt: exactly as many bits are
   fixed as the model charges (`follows_iff`, `fixed_count`). Not in
-  Lean: the counting from these to fractions of states, and that the
-  costs of the steps and rounds of a trail multiply.
+  Lean: the counting from these local structural results to whole-step
+  uniform-input fractions, and useful bounds conditioned on earlier
+  trail steps.
 
   For masks, every linear trail through the 44 rounds that the model
   allows weighs at least 418 bits (`lin_permutation_bound4`), and a
   round the model refuses has a step with correlation exactly zero
-  (`refused`). Not in Lean: that a linear
-  trail of weight `w` has correlation at most `2^-(w/2)`, and that a
-  correlation is the sum over linear trails.
+  (`refused`). Lean now proves exact signed composition over a
+  complete, duplicate-free enumeration of the actual 128-bit state
+  (`ph32_exact_walsh_comp`): if W is the integer Walsh numerator and
+  N = 2^128, then N times W of the composition is the sum of products
+  of the two component numerators over all intermediate masks. The
+  contribution of a path rejected by the basic mask rules is zero
+  (`ph32_refused_basic_zero`), without assuming a tied-gate rule.
+  Bounds on the absolute contributions and on their signed sums
+  remain open.
 * **Many trails at once.** kappa maps one input difference to between 12
   and 99 output differences, so one model trail stands for many real ones.
-  Single-trail bounds do not bound a differential or a linear hull, and
-  no proof of A3 is in reach with the methods used here. Over one round,
+  Single-trail model bounds do not bound a differential or linear hull.
+  Lean proves that actual endpoint differences partition into realized
+  trail fibers and that their counts add exactly
+  (`differential_is_sum_of_full_fibers`); the corresponding signed
+  linear identity is `ph32_exact_walsh_comp`. These identities do not
+  give a feasible enumeration or an upper bound on the sums. Over one round,
   the four rows Hunt never writes give a bound that covers all trails
   at once, but only 0.83 bits per active cell, against 2.19 for one
   trail; the linear version gives nothing. Over more rounds, the usual
   proofs assume independent round keys, which a permutation without a
-  key does not have. A3 therefore stays an assumption. The measured
+  key does not have. A3 remains an open obligation. The measured
   2-round and 3-round differentials matched their best trails
   ({{evidence}}).
 * **Algebraic attacks.** Only an upper bound on the algebraic degree is
