@@ -70,7 +70,12 @@ PH-256 uses the same family construction at a larger size and matches
 SHAKE256's 512-bit capacity. Its own Lean model verifies permutation
 injectivity, padding and the full-state collision condition. Five shared
 known-answer vectors agree across Lean, scalar Rust and ARM64 NEON,
-including padding and squeeze boundaries. Its React layer has a
+including padding and squeeze boundaries. The Lean table evaluator is
+proven equivalent to the structural sponge output for every message
+and length; XOF length, prefix consistency, first-rate-block bit
+serialization, and the 64-byte digest/capacity collision decomposition
+are verified in `Security/PH256Goals.lean`. These are not hardness bounds.
+Its React layer has a
 separate Lean proof of exact 64-cell differential count factorization
 and a uniform-state probability bound of `2^(-2k)` for k active
 cells, using a certified eight-bit projected table rather than

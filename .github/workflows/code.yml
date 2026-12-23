@@ -50,4 +50,4 @@ jobs:
         run: sh lean/check_encoder.sh
       - name: Verify PH-256 structural model and vectors
         working-directory: lean
-        run: lake build PheroHash.General.PH256 PheroHash.Security.PH256React PheroHash.Security.PH256Hunt PheroHash.Security.PH256Linear PheroHash.Security.PH256Trace PheroHash.Security.PH256Hull PheroHash.Security.PH256Composition PheroHash.Security.PH256HuntLinear
+        run: lake build PheroHash.General.PH256 PheroHash.Security.PH256React PheroHash.Security.PH256Hunt PheroHash.Security.PH256Linear PheroHash.Security.PH256Trace PheroHash.Security.PH256Hull PheroHash.Security.PH256Composition PheroHash.Security.PH256HuntLinear PheroHash.Security.PH256Goals

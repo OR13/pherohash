@@ -298,6 +298,24 @@ therefore at most `2^-k` for k active input-mask cells
 (`react_half_normalized`). This is the actual local coefficient, not
 a bound on a full-round or multi-round linear hull.
 
+**PH-256 sponge output semantics.** `Security/PH256Goals.lean`
+proves that the executable Lean table evaluator produces exactly
+the requested prefix of the structurally defined sponge stream for
+every message and output length (`xof_eq`). Requested output length
+and consistency of shorter prefixes are verified, including zero
+bytes (`xof_length`, `xof_prefix`). The first 64 output bytes
+serialize the rate rows; each bit is checked against its exact state
+coordinate (`readByte_bit`, `equal_rate_bits`). Equal absorbed
+states imply equal output at every length. A 64-byte digest collision
+either has equal full absorbed states or different hidden capacities
+(`collision64_split`); equal digest and equal hidden capacity imply
+equal full states. Only in the full-state equality case does the
+existing structural capacity-collision-or-return-to-initial-state
+theorem apply. Collision, preimage and second-preimage predicates
+are defined explicitly for arbitrary digest lengths. These results
+do not bound adversarial success and do not establish Rust/Lean
+equivalence for all inputs.
+
 **PH-256 actual trace and hull bounds.** For any number of rounds, a
 realized trace records both the intermediate React difference and all
 Hunt gate-output differences. `Security/PH256Trace.lean` proves that

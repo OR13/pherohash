@@ -217,6 +217,12 @@ What is left is not trusted code but assumptions, harder to prove:
       collision consequence. Five shared vectors agree with both scalar
       and NEON Rust implementations. This is test-based cross-language
       agreement, not a universal equivalence theorem.
+- [x] PH-256 table XOF equals the structural sponge stream prefix for
+      arbitrary input/output lengths, including empty output. Exact
+      length, prefix consistency, 64-byte rate serialization, concrete
+      winning predicates and digest-plus-capacity equality
+      (`Security/PH256Goals.lean`). A digest collision alone does not
+      imply a full-state collision.
 - [ ] Prove cross-language implementation equivalence for both instances.
 - [x] PH-256 exact local React differential counts: product over all
       64 cells, nonzero 16-bit cell difference probability at most 1/4
