@@ -268,8 +268,14 @@ What is left is not trusted code but assumptions, harder to prove:
       aggregate bound for arbitrary round count (`Security/PH256Fibers.lean`).
       The realized labels are defined symbolically. No independence
       or practicable enumeration is asserted.
-- [ ] Prove universal Rust/CNF allocation and serialization equivalence
-      to the verified semantic model, including checked UNSAT certificates.
+- [x] Concrete PH-256 Lean CNF encoder and sound LRAT checker
+      (`Security/PH256Encoder.lean`); 24 Rust/Lean byte comparisons.
+      Four all-start two-round formulas excluding weight below 8 have
+      verified UNSAT certificates; full hashes in
+      `designs/ph-256-certs.tsv`, bounded regeneration in CI.
+- [ ] Prove universal CNF allocation and serialization equivalence
+      to the verified semantic model (finite byte and witness tests
+      are not a universal theorem).
 - [ ] Find a tractable strong aggregate multi-round differential and
       linear hull bound; independently review the security assumptions.
 

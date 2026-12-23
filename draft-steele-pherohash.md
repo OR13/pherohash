@@ -356,6 +356,22 @@ round input bits and charge counts; the sparse witnesses also
 satisfy the counter at their weight and fail one below. These are
 finite executable regression tests, not a universal CNF proof.
 
+**PH-256 formula certificates.** The concrete PH-256 Lean DIMACS
+encoder (`Security/PH256Encoder.lean`) reuses the certified-checker
+infrastructure and the structural design tables. The sound LRAT
+checker verifies UNSAT of its own generated formula
+(`check_sound`). Rust and Lean produce identical bytes for 24
+combinations of one to three rounds, all four drift starts, and
+thresholds 1 and 17. At threshold 8, two-round formulas for all
+four starts were independently generated, compared against Rust
+and proven UNSAT by checked CaDiCaL LRAT certificates. Full CNF
+hashes are recorded in `designs/ph-256-certs.tsv` and the bounded
+regeneration script is `lean/check_encoder256.sh --certify`.
+Thus these formulas exclude relaxed model weights below 8. This
+is not a literal two-round differential exponent, and the
+universal semantic-to-CNF construction proof remains open.
+Higher thresholds are not established by these certificates.
+
 **PH-256 multi-round endpoint fibers.** For any input difference,
 endpoint and number of rounds, the set of realized trace labels
 is defined from the symbolic state enumeration, without duplicates.

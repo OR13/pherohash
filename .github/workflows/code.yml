@@ -48,6 +48,8 @@ jobs:
           lake-package-directory: lean
       - name: Lean encoder reproduces the certificate formulas
         run: sh lean/check_encoder.sh
+      - name: Check PH-256 encoder parity and bounded model certificates
+        run: sh lean/check_encoder256.sh --certify
       - name: Verify PH-256 structural model and vectors
         working-directory: lean
-        run: lake build PheroHash.General.PH256 PheroHash.Security.PH256React PheroHash.Security.PH256Hunt PheroHash.Security.PH256Linear PheroHash.Security.PH256Trace PheroHash.Security.PH256Hull PheroHash.Security.PH256Composition PheroHash.Security.PH256HuntLinear PheroHash.Security.PH256Goals PheroHash.Security.PH256Model PheroHash.Security.PH256Fibers
+        run: lake build PheroHash.General.PH256 PheroHash.Security.PH256React PheroHash.Security.PH256Hunt PheroHash.Security.PH256Linear PheroHash.Security.PH256Trace PheroHash.Security.PH256Hull PheroHash.Security.PH256Composition PheroHash.Security.PH256HuntLinear PheroHash.Security.PH256Goals PheroHash.Security.PH256Model PheroHash.Security.PH256Fibers PheroHash.Security.PH256Encoder

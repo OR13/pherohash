@@ -30,3 +30,7 @@ root = "CheckCert"
 [[lean_exe]]
 name = "gencnf"
 root = "GenCnf"
+
+[[lean_exe]]
+name = "gencnf256"
+root = "GenCnf256"

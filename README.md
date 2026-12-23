@@ -100,7 +100,13 @@ population. This bound is not yet numerically useful for the full
 permutation; multi-round security remains open.
 
 The trail solver now matches the implementation's four-phase drift
-schedule. A bounded recheck found two-round trails of model weight at
+schedule. A concrete Lean PH-256 DIMACS encoder matches Rust byte for
+byte on 24 parameter combinations. Four two-round UNSAT certificates
+for model weight below 8 (all four starts) were generated with CaDiCaL
+and checked against the Lean-generated formulas using the sound LRAT
+checker. Reproduce with `sh lean/check_encoder256.sh --certify`.
+This is a certified formula result, not a 2^-8 differential probability
+bound or a universal CNF-to-semantic-model proof. A bounded recheck found two-round trails of model weight at
 most 16 at all four phases; the tests for smaller weights timed out.
 The earlier three-round result at start zero (weight at most 45) is
 historical model evidence, not a proven minimum. Neither structural
