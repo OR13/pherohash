@@ -748,6 +748,48 @@ Table of Contents
    inconclusive.  The reduction avoids an unnecessary circuit, but does
    not establish a bound for unexamined inputs.
 
+   *Constant-folded exact capacity queries.* The generic FoldedCircuit
+   compiler shares a false literal and its true negation.  It folds
+   constant inputs and equal/opposite signed-literal identities before
+   allocating AND or XOR gates.  The proofs of the satisfying extension
+   preserve the constant literal and every previously allocated
+   variable.  The module PH256Folded extends this to the actual round,
+   including React, Hunt, each sequential leak and spread update,
+   constants, and the reduced final capacity cut.  The original model-
+   input variables remain available for independent witness extraction;
+   fixed input bits additionally share the false literal in the
+   computation.  PH256FoldedPair.folded_formula_sat and
+   folded_certificate provide actual semantic coverage and checked-UNSAT
+   transfer for the folded pair generator.
+
+   For the two-round eight-bit arbitrary-pair query, folding reduces the
+   cut encoding from 36096 variables and 124913 clauses to 4391 and
+   11808.  Its checked LRAT proof occupies 79600 bytes.  For the
+   44-round one-bit cross-slice query, the reduced encoding has only
+   3073 variables and 7168 clauses; its checked proof occupies 64688
+   bytes.  Original and cut CNFs are unchanged.  One-round SAT witnesses
+   are independently validated, while both the whole 64-bit row-6 pair
+   query at two rounds and the eight-bit arbitrary-pair query at 44
+   rounds remain inconclusive at the 128 MiB proof cap.
+
+   *Shared-base single-bit capacity differentials.* PH256FoldedDiff
+   evaluates an arbitrary base on a specified rate slice and its
+   companion with a specified bit flipped.  The two states share every
+   input literal except for the negation at that bit, and the actual
+   capacity comparison is encoded using the exact folded final cut.  At
+   one round, a SAT witness independently gives a padded collision.  All
+   64 direction-specific two-round queries with all 64 bits of row 6
+   free were UNSAT, with each LRAT proof checked against the generated
+   formula.  The largest certificate is 183314 bytes.
+   row6_onebit_certificates transfers the 64 checked premises to every
+   single-bit neighbor pair on the row-6 plane.  This excludes capacity
+   collisions for all 2^69 unordered single-bit-neighbor pairs in that
+   reduced-round domain.  A full 44-round certificate also excludes the
+   bit-384 direction on the two-bit slice consisting of bits 384 and
+   385.  These are exact restricted capacity differential exclusions,
+   not a bound on arbitrary endpoint differences or on the full-round
+   hash security.
+
    *Lossless projection-query reductions.* The five witness labels may
    be permuted without changing their shared nonzero difference,
    projection or endpoint.  For states with the same retained bits, the
