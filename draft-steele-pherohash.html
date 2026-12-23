@@ -1313,9 +1313,9 @@ ring whose size is not a multiple of 6 <span>[<a href="#DAEMEN95" class="cite xr
 kappa on rings of 8 bits in PH-32 and 16 bits in PH-256.<a href="#section-1-2" class="pilcrow">¶</a></p>
 <p id="section-1-3">Trail bounds are established for specific designs using Lean theorems.
 This document specifies PH-32 (<a href="#names" class="auto internal xref">Section 3</a>), which has a 128-bit state.
-The larger PH-256 has a separate Lean structural model, a verified
-local React differential bound, and a benchmark, but not an established
-security level. The remainder of this document
+The larger PH-256 has a separate Lean structural model, verified
+local differential and signed React results, and a benchmark, but not
+an established security level. The remainder of this document
 concerns PH-32:<a href="#section-1-3" class="pilcrow">¶</a></p>
 <ul class="normal">
 <li class="normal" id="section-1-4.1">
@@ -1444,7 +1444,7 @@ injective padding and the full-state collision condition; five shared
 vectors agree with the scalar and NEON implementations. These structural
 results are not a proof of hash security, and no result for PH-32
 establishes security for PH-256.<a href="#section-3-4" class="pilcrow">¶</a></p>
-<p id="section-3-5"><strong>PH-256 local differential result.</strong> The separate Lean module
+<p id="section-3-5"><strong>PH-256 local differential results.</strong> The separate Lean module
 <code>Security/PH256React.lean</code> proves that the actual 1024-bit React
 state count for a specified input and output difference is the
 product of the 64 exact 16-bit cell counts (<code>react_exact</code>). Any
@@ -1457,10 +1457,44 @@ The other eight input bits are proven free for this projection,
 so each matching window has 256 extensions. This yields an actual
 uniform-state React probability of at most <code>2^(-2k)</code> for k active
 cells (<code>react_quarter_normalized</code>). This verifies the local React
-cost used by the PH-256 differential model; it does not verify the
-Hunt cost, the trail encoder, conditional round probabilities, a
-multi-round hull bound, or the 256-bit security target.<a href="#section-3-5" class="pilcrow">¶</a></p>
-<p id="section-3-6">The parameters specified by this document are:<a href="#section-3-6" class="pilcrow">¶</a></p>
+cost used by the PH-256 differential model.<a href="#section-3-5" class="pilcrow">¶</a></p>
+<p id="section-3-6">For the ordered Hunt layer, <code>Security/PH256Hunt.lean</code> specifies a
+trace by the eight individual gate-output differences at each cell,
+not merely the final layer output. Row 15 is accounted for after it
+is written and before it is read. Bijective shifts align the input
+graph as three paths; reversible shears turn active gates into
+fixed-coordinate equations. Lean proves exact count factorization
+across the 64 aligned cells (<code>hunt_trace_exact</code>). The number of fixed
+bits is the active-gate count less the five possible tied-pair types,
+by a certified check over the eleven relevant difference flags
+(<code>fixed_cost_exact</code>). Every realized full gate trace has exactly
+<code>2^(1024-h)</code> base states, where h is the sum of those local charges
+(<code>realized_hunt_cost</code>, <code>realized_hunt_probability</code>); an impossible
+trace has count zero. The five tied-pair sign relations are necessary
+for every real trace (<code>realized_tie_signs</code>). An exact gate trace
+determines the endpoint (<code>realized_hunt_endpoint</code>), but multiple
+traces may reach it, especially because row 12 is written twice.
+These results verify the local Hunt differential cost, not the Rust
+trail encoder or a bound on the sum of its traces.<a href="#section-3-6" class="pilcrow">¶</a></p>
+<p id="section-3-7"><strong>PH-256 local linear result.</strong> <code>Security/PH256Linear.lean</code> proves
+that the actual React signed Walsh numerator is the product of 64
+sixteen-chemical cell numerators (<code>react_exact</code>). Each nonzero input
+mask has absolute normalized cell correlation at most one half
+(<code>cell_half_active</code>). For nonperiodic nonzero output masks, a
+four-point parity pairing gives the bound; nonzero masks with no
+transition between positions two apart are exactly the three
+period-two masks. Their complete 65536-entry spectra are evaluated
+by a formally verified fast Walsh-Hadamard transform
+(<code>fastWalsh_correct</code>, <code>periodic_spectrum</code>), using compiled finite
+evaluation. The absolute normalized whole-React correlation is
+therefore at most <code>2^-k</code> for k active input-mask cells
+(<code>react_half_normalized</code>). This is the actual local coefficient, not
+a bound on a full-round or multi-round linear hull.<a href="#section-3-7" class="pilcrow">¶</a></p>
+<p id="section-3-8">None of these PH-256 local results establishes conditional
+round probabilities, multi-round differential or linear hull bounds,
+whole-Hunt signed linear magnitudes, the solver encoding, or the
+256-bit security target.<a href="#section-3-8" class="pilcrow">¶</a></p>
+<p id="section-3-9">The parameters specified by this document are:<a href="#section-3-9" class="pilcrow">¶</a></p>
 <span id="name-the-instance-defined-by-thi"></span><div id="tab-instance">
 <table class="center" id="table-1">
         <caption>
@@ -1511,19 +1545,19 @@ multi-round hull bound, or the 256-bit security target.<a href="#section-3-5" cl
         </tbody>
       </table>
 </div>
-<p id="section-3-8">Two rules keep instances apart:<a href="#section-3-8" class="pilcrow">¶</a></p>
-<ol start="1" type="1" class="normal type-1" id="section-3-9">
-<li id="section-3-9.1">
-          <p id="section-3-9.1.1">Results in this document concern PH-32 unless explicitly marked
-as results about PH-256.<a href="#section-3-9.1.1" class="pilcrow">¶</a></p>
+<p id="section-3-11">Two rules keep instances apart:<a href="#section-3-11" class="pilcrow">¶</a></p>
+<ol start="1" type="1" class="normal type-1" id="section-3-12">
+<li id="section-3-12.1">
+          <p id="section-3-12.1.1">Results in this document concern PH-32 unless explicitly marked
+as results about PH-256.<a href="#section-3-12.1.1" class="pilcrow">¶</a></p>
 </li>
-        <li id="section-3-9.2">
-          <p id="section-3-9.2.1">A result about one instance does not establish the corresponding
-result for another. Each has its own parameters and evidence.<a href="#section-3-9.2.1" class="pilcrow">¶</a></p>
+        <li id="section-3-12.2">
+          <p id="section-3-12.2.1">A result about one instance does not establish the corresponding
+result for another. Each has its own parameters and evidence.<a href="#section-3-12.2.1" class="pilcrow">¶</a></p>
 </li>
       </ol>
-<p id="section-3-10">In the rest of this document, "the permutation" and "the hash" mean those
-of PH-32.<a href="#section-3-10" class="pilcrow">¶</a></p>
+<p id="section-3-13">In the rest of this document, "the permutation" and "the hash" mean those
+of PH-32.<a href="#section-3-13" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="state">
