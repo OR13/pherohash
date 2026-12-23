@@ -31,7 +31,7 @@ if [ "${1:-}" = "--certify" ]; then
     got=$(shasum -a 256 "$stem.cnf" | cut -d' ' -f1)
     [ "$got" = "$sha" ]
     rc=0
-    "$cadical" -q -t "${TIME_LIMIT:-30}" --lrat=true --binary=false "$stem.cnf" "$stem.lrat" >/dev/null || rc=$?
+    (ulimit -f "${PROOF_BLOCK_LIMIT:-1048576}"; "$cadical" -q -t "${TIME_LIMIT:-90}" --lrat=true --binary=false "$stem.cnf" "$stem.lrat" >/dev/null) || rc=$?
     if [ "$rc" != 20 ]; then
       echo "FAIL: solver did not establish UNSAT for n=$n w=$w start=$start (exit $rc)" >&2
       exit 1

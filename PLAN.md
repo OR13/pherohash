@@ -315,7 +315,17 @@ What is left is not trusted code but assumptions, harder to prove:
       periodicity and nonnegative omitted boundary Hunt charges yield
       weight at least 176 over 44 rounds from the four checked
       threshold-8 certificates. Not a probability exponent.
-- [ ] Improve certified short-window minima using bounded solver runs.
+- [x] Threshold-9 two-round model certificates for all four start
+      phases; lower bound 198 over 44 rounds (`realized_full44_bound9`).
+      `certified_trace_population` transports a guaranteed local
+      exponent to the whole-trace population, not the sum. Threshold 9
+      implies at most 1/8 of the input states follow any specified
+      realized trace. No endpoint hull or security claim.
+- [x] Threshold-10 two-round certificates for all four phases, raising
+      the full-round bound to 220 (`realized_full44_bound10`).
+      Conservative actual specified-trace probability upper bound
+      1/16 (`certified_trace_sixteenth`), not an endpoint hull bound.
+- [ ] Improve stronger short-window minima with bounded solver runs.
 - [ ] Find a tractable strong aggregate multi-round differential and
       linear hull bound; independently review the security assumptions.
 

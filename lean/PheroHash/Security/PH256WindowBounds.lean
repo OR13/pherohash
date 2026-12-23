@@ -192,4 +192,72 @@ theorem realized_full44_bound (r : Nat) (cert : Fin 4 → String)
     176 ≤ windowCost 44 (fun i => observation r i d s) :=
   realized_paired_bound 22 8 r cert hc (by decide) d s hd
 
+/-- Stronger threshold-9 certificates raise the bound to 22 times 9,
+or 198 weight units, over the full 44 rounds. -/
+theorem realized_full44_bound9 (r : Nat) (cert : Fin 4 → String)
+    (hc : ∀ phase : Fin 4, PH256Encoder.check 2 phase.val 9 (cert phase) = true)
+    (d s : S) (hd : d ≠ fun _ _ => false) :
+    198 ≤ windowCost 44 (fun i => observation r i d s) :=
+  realized_paired_bound 22 9 r cert hc (by decide) d s hd
+
+/-- At threshold 10 the model lower bound is 220 weight units over
+44 rounds, proved using four independently checked certificates. -/
+theorem realized_full44_bound10 (r : Nat) (cert : Fin 4 → String)
+    (hc : ∀ phase : Fin 4, PH256Encoder.check 2 phase.val 10 (cert phase) = true)
+    (d s : S) (hd : d ≠ fun _ _ => false) :
+    220 ≤ windowCost 44 (fun i => observation r i d s) :=
+  realized_paired_bound 22 10 r cert hc (by decide) d s hd
+
+/-- A short-window *sum* lower bound can imply a lower bound on at
+least one local exponent. Only that exponent, not the sum, can be
+transported directly to the population of an actual full trace. -/
+theorem pair_weight_local_exponent (obs : Nat → RoundObservation) (w k : Nat)
+    (hw : w ≤ windowCost 2 obs) (hk : 3*(k-1) < w) :
+    k ≤ 2*activeReact (obs 0).a ∨
+    k ≤ huntCost (obs 0).b (obs 0).z ∨
+    k ≤ 2*activeReact (obs 1).a := by
+  have he : windowCost 2 obs =
+      2*activeReact (obs 0).a + huntCost (obs 0).b (obs 0).z + 2*activeReact (obs 1).a := by
+    rw [← traceCost_exact]
+    simp only [traceCost,Nat.zero_add]
+  rw [he] at hw
+  omega
+
+/-- The population bound for one specified full trace from a certified
+two-round lower bound. No assumption about independent rounds. This
+does not bound the total population of traces with the same endpoint. -/
+theorem certified_trace_population (n w k r : Nat) (cert : Fin 4 → String)
+    (hc : ∀ phase : Fin 4, PH256Encoder.check 2 phase.val w (cert phase) = true)
+    (hw : 0 < w) (hk : 3*(k-1) < w) (hn : 2 ≤ n)
+    (d s : S) (hd : d ≠ fun _ _ => false) :
+    traceCount r n d s * 2^k ≤ 2^1024 := by
+  have hp := realized_pair_bound w r 0 cert hc hw d s hd
+  simp only [Nat.mul_zero,Nat.zero_add] at hp
+  have e := pair_weight_local_exponent (fun i => observation r i d s) w k hp hk
+  have h0 := trace_local_probability_bounds r n d s ⟨0,by omega⟩
+  have h1 := trace_local_probability_bounds r n d s ⟨1,by omega⟩
+  rcases e with he | he | he
+  · exact Nat.le_trans (Nat.mul_le_mul_left _ (Nat.pow_le_pow_right (by decide) he)) h0.1
+  · exact Nat.le_trans (Nat.mul_le_mul_left _ (Nat.pow_le_pow_right (by decide) he)) h0.2
+  · exact Nat.le_trans (Nat.mul_le_mul_left _ (Nat.pow_le_pow_right (by decide) he)) h1.1
+
+/-- The checked threshold of 8 gives at least one local
+exponent of 3, hence a whole-trace population no larger than one
+eighth of the state space. It is deliberately a weak but unconditional
+count bound given the checked certificates, not a hull bound. -/
+theorem certified_trace_eighth (n r : Nat) (cert : Fin 4 → String)
+    (hc : ∀ phase : Fin 4, PH256Encoder.check 2 phase.val 8 (cert phase) = true)
+    (hn : 2 ≤ n) (d s : S) (hd : d ≠ fun _ _ => false) :
+    traceCount r n d s * 8 ≤ 2^1024 :=
+  certified_trace_population n 8 3 r cert hc (by decide) (by decide) hn d s hd
+
+/-- The threshold-10 certificates guarantee a local exponent of at
+least four, hence a whole specified trace has population at most
+one sixteenth of the state space. This is not an endpoint bound. -/
+theorem certified_trace_sixteenth (n r : Nat) (cert : Fin 4 → String)
+    (hc : ∀ phase : Fin 4, PH256Encoder.check 2 phase.val 10 (cert phase) = true)
+    (hn : 2 ≤ n) (d s : S) (hd : d ≠ fun _ _ => false) :
+    traceCount r n d s * 16 ≤ 2^1024 :=
+  certified_trace_population n 10 4 r cert hc (by decide) (by decide) hn d s hd
+
 end PheroHash.Security.PH256WindowBounds

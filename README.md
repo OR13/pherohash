@@ -101,19 +101,23 @@ permutation; multi-round security remains open.
 
 The trail solver now matches the implementation's four-phase drift
 schedule. A concrete Lean PH-256 DIMACS encoder matches Rust byte for
-byte on 24 parameter combinations. Four two-round UNSAT certificates
-for model weight below 8 (all four starts) were generated with CaDiCaL
+byte on 24 parameter combinations. Twelve two-round UNSAT certificates
+for model weight below 8, 9 and 10 (all four starts) were generated with CaDiCaL
 and checked against the Lean-generated formulas using the sound LRAT
 checker. Reproduce with `sh lean/check_encoder256.sh --certify`.
 The whole-window theorem transfers these certificates to the model
 weight of every nonzero realized two-round difference trace. This is
-not a 2^-8 differential probability bound. The verified additive
-composition (PH256WindowBounds.realized_full44_bound) uses the four
+not a 2^-10 differential probability bound. The verified additive
+composition (PH256WindowBounds.realized_full44_bound10) uses the four
 start-phase certificates and nonzero preservation through bijective
-prefixes, proving an accumulated model weight of at least 176 over
+prefixes, proving an accumulated model weight of at least 220 over
 44 rounds (22 disjoint two-round windows). The cut Hunt charges
 are nonnegative and discarded by this lower bound. No independence
-assumption or full-hash security claim is made. An earlier bounded
+assumption or full-hash security claim is made. The separate
+certified_trace_population theorem transports the strongest guaranteed
+local exponent, not the sum; the threshold of 10 yields a conservative
+1/16 upper probability bound on a specified realized full trace,
+not on the total endpoint differential. An earlier bounded
 recheck found two-round trails of model weight at most 16 at all four
 phases; checks for weight at most 15 timed out.
 

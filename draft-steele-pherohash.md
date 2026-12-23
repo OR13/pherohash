@@ -362,12 +362,12 @@ infrastructure and the structural design tables. The sound LRAT
 checker verifies UNSAT of its own generated formula
 (`check_sound`). Rust and Lean produce identical bytes for 24
 combinations of one to three rounds, all four drift starts, and
-thresholds 1 and 17. At threshold 8, two-round formulas for all
+thresholds 1 and 17. At thresholds 8, 9 and 10, two-round formulas for all
 four starts were independently generated, compared against Rust
 and proven UNSAT by checked CaDiCaL LRAT certificates. Full CNF
 hashes are recorded in `designs/ph-256-certs.tsv` and the bounded
 regeneration script is `lean/check_encoder256.sh --certify`.
-Thus these formulas exclude model weights below 8 for every nonzero
+Thus these formulas exclude model weights below 10 for every nonzero
 realized two-round difference trace through the universal semantic-to-CNF
 construction below. This is not a literal two-round differential
 exponent. Higher thresholds are not established by these certificates.
@@ -438,12 +438,26 @@ cut. Splitting into disjoint two-round windows discards only
 nonnegative connecting Hunt charges, so their certified weight bounds
 add. The general theorem `realized_paired_bound` uses one checked
 certificate per start phase as an explicit premise. The four
-regenerated threshold-8 certificates thus imply an accumulated model
-weight of at least 176 for every nonzero realized 44-round trace
-(`realized_full44_bound`, 22 pairs times 8). This bound is independent
+regenerated threshold-10 certificates thus imply an accumulated model
+weight of at least 220 for every nonzero realized 44-round trace
+(`realized_full44_bound10`, 22 pairs times 10). This bound is independent
 of round constants and does not assume independence of state
-differences. It is not a 176-bit security claim or a probability
+differences. It is not a 220-bit security claim or a probability
 bound; numerical whole-hull and sponge security bounds remain open.
+
+**Certified whole-trace population bound.** Two rounds have three
+charged local events: the two React layers and the intervening Hunt.
+If their total weight is at least w, and three times (k-1) is less
+than w, some local exponent is at least k
+(`pair_weight_local_exponent`). The actual prefix bijection and
+single-layer count bounds then imply that the population of any
+specified realized trace of two or more rounds, multiplied by 2^k,
+is at most 2^1024 (`certified_trace_population`). This is a
+conservative, independence-free transfer, not multiplication of
+local probabilities. The threshold-10 certificates therefore give
+at most 1/16 of the full input state space for each such trace.
+This weak numerical bound is not a bound on the sum of all traces
+arriving at an endpoint.
 
 **PH-256 multi-round endpoint fibers.** For any input difference,
 endpoint and number of rounds, the set of realized trace labels
