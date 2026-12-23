@@ -1584,9 +1584,12 @@ tail also has a universal satisfying-extension theorem
 Every row's XOR chains read the pre-update source and destination,
 then install all outputs together, covering the self-source
 Spread case. The ordered Leak and Spread program is proven equal
-to the structural linear map. The remaining ordered Hunt loop,
-activity equality clauses and window composition still need to
-be joined with the verified linear tail and counter
+to the structural linear map. The actual 64 React
+activity equality pairs are satisfied exactly when the corresponding
+flags agree (<code>matchActivity_exact</code>), and the duplicated activity
+literals count exactly twice the active cells (<code>react_charge_weight</code>).
+The remaining ordered Hunt loop and window composition still need
+to be joined with the verified activity, linear tail and counter
 into a full semantic-to-formula proof. The refactored builders
 preserve all 24 recorded PH-32 DIMACS hashes and all checked
 PH-256 DIMACS bytes, including the regenerated certificates.<a href="#section-3-13" class="pilcrow">¶</a></p>

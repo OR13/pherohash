@@ -360,11 +360,15 @@ Table of Contents
    read the pre-update source and destination, then install all outputs
    together, covering the self-source Spread case.  The ordered Leak and
    Spread program is proven equal to the structural linear map.  The
-   remaining ordered Hunt loop, activity equality clauses and window
-   composition still need to be joined with the verified linear tail and
-   counter into a full semantic-to-formula proof.  The refactored
-   builders preserve all 24 recorded PH-32 DIMACS hashes and all checked
-   PH-256 DIMACS bytes, including the regenerated certificates.
+   actual 64 React activity equality pairs are satisfied exactly when
+   the corresponding flags agree (matchActivity_exact), and the
+   duplicated activity literals count exactly twice the active cells
+   (react_charge_weight).  The remaining ordered Hunt loop and window
+   composition still need to be joined with the verified activity,
+   linear tail and counter into a full semantic-to-formula proof.  The
+   refactored builders preserve all 24 recorded PH-32 DIMACS hashes and
+   all checked PH-256 DIMACS bytes, including the regenerated
+   certificates.
 
    *PH-256 multi-round endpoint fibers.* For any input difference,
    endpoint and number of rounds, the set of realized trace labels is
