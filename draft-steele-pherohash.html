@@ -1559,7 +1559,24 @@ Thus these formulas exclude relaxed model weights below 8. This
 is not a literal two-round differential exponent, and the
 universal semantic-to-CNF construction proof remains open.
 Higher thresholds are not established by these certificates.<a href="#section-3-12" class="pilcrow">¶</a></p>
-<p id="section-3-13"><strong>PH-256 multi-round endpoint fibers.</strong> For any input difference,
+<p id="section-3-13"><strong>Constructive encoder witnesses.</strong> The actual common Lean CNF
+builders have universal satisfying-extension constructions for
+one or many fresh variables, added satisfied clauses, arbitrary
+OR and nonempty XOR chains, free relaxed gates, and the tied-reader
+charge (<code>Security/CnfWitness.lean</code>). The construction preserves every
+previously allocated variable; the returned literal has the
+required Boolean value. The witness satisfies the actual
+zero-based CNF semantics used by the sound LRAT checker
+(<code>witness_toCNF</code>), not only auxiliary Boolean clauses.
+The PH-256 instance instantiates the construction on arbitrary
+1024-bit input differences and their 64 cell activity flags
+(<code>Security/PH256CnfWitness.lean</code>, <code>initial_witness</code>, <code>cellOr_witness</code>).
+The complete ordered Hunt/leak/spread loops, activity equality
+clauses and sequential weight counter still need to be composed
+into a full semantic-to-formula proof. The refactored builders
+preserve all 24 recorded PH-32 DIMACS hashes and all checked
+PH-256 DIMACS bytes, including the regenerated certificates.<a href="#section-3-13" class="pilcrow">¶</a></p>
+<p id="section-3-14"><strong>PH-256 multi-round endpoint fibers.</strong> For any input difference,
 endpoint and number of rounds, the set of realized trace labels
 is defined from the symbolic state enumeration, without duplicates.
 Every label uniquely determines its endpoint. The actual endpoint
@@ -1570,8 +1587,8 @@ fiber's minimum local React or Hunt population and the full state
 space size (<code>actual_hull_upper</code>). This bound does not require
 independent rounds, but there is no efficient enumeration or
 sufficient upper bound on the number of realized labels. It does
-not establish a full-round-count numerical security target.<a href="#section-3-13" class="pilcrow">¶</a></p>
-<p id="section-3-14"><strong>PH-256 exact signed composition.</strong> Walsh orthogonality for the real
+not establish a full-round-count numerical security target.<a href="#section-3-14" class="pilcrow">¶</a></p>
+<p id="section-3-15"><strong>PH-256 exact signed composition.</strong> Walsh orthogonality for the real
 1024-bit state and mask enumeration is verified in
 <code>Security/PH256Composition.lean</code>. The actual coefficient of a
 composition is the sum of products of signed component coefficients
@@ -1582,8 +1599,8 @@ coefficients after the bijective seen and aligned coordinate changes
 gate 1 through the input mask on row 15, and all other gate outputs
 through the output masks on their prey rows, including both writes to
 row 12. This is a whole-layer endpoint coefficient, not the product
-of eight gate correlations.<a href="#section-3-14" class="pilcrow">¶</a></p>
-<p id="section-3-15">The aligned Hunt input graph has a five-edge path (gates 0, 3, 6, 4,
+of eight gate correlations.<a href="#section-3-15" class="pilcrow">¶</a></p>
+<p id="section-3-16">The aligned Hunt input graph has a five-edge path (gates 0, 3, 6, 4,
 1), a two-edge path (2, 7), and a singleton (5). The signed cell
 coefficient factors into the eleven read bits and five unused bits.
 A certified packed Walsh-Hadamard transform checks all 256 edge
@@ -1600,11 +1617,11 @@ spectrum, and multi-round aggregate bounds, are separate questions.
 For one grouped React/Hunt term of the signed expansion, the
 absolute normalized contribution is at most <code>2^(-k-Q)</code>
 (<code>grouped_contribution_bound</code>). That is not the bound on the sum
-of all such terms.<a href="#section-3-15" class="pilcrow">¶</a></p>
-<p id="section-3-16">None of these PH-256 results establishes strong conditional round
+of all such terms.<a href="#section-3-16" class="pilcrow">¶</a></p>
+<p id="section-3-17">None of these PH-256 results establishes strong conditional round
 probabilities, multi-round differential or linear hull bounds, the
-solver encoding, or the 256-bit security target.<a href="#section-3-16" class="pilcrow">¶</a></p>
-<p id="section-3-17">The parameters specified by this document are:<a href="#section-3-17" class="pilcrow">¶</a></p>
+solver encoding, or the 256-bit security target.<a href="#section-3-17" class="pilcrow">¶</a></p>
+<p id="section-3-18">The parameters specified by this document are:<a href="#section-3-18" class="pilcrow">¶</a></p>
 <span id="name-the-instance-defined-by-thi"></span><div id="tab-instance">
 <table class="center" id="table-1">
         <caption>
@@ -1655,19 +1672,19 @@ solver encoding, or the 256-bit security target.<a href="#section-3-16" class="p
         </tbody>
       </table>
 </div>
-<p id="section-3-19">Two rules keep instances apart:<a href="#section-3-19" class="pilcrow">¶</a></p>
-<ol start="1" type="1" class="normal type-1" id="section-3-20">
-<li id="section-3-20.1">
-          <p id="section-3-20.1.1">Results in this document concern PH-32 unless explicitly marked
-as results about PH-256.<a href="#section-3-20.1.1" class="pilcrow">¶</a></p>
+<p id="section-3-20">Two rules keep instances apart:<a href="#section-3-20" class="pilcrow">¶</a></p>
+<ol start="1" type="1" class="normal type-1" id="section-3-21">
+<li id="section-3-21.1">
+          <p id="section-3-21.1.1">Results in this document concern PH-32 unless explicitly marked
+as results about PH-256.<a href="#section-3-21.1.1" class="pilcrow">¶</a></p>
 </li>
-        <li id="section-3-20.2">
-          <p id="section-3-20.2.1">A result about one instance does not establish the corresponding
-result for another. Each has its own parameters and evidence.<a href="#section-3-20.2.1" class="pilcrow">¶</a></p>
+        <li id="section-3-21.2">
+          <p id="section-3-21.2.1">A result about one instance does not establish the corresponding
+result for another. Each has its own parameters and evidence.<a href="#section-3-21.2.1" class="pilcrow">¶</a></p>
 </li>
       </ol>
-<p id="section-3-21">In the rest of this document, "the permutation" and "the hash" mean those
-of PH-32.<a href="#section-3-21" class="pilcrow">¶</a></p>
+<p id="section-3-22">In the rest of this document, "the permutation" and "the hash" mean those
+of PH-32.<a href="#section-3-22" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="state">
