@@ -194,3 +194,14 @@ See the [benchmark and solver methodology](bench/README.md).
 [Build, test and verification instructions](AGENTS.md) ·
 [Research plan](PLAN.md) ·
 [SHAKE256 standard (FIPS 202)](https://csrc.nist.gov/pubs/fips/202/final)
+
+### Generic sponge security model
+
+`PheroHash.Security.PH256Transcript` proves deterministic reductions for
+64-byte collisions, second preimages, and fixed-target preimages. In an
+explicit uniform, fresh-forward-output sampling model with q outputs,
+collision and covered second-preimage probability is bounded by
+q(q+1)2^512/(2^1024-q+1); fixed-target preimage probability is bounded by
+q2^512/(2^1024-q+1). The collision bound is at most 1/8 for q ≤ 2^254.
+These are generic ideal-model counting results, not a proof of security
+of the actual PH-256 permutation; chosen inverse queries are not modeled.

@@ -36,11 +36,11 @@ Rules:
 
 ## What "prove its security" can mean
 
-No one can prove a concrete hash function secure. What can be established:
+Security proofs are relative to a specified adversarial model and hypotheses. What can be established:
 
 | Layer | What we can establish | Strength |
 |---|---|---|
-| Mode | A sponge is indifferentiable from a random oracle up to about 2^(c/2) queries if the permutation is ideal (Bertoni et al.). With c = 64 that is 2^32. | Theorem, conditional |
+| Mode | A sponge is indifferentiable from a random oracle up to about 2^(c/2) queries if the permutation is ideal (Bertoni et al.). With c = 64 that is 2^32, and with c = 512 it is 2^256. | Theorem, conditional |
 | Implementation | Rust and Lean match the draft; the permutation is a bijection; padding is injective. | Machine-checked |
 | Permutation, known attack classes | Lower bounds for differential and linear trails, and what can be said about clustering, degree, integrals and symmetry. | A proof per class, checked in Lean where possible |
 | Everything else | Nobody breaks it after public scrutiny. | Evidence, never proof |
@@ -378,6 +378,23 @@ What is left is not trusted code but assumptions, harder to prove:
       two-round proof-producing searches still inconclusive. A separate
       bounded search with shared difference fixed to bit zero also
       did not establish SAT or UNSAT.
+- [x] Exact deterministic sponge transcript reduction and ideal-forward
+      probability bounds (`Security/UniformSampler.lean`,
+      `Security/PH256Transcript.lean`). Uniform ordered sampling without
+      replacement has equal prefix completion counts. Any covered
+      64-byte collision or second preimage entails a return to the
+      initial state or a rate/capacity match between distinct states.
+      Each half-state projection class has exactly 2^512 states.
+      The ideal-forward collision bound is q(q+1)2^512/(2^1024-q+1);
+      the fixed-target preimage bound is q2^512/(2^1024-q+1).
+      Through 2^254 fresh outputs collision probability is at most 1/8.
+      These are finite counting theorems for the explicit uniform
+      forward-output model, not bounds on the fixed PH-256 permutation.
+      An identity-permutation sponge collision is a checked counterexample
+      to inferring security from bijectivity alone.
+- [ ] Extend the model to adaptive forward/inverse oracle transcripts,
+      accounting for all challenge and candidate absorption calls,
+      and distinguish the ideal model from actual fixed-permutation security.
 - [ ] Find a tractable unpinned projection exclusion certificate
       or a different, sound probability-bounding method, starting
       with reduced rounds and justified abstractions.
@@ -399,8 +416,9 @@ What is left is not trusted code but assumptions, harder to prove:
 
 ## Caveats
 
-- Bounds are for single trails in a relaxed model; they are not a security
-  proof.
+- Trail-model bounds alone are not a security proof. The transcript
+  probability bounds are conditional on uniform fresh forward outputs,
+  not bounds on the actual fixed permutation.
 - A 128-bit state with a 64-bit capacity can never give more than 32 bits
   of collision resistance. The small algorithm is a research object.
 - Results on the small algorithm are evidence about a larger one, not

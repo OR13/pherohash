@@ -588,6 +588,39 @@ exclusion proof. The next step is to exploit sound decompositions
 or other proof-producing strategies, not merely extend the solver
 timeout.
 
+**Generic sponge transcript bounds.** The Lean modules
+`UniformSampler` and `PH256Transcript` formalize a separate security
+model for the 64-byte PH-256 digest. For any injective permutation,
+a collision between distinct padded messages whose absorption
+outputs are included in a transcript implies a return to the initial
+state or equality of the rate or capacity portions of two distinct
+states (including the initial state). A fixed-target preimage
+requires the target rate among the covered outputs.
+Each 512-bit projection class contains exactly 2^512 full states.
+
+In the explicit model of q uniformly sampled distinct forward
+outputs from the 1024-bit state space, every admissible prefix
+has the same number of completions. Exact counting establishes
+the following upper bounds, for q <= 2^1024:
+
+* Collision and second-preimage (including the challenge transcript):
+  q(q+1) * 2^512 / (2^1024 - q + 1).
+* Fixed-target preimage, with a target independent of the samples:
+  q * 2^512 / (2^1024 - q + 1).
+
+The theorems `ideal_forward_collision_254` and
+`ideal_forward_preimage_256` give probability at most 1/8 for
+collision with at most 2^254 fresh outputs, and at most 2^-255
+for fixed-target preimage with at most 2^256 fresh outputs,
+respectively. These bounds assume the explicit uniform
+forward-output model and count all relevant absorption outputs.
+They do not establish that the actual fixed permutation has that
+distribution, do not model chosen inverse queries, and are not
+a proof of actual PH-256 security. The checked example
+`identitySponge_collision` shows why injectivity alone is
+insufficient: the identity permutation yields a collision for
+two messages with swapped distinct rate blocks.
+
 **Lossless projection-query reductions.** The five witness labels
 may be permuted without changing their shared nonzero difference,
 projection or endpoint. For states with the same retained bits,
