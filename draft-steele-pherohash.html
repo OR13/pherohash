@@ -1795,12 +1795,61 @@ for fixed-target preimage with at most 2^256 fresh outputs,
 respectively. These bounds assume the explicit uniform
 forward-output model and count all relevant absorption outputs.
 They do not establish that the actual fixed permutation has that
-distribution, do not model chosen inverse queries, and are not
-a proof of actual PH-256 security. The checked example
+distribution, do not model chosen inverse queries in this forward-only experiment,
+and are not a proof of actual PH-256 security. The checked example
 <code>identitySponge_collision</code> shows why injectivity alone is
 insufficient: the identity permutation yields a collision for
 two messages with swapped distinct rate blocks.<a href="#section-3-26" class="pilcrow">¶</a></p>
-<p id="section-3-27"><strong>Lossless projection-query reductions.</strong> The five witness labels
+<p id="section-3-27"><strong>Adaptive forward and inverse queries.</strong> The separate
+<code>AdaptiveSampler</code> and <code>PH256MixedTranscript</code> modules extend
+the ideal argument to deterministic adaptive fresh queries.
+A forward query samples an unused output; an inverse query
+samples an unused input. Cached responses reuse existing entries.
+Only sampled endpoints, not chosen endpoints, enter the monitor,
+which also contains the initial state. With no projection hit,
+a sponge absorption path cannot encounter an inverse-created
+entry: that entry's sampled input would share a capacity with
+the initial state or a previous reachable forward response.
+This implication follows from the actual rate-block XOR semantics.<a href="#section-3-27" class="pilcrow">¶</a></p>
+<p id="section-3-28">The module <code>PH256Completions</code> verifies the combinatorial basis
+of lazy uniform permutation sampling: a valid k-entry partial
+bijection on N states admits precisely falling(N-k,N-k)
+distinct completion codes. Each code specifies one unique
+extending bijection. For any fresh query, all possible next
+responses have the same completion count, and every compatible
+complete permutation belongs to exactly one branch.
+The adaptive sampling tree counts q fresh responses and assumes
+valid fresh queries; cached queries reveal no new sampled state.
+All absorption edges of winning messages, including the challenge
+in a second-preimage experiment, must be covered by the transcript.<a href="#section-3-28" class="pilcrow">¶</a></p>
+<p id="section-3-29">The collision and covered second-preimage bounds in this
+two-sided ideal experiment remain
+q(q+1) * 2^512 / (2^1024 - q + 1).
+The conservative fixed-target preimage bound is
+(q(q+1) + q) * 2^512 / (2^1024 - q + 1).
+The extra term counts a sampled state matching the target rate;
+the target is fixed independently of the samples.
+Both collision and fixed-target preimage success are bounded
+by 1/8 for q &lt;= 2^254 (<code>ideal_mixed_collision_254</code>,
+<code>ideal_mixed_preimage_254</code>). The second-preimage event is
+contained in the collision event.
+These bounds concern the explicit ideal permutation query
+experiment and do not imply security of the actual public
+fixed permutation, which an adversary can analyze directly.<a href="#section-3-29" class="pilcrow">¶</a></p>
+<p id="section-3-30"><strong>Constructive capacity collision reduction.</strong>
+        <code>PH256CapacityBridge.actual_capacity_collision</code> proves that
+a collision in the hidden capacity after absorbing two distinct
+64-byte first blocks yields an actual 64-byte PH-256 digest
+collision. The construction XORs the difference between the
+two resulting rate portions into the second block of one
+message, appends a zero second block to the other, and uses
+the identical final padding. Both full absorbed states then
+coincide. This result requires no ideal assumption. In particular,
+a permutation whose capacity evolution ignores the rate is
+insufficient even if bijective (<code>capacity_independent_collision</code>).
+The theorem identifies an actual attack surface, not an exhibited
+collision of the full-round PH-256 capacity map.<a href="#section-3-30" class="pilcrow">¶</a></p>
+<p id="section-3-31"><strong>Lossless projection-query reductions.</strong> The five witness labels
 may be permuted without changing their shared nonzero difference,
 projection or endpoint. For states with the same retained bits,
 the unsigned rank of the 258 omitted bits distinguishes every
@@ -1811,8 +1860,8 @@ ordered generator replaces ten full-state pairwise distinctness
 checks with four adjacent exact Boolean comparisons, proved
 using the rank recurrence. It retains all projection and
 endpoint constraints. <code>ordered_formula_sat</code> transports every
-actual witness to this reduced formula.<a href="#section-3-27" class="pilcrow">¶</a></p>
-<p id="section-3-28">The compact generator additionally allocates one copy of the
+actual witness to this reduced formula.<a href="#section-3-31" class="pilcrow">¶</a></p>
+<p id="section-3-32">The compact generator additionally allocates one copy of the
 common 766 retained bits, five copies of the 258 omitted bits,
 and the shared 1024-bit difference, for 3080 input variables
 instead of 6144. The proof <code>compactBlock_witness</code> verifies the
@@ -1823,8 +1872,8 @@ aliasing, including the boundary coordinates, and
 UNSAT certificate of either reduced formula to the same
 2^-256 actual endpoint differential bound; the premises at
 full rounds remain unproved. These theorems do not introduce
-an assumption about independence or round constants.<a href="#section-3-28" class="pilcrow">¶</a></p>
-<p id="section-3-29">For an unpinned one-round query the compact generator reduces
+an assumption about independence or round constants.<a href="#section-3-32" class="pilcrow">¶</a></p>
+<p id="section-3-33">For an unpinned one-round query the compact generator reduces
 the formula from 129024 to 119852 variables and from 470011
 to 442477 clauses. Both variants pass the original pinned SAT
 and checked two-round LRAT regressions. The ordered and compact
@@ -1835,8 +1884,8 @@ experiments on both variants remained inconclusive at the
 128 MiB proof-file limit. A separate 55-second non-certifying
 compact two-round search with the shared difference fixed to bit
 zero was also inconclusive. These reductions make the next
-certificate search smaller; they do not prove exclusion.<a href="#section-3-29" class="pilcrow">¶</a></p>
-<p id="section-3-30"><strong>PH-256 exact signed composition.</strong> Walsh orthogonality for the real
+certificate search smaller; they do not prove exclusion.<a href="#section-3-33" class="pilcrow">¶</a></p>
+<p id="section-3-34"><strong>PH-256 exact signed composition.</strong> Walsh orthogonality for the real
 1024-bit state and mask enumeration is verified in
 <code>Security/PH256Composition.lean</code>. The actual coefficient of a
 composition is the sum of products of signed component coefficients
@@ -1847,8 +1896,8 @@ coefficients after the bijective seen and aligned coordinate changes
 gate 1 through the input mask on row 15, and all other gate outputs
 through the output masks on their prey rows, including both writes to
 row 12. This is a whole-layer endpoint coefficient, not the product
-of eight gate correlations.<a href="#section-3-30" class="pilcrow">¶</a></p>
-<p id="section-3-31">The aligned Hunt input graph has a five-edge path (gates 0, 3, 6, 4,
+of eight gate correlations.<a href="#section-3-34" class="pilcrow">¶</a></p>
+<p id="section-3-35">The aligned Hunt input graph has a five-edge path (gates 0, 3, 6, 4,
 1), a two-edge path (2, 7), and a singleton (5). The signed cell
 coefficient factors into the eleven read bits and five unused bits.
 A certified packed Walsh-Hadamard transform checks all 256 edge
@@ -1865,11 +1914,11 @@ spectrum, and multi-round aggregate bounds, are separate questions.
 For one grouped React/Hunt term of the signed expansion, the
 absolute normalized contribution is at most <code>2^(-k-Q)</code>
 (<code>grouped_contribution_bound</code>). That is not the bound on the sum
-of all such terms.<a href="#section-3-31" class="pilcrow">¶</a></p>
-<p id="section-3-32">None of these PH-256 results establishes strong conditional round
+of all such terms.<a href="#section-3-35" class="pilcrow">¶</a></p>
+<p id="section-3-36">None of these PH-256 results establishes strong conditional round
 probabilities, multi-round differential or linear hull bounds, the
-solver encoding, or the 256-bit security target.<a href="#section-3-32" class="pilcrow">¶</a></p>
-<p id="section-3-33">The parameters specified by this document are:<a href="#section-3-33" class="pilcrow">¶</a></p>
+solver encoding, or the 256-bit security target.<a href="#section-3-36" class="pilcrow">¶</a></p>
+<p id="section-3-37">The parameters specified by this document are:<a href="#section-3-37" class="pilcrow">¶</a></p>
 <span id="name-the-instance-defined-by-thi"></span><div id="tab-instance">
 <table class="center" id="table-1">
         <caption>
@@ -1920,19 +1969,19 @@ solver encoding, or the 256-bit security target.<a href="#section-3-32" class="p
         </tbody>
       </table>
 </div>
-<p id="section-3-35">Two rules keep instances apart:<a href="#section-3-35" class="pilcrow">¶</a></p>
-<ol start="1" type="1" class="normal type-1" id="section-3-36">
-<li id="section-3-36.1">
-          <p id="section-3-36.1.1">Results in this document concern PH-32 unless explicitly marked
-as results about PH-256.<a href="#section-3-36.1.1" class="pilcrow">¶</a></p>
+<p id="section-3-39">Two rules keep instances apart:<a href="#section-3-39" class="pilcrow">¶</a></p>
+<ol start="1" type="1" class="normal type-1" id="section-3-40">
+<li id="section-3-40.1">
+          <p id="section-3-40.1.1">Results in this document concern PH-32 unless explicitly marked
+as results about PH-256.<a href="#section-3-40.1.1" class="pilcrow">¶</a></p>
 </li>
-        <li id="section-3-36.2">
-          <p id="section-3-36.2.1">A result about one instance does not establish the corresponding
-result for another. Each has its own parameters and evidence.<a href="#section-3-36.2.1" class="pilcrow">¶</a></p>
+        <li id="section-3-40.2">
+          <p id="section-3-40.2.1">A result about one instance does not establish the corresponding
+result for another. Each has its own parameters and evidence.<a href="#section-3-40.2.1" class="pilcrow">¶</a></p>
 </li>
       </ol>
-<p id="section-3-37">In the rest of this document, "the permutation" and "the hash" mean those
-of PH-32.<a href="#section-3-37" class="pilcrow">¶</a></p>
+<p id="section-3-41">In the rest of this document, "the permutation" and "the hash" mean those
+of PH-32.<a href="#section-3-41" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="state">

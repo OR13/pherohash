@@ -577,10 +577,61 @@ Table of Contents
    bounds assume the explicit uniform forward-output model and count all
    relevant absorption outputs.  They do not establish that the actual
    fixed permutation has that distribution, do not model chosen inverse
-   queries, and are not a proof of actual PH-256 security.  The checked
-   example identitySponge_collision shows why injectivity alone is
-   insufficient: the identity permutation yields a collision for two
-   messages with swapped distinct rate blocks.
+   queries in this forward-only experiment, and are not a proof of
+   actual PH-256 security.  The checked example identitySponge_collision
+   shows why injectivity alone is insufficient: the identity permutation
+   yields a collision for two messages with swapped distinct rate
+   blocks.
+
+   *Adaptive forward and inverse queries.* The separate AdaptiveSampler
+   and PH256MixedTranscript modules extend the ideal argument to
+   deterministic adaptive fresh queries.  A forward query samples an
+   unused output; an inverse query samples an unused input.  Cached
+   responses reuse existing entries.  Only sampled endpoints, not chosen
+   endpoints, enter the monitor, which also contains the initial state.
+   With no projection hit, a sponge absorption path cannot encounter an
+   inverse-created entry: that entry's sampled input would share a
+   capacity with the initial state or a previous reachable forward
+   response.  This implication follows from the actual rate-block XOR
+   semantics.
+
+   The module PH256Completions verifies the combinatorial basis of lazy
+   uniform permutation sampling: a valid k-entry partial bijection on N
+   states admits precisely falling(N-k,N-k) distinct completion codes.
+   Each code specifies one unique extending bijection.  For any fresh
+   query, all possible next responses have the same completion count,
+   and every compatible complete permutation belongs to exactly one
+   branch.  The adaptive sampling tree counts q fresh responses and
+   assumes valid fresh queries; cached queries reveal no new sampled
+   state.  All absorption edges of winning messages, including the
+   challenge in a second-preimage experiment, must be covered by the
+   transcript.
+
+   The collision and covered second-preimage bounds in this two-sided
+   ideal experiment remain q(q+1) * 2^512 / (2^1024 - q + 1).  The
+   conservative fixed-target preimage bound is (q(q+1) + q) * 2^512 /
+   (2^1024 - q + 1).  The extra term counts a sampled state matching the
+   target rate; the target is fixed independently of the samples.  Both
+   collision and fixed-target preimage success are bounded by 1/8 for q
+   <= 2^254 (ideal_mixed_collision_254, ideal_mixed_preimage_254).  The
+   second-preimage event is contained in the collision event.  These
+   bounds concern the explicit ideal permutation query experiment and do
+   not imply security of the actual public fixed permutation, which an
+   adversary can analyze directly.
+
+   *Constructive capacity collision reduction.*
+   PH256CapacityBridge.actual_capacity_collision proves that a collision
+   in the hidden capacity after absorbing two distinct 64-byte first
+   blocks yields an actual 64-byte PH-256 digest collision.  The
+   construction XORs the difference between the two resulting rate
+   portions into the second block of one message, appends a zero second
+   block to the other, and uses the identical final padding.  Both full
+   absorbed states then coincide.  This result requires no ideal
+   assumption.  In particular, a permutation whose capacity evolution
+   ignores the rate is insufficient even if bijective
+   (capacity_independent_collision).  The theorem identifies an actual
+   attack surface, not an exhibited collision of the full-round PH-256
+   capacity map.
 
    *Lossless projection-query reductions.* The five witness labels may
    be permuted without changing their shared nonzero difference,
