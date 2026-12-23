@@ -2075,7 +2075,60 @@ a general computational security proof. A 256-bit work-factor
 claim requires a specified computational model and a justified
 advantage bound or independent cryptanalysis. The conditional
 theorem identifies that missing hypothesis explicitly.<a href="#section-3-49" class="pilcrow">¶</a></p>
-<p id="section-3-50"><strong>Aggregate capacity-fiber packing.</strong>
+<p id="section-3-50"><strong>Resource accounting and the quantifier for fixed hashes.</strong>
+The <code>PH256WorkModel</code> interface separately accounts for
+description, preparation, execution and output costs.
+The problem with a universal lower bound for one fixed
+public compressing hash persists even if those costs are
+charged: the universally quantified program descriptions
+may already contain a precomputed collision. The theorem
+<code>fixed_instance_obstruction</code> is parameterized by a
+machine-specific literal-output overhead K. In a model
+allowing a constant program of cost at most K plus twice
+its literal bit length, there exists a winning description
+of cost at most K+2080 for the two 65-byte inputs.
+No such description or collision value is constructed.
+Consequently, if K+2080 &lt; 2^256, the universal statement
+that every program below that budget fails is false
+(<code>fixed_256_universal_false</code>). Charging actual discovery
+work would require a distinct model of how descriptions
+are selected. This is not a practical collision algorithm.<a href="#section-3-50" class="pilcrow">¶</a></p>
+<p id="section-3-51">A public-parameter family instead samples a parameter
+after fixing the program. <code>familySecure</code> states this
+quantification explicitly. A singleton or dummy parameter
+that leaves the digest unchanged cannot fix the obstruction
+(<code>singleton_family_obstruction</code>, <code>constant_family_obstruction</code>).
+No randomized family is proposed by these definitions.
+Claims about the original deterministic PH-256 can state
+its exact structural theorems, conditional ideal-model
+result and empirical evidence, but not an unconditional
+universal computational lower bound.<a href="#section-3-51" class="pilcrow">¶</a></p>
+<p id="section-3-52"><strong>Uniform target and precommitted candidate range.</strong>
+For the actual 64-byte PH-256 digest, sample a target
+uniformly from all 2^512 byte strings. A strategy may
+choose any message in a precommitted candidate range,
+even depending on its sampled target.
+If that range has at most 2^256 messages, at most 2^256
+targets can be matched, so success is at most 2^-256
+(<code>actual_uniform_target_256</code>). This is unconditional
+for the fixed function and the stated restricted model.
+The same bound holds for a uniform independent seed
+that selects the candidate range before the target
+(<code>seeded_uniform_target_256</code>).
+A bound on a program's runtime does not imply such a
+target-independent range.<a href="#section-3-52" class="pilcrow">¶</a></p>
+<p id="section-3-53">For a uniform-message second-preimage challenge, the
+analogous bound requires an upper bound m on each
+candidate's digest-fiber cardinality. The winning
+population is at most q*m for q precommitted candidates
+(<code>actual_second_preimage_conditional</code>); m is not known
+for the actual 44-round hash. On the restricted two-round
+row-6 capacity map the prior Hamming-packing certificate
+gives a success bound of q/65 for capacity equality with
+a distinct input (<code>row6_second_range</code>). Neither
+restricted result establishes an adversarial work factor
+for the full hash.<a href="#section-3-53" class="pilcrow">¶</a></p>
+<p id="section-3-54"><strong>Aggregate capacity-fiber packing.</strong>
 The shared-base encoder also accepts a finite mask of physical
 bit indices. <code>Mask.diff_formula_sat</code> transfers every semantic
 collision to the exact CNF; <code>Mask.formula_perm</code> proves that
@@ -2102,8 +2155,8 @@ row-6 plane, not an adversarial work factor. The certificate
 premises are checked by regenerating the exact queries
 and independently verifying their LRAT proofs.
 Neither the packing argument nor the restricted checks
-establishes a security bound for the actual 44-round sponge.<a href="#section-3-50" class="pilcrow">¶</a></p>
-<p id="section-3-51"><strong>Lossless projection-query reductions.</strong> The five witness labels
+establishes a security bound for the actual 44-round sponge.<a href="#section-3-54" class="pilcrow">¶</a></p>
+<p id="section-3-55"><strong>Lossless projection-query reductions.</strong> The five witness labels
 may be permuted without changing their shared nonzero difference,
 projection or endpoint. For states with the same retained bits,
 the unsigned rank of the 258 omitted bits distinguishes every
@@ -2114,8 +2167,8 @@ ordered generator replaces ten full-state pairwise distinctness
 checks with four adjacent exact Boolean comparisons, proved
 using the rank recurrence. It retains all projection and
 endpoint constraints. <code>ordered_formula_sat</code> transports every
-actual witness to this reduced formula.<a href="#section-3-51" class="pilcrow">¶</a></p>
-<p id="section-3-52">The compact generator additionally allocates one copy of the
+actual witness to this reduced formula.<a href="#section-3-55" class="pilcrow">¶</a></p>
+<p id="section-3-56">The compact generator additionally allocates one copy of the
 common 766 retained bits, five copies of the 258 omitted bits,
 and the shared 1024-bit difference, for 3080 input variables
 instead of 6144. The proof <code>compactBlock_witness</code> verifies the
@@ -2126,8 +2179,8 @@ aliasing, including the boundary coordinates, and
 UNSAT certificate of either reduced formula to the same
 2^-256 actual endpoint differential bound; the premises at
 full rounds remain unproved. These theorems do not introduce
-an assumption about independence or round constants.<a href="#section-3-52" class="pilcrow">¶</a></p>
-<p id="section-3-53">For an unpinned one-round query the compact generator reduces
+an assumption about independence or round constants.<a href="#section-3-56" class="pilcrow">¶</a></p>
+<p id="section-3-57">For an unpinned one-round query the compact generator reduces
 the formula from 129024 to 119852 variables and from 470011
 to 442477 clauses. Both variants pass the original pinned SAT
 and checked two-round LRAT regressions. The ordered and compact
@@ -2138,8 +2191,8 @@ experiments on both variants remained inconclusive at the
 128 MiB proof-file limit. A separate 55-second non-certifying
 compact two-round search with the shared difference fixed to bit
 zero was also inconclusive. These reductions make the next
-certificate search smaller; they do not prove exclusion.<a href="#section-3-53" class="pilcrow">¶</a></p>
-<p id="section-3-54"><strong>PH-256 exact signed composition.</strong> Walsh orthogonality for the real
+certificate search smaller; they do not prove exclusion.<a href="#section-3-57" class="pilcrow">¶</a></p>
+<p id="section-3-58"><strong>PH-256 exact signed composition.</strong> Walsh orthogonality for the real
 1024-bit state and mask enumeration is verified in
 <code>Security/PH256Composition.lean</code>. The actual coefficient of a
 composition is the sum of products of signed component coefficients
@@ -2150,8 +2203,8 @@ coefficients after the bijective seen and aligned coordinate changes
 gate 1 through the input mask on row 15, and all other gate outputs
 through the output masks on their prey rows, including both writes to
 row 12. This is a whole-layer endpoint coefficient, not the product
-of eight gate correlations.<a href="#section-3-54" class="pilcrow">¶</a></p>
-<p id="section-3-55">The aligned Hunt input graph has a five-edge path (gates 0, 3, 6, 4,
+of eight gate correlations.<a href="#section-3-58" class="pilcrow">¶</a></p>
+<p id="section-3-59">The aligned Hunt input graph has a five-edge path (gates 0, 3, 6, 4,
 1), a two-edge path (2, 7), and a singleton (5). The signed cell
 coefficient factors into the eleven read bits and five unused bits.
 A certified packed Walsh-Hadamard transform checks all 256 edge
@@ -2168,11 +2221,11 @@ spectrum, and multi-round aggregate bounds, are separate questions.
 For one grouped React/Hunt term of the signed expansion, the
 absolute normalized contribution is at most <code>2^(-k-Q)</code>
 (<code>grouped_contribution_bound</code>). That is not the bound on the sum
-of all such terms.<a href="#section-3-55" class="pilcrow">¶</a></p>
-<p id="section-3-56">None of these PH-256 results establishes strong conditional round
+of all such terms.<a href="#section-3-59" class="pilcrow">¶</a></p>
+<p id="section-3-60">None of these PH-256 results establishes strong conditional round
 probabilities, multi-round differential or linear hull bounds, the
-solver encoding, or the 256-bit security target.<a href="#section-3-56" class="pilcrow">¶</a></p>
-<p id="section-3-57">The parameters specified by this document are:<a href="#section-3-57" class="pilcrow">¶</a></p>
+solver encoding, or the 256-bit security target.<a href="#section-3-60" class="pilcrow">¶</a></p>
+<p id="section-3-61">The parameters specified by this document are:<a href="#section-3-61" class="pilcrow">¶</a></p>
 <span id="name-the-instance-defined-by-thi"></span><div id="tab-instance">
 <table class="center" id="table-1">
         <caption>
@@ -2223,19 +2276,19 @@ solver encoding, or the 256-bit security target.<a href="#section-3-56" class="p
         </tbody>
       </table>
 </div>
-<p id="section-3-59">Two rules keep instances apart:<a href="#section-3-59" class="pilcrow">¶</a></p>
-<ol start="1" type="1" class="normal type-1" id="section-3-60">
-<li id="section-3-60.1">
-          <p id="section-3-60.1.1">Results in this document concern PH-32 unless explicitly marked
-as results about PH-256.<a href="#section-3-60.1.1" class="pilcrow">¶</a></p>
+<p id="section-3-63">Two rules keep instances apart:<a href="#section-3-63" class="pilcrow">¶</a></p>
+<ol start="1" type="1" class="normal type-1" id="section-3-64">
+<li id="section-3-64.1">
+          <p id="section-3-64.1.1">Results in this document concern PH-32 unless explicitly marked
+as results about PH-256.<a href="#section-3-64.1.1" class="pilcrow">¶</a></p>
 </li>
-        <li id="section-3-60.2">
-          <p id="section-3-60.2.1">A result about one instance does not establish the corresponding
-result for another. Each has its own parameters and evidence.<a href="#section-3-60.2.1" class="pilcrow">¶</a></p>
+        <li id="section-3-64.2">
+          <p id="section-3-64.2.1">A result about one instance does not establish the corresponding
+result for another. Each has its own parameters and evidence.<a href="#section-3-64.2.1" class="pilcrow">¶</a></p>
 </li>
       </ol>
-<p id="section-3-61">In the rest of this document, "the permutation" and "the hash" mean those
-of PH-32.<a href="#section-3-61" class="pilcrow">¶</a></p>
+<p id="section-3-65">In the rest of this document, "the permutation" and "the hash" mean those
+of PH-32.<a href="#section-3-65" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="state">
