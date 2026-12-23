@@ -70,7 +70,7 @@ Copyright Notice
 Table of Contents
 
    1.  Introduction
-   2.  Conventions and Definitions
+   2.  Terminology
    3.  Instances
    4.  State
    5.  The Permutation
@@ -102,6 +102,13 @@ Table of Contents
      B.1.  PH-32
      B.2.  PH-256
    Appendix C.  Detailed PH-256 Results
+     C.1.  Structural and local proofs
+     C.2.  Differential model and certificates
+     C.3.  Actual endpoint bounds and projection criteria
+     C.4.  Ideal-permutation transcript bounds
+     C.5.  Restricted capacity analysis
+     C.6.  Computational security scope
+     C.7.  Signed linear composition
    Appendix D.  Detailed PH-32 Results
      D.1.  Security Properties
        D.1.1.  Proven
@@ -138,7 +145,7 @@ Table of Contents
    each instance.  A result for one instance does not establish the
    corresponding claim for the other.
 
-2.  Conventions and Definitions
+2.  Terminology
 
    The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
    "SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY", and
@@ -146,23 +153,25 @@ Table of Contents
    BCP 14 [RFC2119] [RFC8174] when, and only when, they appear in all
    capitals, as shown here.
 
-   XOR, AND and NOT operate on words of exactly W bits; NOT complements
-   only those W bits.  Bit j has weight 2^j.  Integers and indices are
-   zero-based.  All row indices are taken modulo C.
+   Bitwise operations:  XOR, AND, and NOT operate on words of exactly W
+      bits.  NOT complements only those W bits.
 
-   Cell (x,y):  One of N*N cells, with 0 <= x,y < N.  Its index is x +
+   Bit index:  Bit j has weight 2^j.  Integer indices start at zero.
+      All row indices are taken modulo C.
+
+   Cell (x, y):  One of N*N cells, with 0 <= x, y < N.  Its index is x +
       N*y.  Coordinates are taken modulo N (a torus).
 
    Chemical:  A bit in a cell, indexed from 0 to C-1.
 
-   S[i]:  Row i of the state, a W-bit word holding chemical i of every
-      cell.  W = N*N.
+   State row S[i]:  Row i of the state, a W-bit word holding chemical i
+      of every cell, where W = N*N.
 
-   Move (a,b):  A pair of integers.  Addition and scalar multiplication
+   Move (a, b):  A pair of integers.  Addition and scalar multiplication
       are coordinate-wise.
 
-   MOVE(w,(a,b)):  The word whose bit at cell ((x+a) mod N,(y+b) mod N)
-      equals the bit of w at cell (x,y).  Equivalently, rotate each
+   MOVE(w, (a, b)):  The word whose bit at cell ((x+a) mod N, (y+b) mod
+      N) equals the bit of w at cell (x, y).  Equivalently, rotate each
       N-bit group of w left by a mod N, then rotate the entire W-bit
       word left by N*(b mod N).
 
@@ -177,16 +186,15 @@ Table of Contents
    target classical collision resistance in bits (half the capacity).
    It does not assert a work factor for the actual permutation.
 
-   +==========+=+====+==========+=========+==========+========+========+
-   | Instance |N| C  | W        | R       | Capacity | Rounds | Drift  |
-   |          | |    | (bits)   | (bytes) | (bits)   |        | period |
-   +==========+=+====+==========+=========+==========+========+========+
-   | PH-32    |4| 8  | 16       | 8       | 64       | 44     | 4      |
-   +----------+-+----+----------+---------+----------+--------+--------+
-   | PH-256   |8| 16 | 64       | 64      | 512      | 44     | 4      |
-   +----------+-+----+----------+---------+----------+--------+--------+
+      +==========+===+====+==========+===========+=================+
+      | Instance | N | C  | W (bits) | R (bytes) | Capacity (bits) |
+      +==========+===+====+==========+===========+=================+
+      | PH-32    | 4 | 8  | 16       | 8         | 64              |
+      +----------+---+----+----------+-----------+-----------------+
+      | PH-256   | 8 | 16 | 64       | 64        | 512             |
+      +----------+---+----+----------+-----------+-----------------+
 
-                        Table 1: Instance parameters
+                       Table 1: Instance parameters
 
    The state sizes are C*W bits: 128 and 1024 respectively.  The rate
    occupies the first C/2 rows; the remaining C/2 rows are the capacity.
@@ -197,9 +205,45 @@ Table of Contents
 
 4.  State
 
-   The state consists of C words S[0] through S[C-1], initially all zero
-   for hashing.  The bit at index x + N*y of S[i] is chemical i in cell
-   (x,y).
+   PheroHash models its state as a two-dimensional toroidal cellular
+   automaton.  Each of the N*N cells contains C binary chemicals.  The
+   chemicals are bits, not concentrations: the pheromone terminology
+   describes how the permutation combines and moves them.  Taking both
+   coordinates modulo N gives every cell the same grid geometry, without
+   special rules for cells at the boundary.
+
+   The design separates two kinds of interaction.  The cellular
+   automaton rule reacts the chemicals within each cell, while the Hunt,
+   Leak, and Spread operations exchange information between cells and
+   chemicals using moved copies of the state.  This separation makes it
+   possible to study the local nonlinear rule and the interactions over
+   the grid independently.  The permutation is built from these
+   operations and round constants; the sponge construction supplies the
+   interface for absorbing messages and producing output.
+
+   There are two equivalent views of the state.  In the cell view, each
+   cell holds a C-bit vector of chemicals.  In the word-oriented view,
+   the state consists of C words S[0] through S[C-1], each W = N*N bits
+   wide.  Bit x + N*y of S[i] is chemical i in cell (x, y).  The word-
+   oriented view is a bit-sliced representation: the same Boolean
+   operation acts on all cells in parallel, and movements around the
+   torus are expressed as word rotations.  Both views describe the same
+   state.
+
+   Initially all words are zero for hashing.  The sponge rate consists
+   of the first C/2 chemical rows and the capacity consists of the
+   remaining rows.  This partition divides the chemicals, rather than
+   the spatial grid: every cell contributes bits to both parts of the
+   sponge.  The permutation operates on the entire state, including the
+   capacity.
+
+   PH-32 deliberately uses a small state (16 cells of 8 chemicals) to
+   make exhaustive local analysis and machine-checked proofs practical.
+   PH-256 extends the same construction to 64 cells of 16 chemicals,
+   permitting a larger sponge capacity and exploration of the
+   construction at a size comparable in capacity to SHAKE256.  The
+   larger state does not inherit the smaller instance's security
+   results; each instance must be analyzed using its own parameters.
 
 5.  The Permutation
 
@@ -455,21 +499,21 @@ Table of Contents
    Thus the conservative classical generic security targets, not lower
    bounds for the actual construction, are:
 
-   +=================+=======================+===============+=========+
-   | Property        | Generic target (bits) | PH-32         | PH-256  |
-   |                 |                       | at L=64       | at L=64 |
-   +=================+=======================+===============+=========+
-   | Collision       | min(d/2,c/2)          | 32            | 256     |
-   | resistance      |                       |               |         |
-   +-----------------+-----------------------+---------------+---------+
-   | Preimage        | min(d,c/2)            | 32            | 256     |
-   | resistance      |                       |               |         |
-   +-----------------+-----------------------+---------------+---------+
-   | Second-preimage | min(d,c/2)            | 32            | 256     |
-   | resistance      |                       |               |         |
-   +-----------------+-----------------------+---------------+---------+
+          +============================+=======================+
+          | Property                   | Generic target (bits) |
+          +============================+=======================+
+          | Collision resistance       | min(d/2,c/2)          |
+          +----------------------------+-----------------------+
+          | Preimage resistance        | min(d,c/2)            |
+          +----------------------------+-----------------------+
+          | Second-preimage resistance | min(d,c/2)            |
+          +----------------------------+-----------------------+
 
-                 Table 6: Conservative ideal-model targets
+                Table 6: Conservative ideal-model targets
+
+   For a 64-byte output (L = 64), PH-32 has a 32-bit generic target for
+   all three properties, and PH-256 has a 256-bit generic target for all
+   three properties.
 
    The target for a 32-byte output of PH-256 is at most 128 bits for
    collisions.  Output length does not raise the capacity-derived
@@ -495,33 +539,35 @@ Table of Contents
 
 7.2.  Machine-checked results and evidence
 
-    +================================+=============+==================+
-    | Property                       | PH-32       | PH-256           |
-    +================================+=============+==================+
-    | Permutation bijective, padding | Proven      | Proven           |
-    | injective, sponge structure    |             |                  |
-    +--------------------------------+-------------+------------------+
-    | Four-round differential /      | >=40 / >=38 | Separate checked |
-    | linear model weight            |             | window           |
-    |                                |             | certificates     |
-    +--------------------------------+-------------+------------------+
-    | 44-round differential model    | >=440       | >=220            |
-    | weight                         |             |                  |
-    +--------------------------------+-------------+------------------+
-    | 44-round linear model weight   | >=418       | Local signed     |
-    |                                |             | bounds and exact |
-    |                                |             | composition      |
-    +--------------------------------+-------------+------------------+
-    | Arbitrary-round actual         | Open        | Open             |
-    | aggregate hull bound           |             |                  |
-    | sufficient for target          |             |                  |
-    +--------------------------------+-------------+------------------+
-    | Scalar and optimized           | Tested      | Tested           |
-    | implementation conformance     |             |                  |
-    +--------------------------------+-------------+------------------+
-    | Actual cryptographic bit       | Not         | Not established  |
-    | security                       | established |                  |
-    +--------------------------------+-------------+------------------+
+   +================================+=============+====================+
+   | Property                       | PH-32       | PH-256             |
+   +================================+=============+====================+
+   | Permutation bijective,         | Proven      | Proven             |
+   | padding injective,             |             |                    |
+   | sponge structure               |             |                    |
+   +--------------------------------+-------------+--------------------+
+   | Reduced-window                 | >=40 / >=38 | >=10 differential  |
+   | differential / linear          | (4 rounds)  | (2 rounds); linear |
+   | model weight                   |             | window bound open  |
+   +--------------------------------+-------------+--------------------+
+   | 44-round differential          | >=440       | >=220              |
+   | model weight                   |             |                    |
+   +--------------------------------+-------------+--------------------+
+   | 44-round linear model          | >=418       | Local signed       |
+   | weight                         |             | bounds and exact   |
+   |                                |             | composition        |
+   +--------------------------------+-------------+--------------------+
+   | Arbitrary-round actual         | Open        | Open               |
+   | aggregate hull bound           |             |                    |
+   | sufficient for target          |             |                    |
+   +--------------------------------+-------------+--------------------+
+   | Scalar and optimized           | Tested      | Tested             |
+   | implementation                 |             |                    |
+   | conformance                    |             |                    |
+   +--------------------------------+-------------+--------------------+
+   | Actual cryptographic           | Not         | Not established    |
+   | bit security                   | established |                    |
+   +--------------------------------+-------------+--------------------+
 
                    Table 7: Scope of fixed-design results
 
@@ -535,11 +581,22 @@ Table of Contents
    Rust and NEON implementations are tested, not formally compiler
    verified.
 
-   The principal fixed-design proof audit checked 74 named theorems
-   using the standard Lean logical axiom allowlist.  Other proofs and
-   numerical experiments have their own stated scope and assumptions.
-   For precise theorem statements, certificates, reproducibility and
-   experimental limitations, see Appendix D and Appendix C.
+   The PH-256 refinements retain the joint nine-coordinate projected
+   derivative count for each cell in a single round, and use derivative
+   symmetry to reduce a sufficient endpoint criterion from five raw base
+   states to three canonical pair representatives.  The representative
+   reduction is proved conditionally: excluding three representatives in
+   each 766-bit projected endpoint fiber bounds the number of original
+   states by four per fiber, giving an endpoint probability at most 2^-
+   256.  The exclusion over 44 rounds, full-round aggregate hull bounds,
+   and real-to-ideal sponge security remain open.
+
+   The fixed-design proof audit [PH-TRANSCRIPTAUDIT] checks 84 named
+   theorems using the standard Lean logical axiom allowlist.  Other
+   proofs and numerical experiments have their own stated scope and
+   assumptions.  For precise theorem statements, certificates,
+   reproducibility and experimental limitations, see Appendix D and
+   Appendix C.
 
 7.3.  Performance
 
@@ -549,8 +606,9 @@ Table of Contents
    OpenSSL SHAKE256 reached 607.9 and 893.1 MB/s respectively on the
    same benchmark.  PH-256's internal state is 128 bytes, versus
    SHAKE256's 200 bytes; that is not a proportional reduction in process
-   memory.  The repository [REPO] contains methodology and reproducible
-   measurements.  Performance is not security evidence.
+   memory.  The benchmark methodology [PH-BENCHMARK] in the repository
+   [REPO] documents reproducible measurements.  Performance is not
+   security evidence.
 
 8.  Security Considerations
 
@@ -587,9 +645,13 @@ Table of Contents
 
 10.2.  Informative References
 
+   [CADICAL]  CaDiCaL contributors, "CaDiCaL SAT Solver", n.d.,
+              <https://github.com/arminbiere/cadical>.
+
    [DAEMEN95] Daemen, J., "Cipher and hash function design: strategies
               based on linear and differential cryptanalysis", PhD
-              thesis KU Leuven, 1995.
+              thesis KU Leuven, 1995,
+              <https://cs.ru.nl/~joan/papers/JDA_Thesis_1995.pdf>.
 
    [FIPS202]  National Institute of Standards and Technology, "SHA-3
               Standard: Permutation-Based Hash and Extendable-Output
@@ -601,28 +663,492 @@ Table of Contents
               2025, <https://arxiv.org/abs/2509.24839>.
 
    [LEAN4]    de Moura, L. and S. Ullrich, "The Lean 4 Theorem Prover
-              and Programming Language", CADE 2021, LNCS 12699, 2021.
+              and Programming Language", CADE 2021, LNCS 12699, 2021,
+              <https://link.springer.com/
+              chapter/10.1007/978-3-030-79876-5_37>.
 
    [LRAT]     Cruz-Filipe, L., Heule, M. J. H., Jr., W. A. H., Kaufmann,
               M., and P. Schneider-Kamp, "Efficient Certified RAT
-              Verification", CADE 2017, LNCS 10395, 2017.
+              Verification", CADE 2017, LNCS 10395, 2017,
+              <https://www.cs.cmu.edu/~mheule/publications/lrat.pdf>.
 
    [MATSUI94] Matsui, M., "On Correlation Between the Order of S-boxes
               and the Strength of DES", EUROCRYPT 1994, LNCS 950, 1994.
 
    [MOUHA11]  Mouha, N., Wang, Q., Gu, D., and B. Preneel, "Differential
               and Linear Cryptanalysis Using Mixed-Integer Linear
-              Programming", Inscrypt 2011, LNCS 7537, 2011.
+              Programming", Inscrypt 2011, LNCS 7537, 2011,
+              <https://mouha.be/wp-content/uploads/milp.pdf>.
 
    [MS91]     Meier, W. and O. Staffelbach, "Analysis of pseudo random
               sequences generated by cellular automata", EUROCRYPT 1991,
               1991.
 
+   [PH32-CERTS]
+              Steele, O., "PheroHash: ph-32-certs (Certificate
+              metadata)", 23 December 2026,
+              <https://github.com/OR13/pherohash/
+              blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/designs/ph-
+              32-certs.tsv>.
+
+   [PH32-DESIGN]
+              Steele, O., "PheroHash: PH-32 Design Parameters", 23
+              December 2026, <https://github.com/OR13/pherohash/
+              blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/designs/ph-
+              32.txt>.
+
+   [PH32-DESIGN-CLI]
+              Steele, O., "PheroHash: eco (Rust source)", 23 December
+              2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/
+              rust/examples/eco.rs>.
+
+   [PH32-DESIGN-TOOL]
+              Steele, O., "PheroHash: eco (Rust source)", 23 December
+              2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/
+              rust/src/eco.rs>.
+
+   [PH32-EXPERIMENTS]
+              Steele, O., "PheroHash: attack (Rust source)", 23 December
+              2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/
+              rust/examples/attack.rs>.
+
+   [PH32-LINTRAIL]
+              Steele, O., "PheroHash: LinTrail (Lean source)", 23
+              December 2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/
+              lean/PheroHash/LinTrail.lean>.
+
+   [PH32-RUST]
+              Steele, O., "PheroHash: PH-32 Rust Reference
+              Implementation", 23 December 2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/
+              rust/src/lib.rs>.
+
+   [PH32-SPEC]
+              Steele, O., "PheroHash: PH-32 Lean Reference
+              Specification", 23 December 2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/
+              lean/PheroHash/Spec.lean>.
+
+   [PH32-TRAIL]
+              Steele, O., "PheroHash: Trail (Lean source)", 23 December
+              2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/
+              lean/PheroHash/Trail.lean>.
+
+   [PH32-VECTORS]
+              Steele, O., "PheroHash: ph-32-vectors (Design or test
+              data)", 23 December 2026,
+              <https://github.com/OR13/pherohash/
+              blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/designs/ph-
+              32-vectors.txt>.
+
+   [PH256-BATCHED]
+              Steele, O., "PheroHash: PH256Batched (Lean source)", 23
+              December 2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/lean/
+              PheroHash/Security/PH256Batched.lean>.
+
+   [PH256-CACHEDPREFIX]
+              Steele, O., "PheroHash: PH256CachedPrefix (Lean source)",
+              23 December 2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/lean/
+              PheroHash/Security/PH256CachedPrefix.lean>.
+
+   [PH256-CAPACITYBRIDGE]
+              Steele, O., "PheroHash: PH256CapacityBridge (Lean
+              source)", 23 December 2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/lean/
+              PheroHash/Security/PH256CapacityBridge.lean>.
+
+   [PH256-CAPACITYENCODER]
+              Steele, O., "PheroHash: PH256CapacityEncoder (Lean
+              source)", 23 December 2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/lean/
+              PheroHash/Security/PH256CapacityEncoder.lean>.
+
+   [PH256-CAPACITYFINGERPRINT]
+              Steele, O., "PheroHash: PH256CapacityFingerprint (Lean
+              source)", 23 December 2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/lean/
+              PheroHash/Security/PH256CapacityFingerprint.lean>.
+
+   [PH256-CAPACITYPACKING]
+              Steele, O., "PheroHash: PH256CapacityPacking (Lean
+              source)", 23 December 2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/lean/
+              PheroHash/Security/PH256CapacityPacking.lean>.
+
+   [PH256-CAPACITYPAIR]
+              Steele, O., "PheroHash: PH256CapacityPair (Lean source)",
+              23 December 2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/lean/
+              PheroHash/Security/PH256CapacityPair.lean>.
+
+   [PH256-CAPACITYSUPPORT]
+              Steele, O., "PheroHash: PH256CapacitySupport (Lean
+              source)", 23 December 2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/lean/
+              PheroHash/Security/PH256CapacitySupport.lean>.
+
+   [PH256-CAPACITYTAIL]
+              Steele, O., "PheroHash: PH256CapacityTail (Lean source)",
+              23 December 2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/lean/
+              PheroHash/Security/PH256CapacityTail.lean>.
+
+   [PH256-CERTS]
+              Steele, O., "PheroHash: ph-256-certs (Certificate
+              metadata)", 23 December 2026,
+              <https://github.com/OR13/pherohash/
+              blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/designs/ph-
+              256-certs.tsv>.
+
+   [PH256-CNFWITNESS]
+              Steele, O., "PheroHash: PH256CnfWitness (Lean source)", 23
+              December 2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/lean/
+              PheroHash/Security/PH256CnfWitness.lean>.
+
+   [PH256-COMPLETIONS]
+              Steele, O., "PheroHash: PH256Completions (Lean source)",
+              23 December 2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/lean/
+              PheroHash/Security/PH256Completions.lean>.
+
+   [PH256-COMPOSITION]
+              Steele, O., "PheroHash: PH256Composition (Lean source)",
+              23 December 2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/lean/
+              PheroHash/Security/PH256Composition.lean>.
+
+   [PH256-CUT]
+              Steele, O., "PheroHash: PH256Cut (Lean source)", 23
+              December 2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/lean/
+              PheroHash/Security/PH256Cut.lean>.
+
+   [PH256-DESIGN]
+              Steele, O., "PheroHash: PH-256 Design Parameters", 23
+              December 2026, <https://github.com/OR13/pherohash/
+              blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/designs/ph-
+              256.txt>.
+
+   [PH256-ENCODER]
+              Steele, O., "PheroHash: PH256Encoder (Lean source)", 23
+              December 2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/lean/
+              PheroHash/Security/PH256Encoder.lean>.
+
+   [PH256-EXACT]
+              Steele, O., "PheroHash: PH256Exact (Lean source)", 23
+              December 2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/lean/
+              PheroHash/Security/PH256Exact.lean>.
+
+   [PH256-FIBERS]
+              Steele, O., "PheroHash: PH256Fibers (Lean source)", 23
+              December 2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/lean/
+              PheroHash/Security/PH256Fibers.lean>.
+
+   [PH256-FOLDED]
+              Steele, O., "PheroHash: PH256Folded (Lean source)", 23
+              December 2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/lean/
+              PheroHash/Security/PH256Folded.lean>.
+
+   [PH256-FOLDEDDIFF]
+              Steele, O., "PheroHash: PH256FoldedDiff (Lean source)", 23
+              December 2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/lean/
+              PheroHash/Security/PH256FoldedDiff.lean>.
+
+   [PH256-FOLDEDPAIR]
+              Steele, O., "PheroHash: PH256FoldedPair (Lean source)", 23
+              December 2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/lean/
+              PheroHash/Security/PH256FoldedPair.lean>.
+
+   [PH256-GOALS]
+              Steele, O., "PheroHash: PH256Goals (Lean source)", 23
+              December 2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/lean/
+              PheroHash/Security/PH256Goals.lean>.
+
+   [PH256-HULL]
+              Steele, O., "PheroHash: PH256Hull (Lean source)", 23
+              December 2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/lean/
+              PheroHash/Security/PH256Hull.lean>.
+
+   [PH256-HUNT]
+              Steele, O., "PheroHash: PH256Hunt (Lean source)", 23
+              December 2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/lean/
+              PheroHash/Security/PH256Hunt.lean>.
+
+   [PH256-HUNTLINEAR]
+              Steele, O., "PheroHash: PH256HuntLinear (Lean source)", 23
+              December 2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/lean/
+              PheroHash/Security/PH256HuntLinear.lean>.
+
+   [PH256-HUNTWITNESS]
+              Steele, O., "PheroHash: PH256HuntWitness (Lean source)",
+              23 December 2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/lean/
+              PheroHash/Security/PH256HuntWitness.lean>.
+
+   [PH256-LINEAR]
+              Steele, O., "PheroHash: PH256Linear (Lean source)", 23
+              December 2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/lean/
+              PheroHash/Security/PH256Linear.lean>.
+
+   [PH256-LINEARWITNESS]
+              Steele, O., "PheroHash: PH256LinearWitness (Lean source)",
+              23 December 2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/lean/
+              PheroHash/Security/PH256LinearWitness.lean>.
+
+   [PH256-MIXEDTRANSCRIPT]
+              Steele, O., "PheroHash: PH256MixedTranscript (Lean
+              source)", 23 December 2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/lean/
+              PheroHash/Security/PH256MixedTranscript.lean>.
+
+   [PH256-MODEL]
+              Steele, O., "PheroHash: PH256Model (Lean source)", 23
+              December 2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/lean/
+              PheroHash/Security/PH256Model.lean>.
+
+   [PH256-PROJECTION]
+              Steele, O., "PheroHash: PH256Projection (Lean source)", 23
+              December 2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/lean/
+              PheroHash/Security/PH256Projection.lean>.
+
+   [PH256-PROJECTION-WITNESS-DATA]
+              Steele, O., "PheroHash: ph-256-projection-one-round-
+              witness (Design or test data)", 23 December 2026,
+              <https://github.com/OR13/pherohash/
+              blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/designs/ph-
+              256-projection-one-round-witness.txt>.
+
+   [PH256-PROJECTIONENCODER]
+              Steele, O., "PheroHash: PH256ProjectionEncoder (Lean
+              source)", 23 December 2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/lean/
+              PheroHash/Security/PH256ProjectionEncoder.lean>.
+
+   [PH256-PROJECTIONEXAMPLE]
+              Steele, O., "PheroHash: PH256ProjectionExample (Lean
+              source)", 23 December 2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/lean/
+              PheroHash/Security/PH256ProjectionExample.lean>.
+
+   [PH256-PROJECTIONORDER]
+              Steele, O., "PheroHash: PH256ProjectionOrder (Lean
+              source)", 23 December 2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/lean/
+              PheroHash/Security/PH256ProjectionOrder.lean>.
+
+   [PH256-PROJECTIONWITNESS]
+              Steele, O., "PheroHash: PH256ProjectionWitness (Lean
+              source)", 23 December 2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/lean/
+              PheroHash/Security/PH256ProjectionWitness.lean>.
+
+   [PH256-REACT]
+              Steele, O., "PheroHash: PH256React (Lean source)", 23
+              December 2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/lean/
+              PheroHash/Security/PH256React.lean>.
+
+   [PH256-REPRESENTATIVES]
+              Steele, O., "PheroHash: PH-256 derivative-pair
+              representative reduction (Lean source)", 23 December 2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/lean/
+              PheroHash/Security/PH256Representatives.lean>.
+
+   [PH256-SECURITYSCOPE]
+              Steele, O., "PheroHash: PH256SecurityScope (Lean source)",
+              23 December 2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/lean/
+              PheroHash/Security/PH256SecurityScope.lean>.
+
+   [PH256-TRACE]
+              Steele, O., "PheroHash: PH256Trace (Lean source)", 23
+              December 2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/lean/
+              PheroHash/Security/PH256Trace.lean>.
+
+   [PH256-TRAIL]
+              Steele, O., "PheroHash: trail (Rust source)", 23 December
+              2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/bench/
+              src/bin/trail.rs>.
+
+   [PH256-TRANSCRIPT]
+              Steele, O., "PheroHash: PH256Transcript (Lean source)", 23
+              December 2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/lean/
+              PheroHash/Security/PH256Transcript.lean>.
+
+   [PH256-VECTORS]
+              Steele, O., "PheroHash: ph-256-vectors (Design or test
+              data)", 23 December 2026,
+              <https://github.com/OR13/pherohash/
+              blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/designs/ph-
+              256-vectors.txt>.
+
+   [PH256-WINDOWBOUNDS]
+              Steele, O., "PheroHash: PH256WindowBounds (Lean source)",
+              23 December 2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/lean/
+              PheroHash/Security/PH256WindowBounds.lean>.
+
+   [PH256-WINDOWWITNESS]
+              Steele, O., "PheroHash: PH256WindowWitness (Lean source)",
+              23 December 2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/lean/
+              PheroHash/Security/PH256WindowWitness.lean>.
+
+   [PH256-WORDMODEL]
+              Steele, O., "PheroHash: PH256WordModel (Lean source)", 23
+              December 2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/lean/
+              PheroHash/Security/PH256WordModel.lean>.
+
+   [PH256-WORKMODEL]
+              Steele, O., "PheroHash: PH256WorkModel (Lean source)", 23
+              December 2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/lean/
+              PheroHash/Security/PH256WorkModel.lean>.
+
+   [PH-ADAPTIVESAMPLER]
+              Steele, O., "PheroHash: AdaptiveSampler (Lean source)", 23
+              December 2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/lean/
+              PheroHash/Security/AdaptiveSampler.lean>.
+
+   [PH-BENCHMARK]
+              Steele, O., "PheroHash: Benchmark Methodology and
+              Results", 23 December 2026,
+              <https://github.com/OR13/pherohash/
+              blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/bench/
+              README.md>.
+
+   [PH-CERTIFY]
+              Steele, O., "PheroHash: certify (Verification script)", 23
+              December 2026, <https://github.com/OR13/pherohash/
+              blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/lean/
+              certify.sh>.
+
+   [PH-CHECK-ENCODER256]
+              Steele, O., "PheroHash: check_encoder256 (Verification
+              script)", 23 December 2026,
+              <https://github.com/OR13/pherohash/
+              blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/lean/
+              check_encoder256.sh>.
+
+   [PH-CHECK-PROJECTION256]
+              Steele, O., "PheroHash: check_projection256 (Verification
+              script)", 23 December 2026,
+              <https://github.com/OR13/pherohash/
+              blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/lean/
+              check_projection256.sh>.
+
+   [PH-CHECK-PROJECTION-MODEL]
+              Steele, O., "PheroHash: check_projection_model (Python
+              reference tool)", 23 December 2026,
+              <https://github.com/OR13/pherohash/
+              blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/tools/
+              check_projection_model.py>.
+
+   [PH-CNFWITNESS]
+              Steele, O., "PheroHash: CnfWitness (Lean source)", 23
+              December 2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/lean/
+              PheroHash/Security/CnfWitness.lean>.
+
+   [PH-COUNTERWITNESS]
+              Steele, O., "PheroHash: CounterWitness (Lean source)", 23
+              December 2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/lean/
+              PheroHash/Security/CounterWitness.lean>.
+
+   [PH-DEGREE]
+              Steele, O., "PheroHash: Degree (Lean source)", 23 December
+              2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/
+              lean/PheroHash/Degree.lean>.
+
+   [PH-EXACTCIRCUIT]
+              Steele, O., "PheroHash: ExactCircuit (Lean source)", 23
+              December 2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/lean/
+              PheroHash/Security/ExactCircuit.lean>.
+
+   [PH-FOLDEDCIRCUIT]
+              Steele, O., "PheroHash: FoldedCircuit (Lean source)", 23
+              December 2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/lean/
+              PheroHash/Security/FoldedCircuit.lean>.
+
+   [PH-INSIDEOUT]
+              Steele, O., "PheroHash: InsideOut (Lean source)", 23
+              December 2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/
+              lean/PheroHash/InsideOut.lean>.
+
+   [PH-INTEGRAL]
+              Steele, O., "PheroHash: integral (Python reference tool)",
+              23 December 2026, <https://github.com/OR13/pherohash/
+              blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/tools/
+              integral.py>.
+
+   [PH-KAPPAGRAPH]
+              Steele, O., "PheroHash: KappaGraph (Lean source)", 23
+              December 2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/lean/
+              PheroHash/General/KappaGraph.lean>.
+
+   [PH-PROJECTION256]
+              Steele, O., "PheroHash: projection256 (Rust source)", 23
+              December 2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/bench/
+              src/bin/projection256.rs>.
+
+   [PH-PROOF-DIRECTORY]
+              Steele, O., "PheroHash: Lean Reference Models and Proofs",
+              23 December 2026, <https://github.com/OR13/pherohash/
+              tree/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/lean/
+              PheroHash>.
+
+   [PH-TRANSCRIPTAUDIT]
+              Steele, O., "PheroHash: TranscriptAudit (Lean source)", 23
+              December 2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/lean/
+              PheroHash/Security/TranscriptAudit.lean>.
+
+   [PH-UNIFORMSAMPLER]
+              Steele, O., "PheroHash: UniformSampler (Lean source)", 23
+              December 2026,
+              <https://github.com/OR13/pherohash/blob/5d5b6ac46ff5733bb8a4cdf6f434297e52783c01/lean/
+              PheroHash/Security/UniformSampler.lean>.
+
    [REPO]     Steele, O., "PheroHash source repository", 2026,
               <https://github.com/OR13/pherohash>.
 
    [SINZ05]   Sinz, C., "Towards an Optimal CNF Encoding of Boolean
-              Cardinality Constraints", CP 2005, LNCS 3709, 2005.
+              Cardinality Constraints", CP 2005, LNCS 3709, 2005,
+              <https://www.carstensinz.de/papers/CP-2005.pdf>.
 
    [SPONGE]   Bertoni, G., Daemen, J., Peeters, M., and G. V. Assche,
               "Cryptographic sponge functions", 2011,
@@ -631,7 +1157,8 @@ Table of Contents
    [SPONGE-INDIFF]
               Bertoni, G., Daemen, J., Peeters, M., and G. V. Assche,
               "On the Indifferentiability of the Sponge Construction",
-              EUROCRYPT 2008, LNCS 4965, 2008.
+              EUROCRYPT 2008, LNCS 4965, 2008,
+              <https://keccak.team/files/SpongeIndifferentiability.pdf>.
 
 Appendix A.  Test Vectors
 
@@ -679,10 +1206,11 @@ A.2.  PH-256
      911782ec27bf7bb797363d4bba7413318b28a5b6a4b8bf9cb4ac22227f0d3308
      2a79519b63a0ff8653ce7d1322a2d362
 
-   The Rust and Lean reference implementations reproduce the named
-   instance vectors.  ARM64 NEON is checked against PH-256's scalar
-   reference.  The independent draft checker parses the parameter tables
-   and validates the vector commitments against both designs.
+   The Rust and Lean reference implementations reproduce the PH-32
+   [PH32-VECTORS] and PH-256 [PH256-VECTORS] instance vectors.  ARM64
+   NEON is checked against PH-256's scalar reference.  The independent
+   draft checker parses the parameter tables and validates the vector
+   commitments against both designs.
 
 Appendix B.  The Design in Text Form
 
@@ -708,15 +1236,15 @@ B.1.  PH-32
         4/5/1.1/6/0.-2
 
    Join fields with a single space.  Concatenate indented continuations
-   to the preceding field without whitespace (the file designs/ph-32.txt
-   in [REPO]).
+   to the preceding field without whitespace (the PH-32 design file
+   [PH32-DESIGN]).
 
 B.2.  PH-256
 
    The 16-entry lists use the same syntax; chem=16 identifies the number
    of chemicals.  Join fields with a single space and concatenate
-   indented continuations without whitespace to obtain the file designs/
-   ph-256.txt.
+   indented continuations without whitespace to obtain the PH-256 design
+   file [PH256-DESIGN].
 
    geo=8x8
    chem=16
@@ -741,26 +1269,28 @@ Appendix C.  Detailed PH-256 Results
    retain their specific assumptions and restricted domains; they do not
    establish the actual security target.
 
+C.1.  Structural and local proofs
+
    *Kernel-checked React injectivity and word refinement.* The
    16-chemical React rule now has a proof independent of native
    computation.  A pair of equal-output rings defines a closed walk of
-   length 16 in a 256-node graph of paired four-symbol windows.
-   General/KappaGraph.lean checks each of the 1024 candidate local edges
-   in the Lean kernel.  Every allowed edge respects a nondecreasing
-   component rank; same-rank edges preserve whether a window is
-   diagonal, and non-diagonal same-rank edges advance a phase modulo
-   six.  A closed walk must have constant rank, and a non-diagonal walk
-   of length 16 cannot return to its initial phase.  Thus the input
-   rings agree at every coordinate.  The full 44-round permutation is
-   bijective by finite-state injectivity and surjectivity
-   (actual_permutation_bijective).  This and the full-state sponge
-   collision implication now depend only on the standard Lean logical
-   axioms, not a native Boolean solver axiom.
+   length 16 in a 256-node graph of paired four-symbol windows.  The
+   Lean graph certificate [PH-KAPPAGRAPH] checks each of the 1024
+   candidate local edges in the Lean kernel.  Every allowed edge
+   respects a nondecreasing component rank; same-rank edges preserve
+   whether a window is diagonal, and non-diagonal same-rank edges
+   advance a phase modulo six.  A closed walk must have constant rank,
+   and a non-diagonal walk of length 16 cannot return to its initial
+   phase.  Thus the input rings agree at every coordinate.  The full
+   44-round permutation is bijective by finite-state injectivity and
+   surjectivity (actual_permutation_bijective).  This and the full-state
+   sponge collision implication now depend only on the standard Lean
+   logical axioms, not a native Boolean solver axiom.
 
-   The word-oriented model in Security/PH256WordModel.lean uses the
-   scalar implementation's 64-bit row layout, masked horizontal shifts
-   and vertical rotations.  The theorems move_offsets and move_bit
-   verify the signed movement convention and every cell bit.
+   The word-oriented model in [PH256-WORDMODEL] uses the scalar
+   implementation's 64-bit row layout, masked horizontal shifts and
+   vertical rotations.  The theorems move_offsets and move_bit verify
+   the signed movement convention and every cell bit.
    unpack_permutation, unpack_absorbed and xof_refinement prove that the
    word model implements the reference permutation, absorption and XOF
    for every state, message and output length.  The generated Rust
@@ -771,24 +1301,24 @@ Appendix C.  Detailed PH-256 Results
    or of the NEON implementation.  No security level follows solely from
    this equivalence or permutation injectivity.
 
-   *PH-256 local differential results.* The separate Lean module
-   Security/PH256React.lean proves that the actual 1024-bit React state
-   count for a specified input and output difference is the product of
-   the 64 exact 16-bit cell counts (react_exact).  Any nonzero cell
-   difference has at most 16384 matching base values out of 65536
-   (cell_quarter_bound).  The proof selects an eight-bit window with an
-   active difference at offset two; its first four output difference
-   bits constrain the window.  A machine-checked projected table bounds
-   the matching window values by 64 of 256.  The other eight input bits
-   are proven free for this projection, so each matching window has 256
-   extensions.  This yields an actual uniform-state React probability of
-   at most 2^(-2k) for k active cells (react_quarter_normalized).  This
-   verifies the local React cost used by the PH-256 differential model.
+   *PH-256 local differential results.* The React proof module
+   [PH256-REACT] proves that the actual 1024-bit React state count for a
+   specified input and output difference is the product of the 64 exact
+   16-bit cell counts (react_exact).  Any nonzero cell difference has at
+   most 16384 matching base values out of 65536 (cell_quarter_bound).
+   The proof selects an eight-bit window with an active difference at
+   offset two; its first four output difference bits constrain the
+   window.  A machine-checked projected table bounds the matching window
+   values by 64 of 256.  The other eight input bits are proven free for
+   this projection, so each matching window has 256 extensions.  This
+   yields an actual uniform-state React probability of at most 2^(-2k)
+   for k active cells (react_quarter_normalized).  This verifies the
+   local React cost used by the PH-256 differential model.
 
-   For the ordered Hunt layer, Security/PH256Hunt.lean specifies a trace
-   by the eight individual gate-output differences at each cell, not
-   merely the final layer output.  Row 15 is accounted for after it is
-   written and before it is read.  Bijective shifts align the input
+   For the ordered Hunt layer, the Lean model [PH256-HUNT] specifies a
+   trace by the eight individual gate-output differences at each cell,
+   not merely the final layer output.  Row 15 is accounted for after it
+   is written and before it is read.  Bijective shifts align the input
    graph as three paths; reversible shears turn active gates into fixed-
    coordinate equations.  Lean proves exact count factorization across
    the 64 aligned cells (hunt_trace_exact).  The number of fixed bits is
@@ -804,10 +1334,10 @@ Appendix C.  Detailed PH-256 Results
    results verify the local Hunt differential cost, not the Rust trail
    encoder or a bound on the sum of its traces.
 
-   *PH-256 local linear result.* Security/PH256Linear.lean proves that
-   the actual React signed Walsh numerator is the product of 64 sixteen-
-   chemical cell numerators (react_exact).  Each nonzero input mask has
-   absolute normalized cell correlation at most one half
+   *PH-256 local linear result.* The Lean linear proof [PH256-LINEAR]
+   proves that the actual React signed Walsh numerator is the product of
+   64 sixteen-chemical cell numerators (react_exact).  Each nonzero
+   input mask has absolute normalized cell correlation at most one half
    (cell_half_active).  For nonperiodic nonzero output masks, a four-
    point parity pairing gives the bound; nonzero masks with no
    transition between positions two apart are exactly the three period-
@@ -819,8 +1349,8 @@ Appendix C.  Detailed PH-256 Results
    local coefficient, not a bound on a full-round or multi-round linear
    hull.
 
-   *PH-256 sponge output semantics.* Security/PH256Goals.lean proves
-   that the executable Lean table evaluator produces exactly the
+   *PH-256 sponge output semantics.* The Lean sponge model [PH256-GOALS]
+   proves that the executable Lean table evaluator produces exactly the
    requested prefix of the structurally defined sponge stream for every
    message and output length (xof_eq).  Requested output length and
    consistency of shorter prefixes are verified, including zero bytes
@@ -839,8 +1369,8 @@ Appendix C.  Detailed PH-256 Results
 
    *PH-256 actual trace and hull bounds.* For any number of rounds, a
    realized trace records both the intermediate React difference and all
-   Hunt gate-output differences.  Security/PH256Trace.lean proves that a
-   bijective round prefix preserves uniform states, so the actual
+   Hunt gate-output differences.  The trace proof [PH256-TRACE] proves
+   that a bijective round prefix preserves uniform states, so the actual
    population of a specified trace is bounded by each of its individual
    React and Hunt populations (trace_local_probability_bounds).  The
    minimum of those bounds is valid without independence, not their
@@ -848,24 +1378,42 @@ Appendix C.  Detailed PH-256 Results
    least 2^-1024 (no_uniform_weight_bound rules out any literal weight
    exponent above 1024 for a realized trace).
 
-   Security/PH256Hull.lean proves a genuine one-round endpoint bound
-   summing over all intermediate traces.  Nine chemical rows are never
-   written by Hunt; each active input difference has at least one such
-   output in the preceding four offsets of the local rule.  A verified
-   projected derivative table bounds the matching base values for that
-   output bit by 192 of 256, and the independent cell count gives an
-   actual probability at most (3/4)^k for k active input cells, for any
-   full-round endpoint (one_round_hull).  The affine tail transports
-   output differences bijectively.  This is a weak one-round result, not
-   a bound over 44 rounds.
+   The Lean hull proof [PH256-HULL] proves a genuine one-round endpoint
+   bound summing over all intermediate traces.  Nine chemical rows are
+   never written by Hunt; each active input difference has at least one
+   such output in the preceding four offsets of the local rule.  A
+   verified projected derivative table bounds the matching base values
+   for that output bit by 192 of 256, and the independent cell count
+   gives an actual probability at most (3/4)^k for k active input cells,
+   for any full-round endpoint (one_round_hull).  The affine tail
+   transports output differences bijectively.  This is a weak one-round
+   result, not a bound over 44 rounds.
 
-   *PH-256 differential model coverage.* The semantic relaxation of
-   bench/src/bin/trail.rs is verified in Security/PH256Model.lean.
-   Every real nonzero differential window has a normalized semantic
-   witness with cell (0,0) active, the same React activity, legal Hunt
-   gate differences and tied signs, exact next input difference, and the
-   same weight (n React charges and n-1 Hunt charges,
-   actual_window_admitted).  Translation is a symmetry of the
+   The joint-count refinement in [PH256-HULL] retains all nine
+   unchanged-row conditions jointly.  Let J(a_i,b_i) count the 16-bit
+   base cells whose React derivatives for input difference a_i match b_i
+   on those nine rows.  If b is the endpoint difference before the
+   invertible affine tail and lin_r is its linear part, the
+   corresponding one-round endpoint count satisfies:
+
+   roundCount(r,a,lin_r(b)) <= product_{i=0}^{63} J(a_i,b_i)
+                           <= 49152^k * 65536^(64-k).
+
+   The first inequality is checked by PH256Hull.round_projected_product,
+   and the second by PH256Hull.projected_product_le_uniform.  The
+   product is an endpoint-specific upper bound no worse than the
+   existing uniform bound; no tighter uniform numerical maximum or
+   multi-round bound is asserted.
+
+C.2.  Differential model and certificates
+
+   *PH-256 differential model coverage.* The semantic relaxation of the
+   Rust trail model [PH256-TRAIL] is verified by the Lean model
+   [PH256-MODEL].  Every real nonzero differential window has a
+   normalized semantic witness with cell (0,0) active, the same React
+   activity, legal Hunt gate differences and tied signs, exact next
+   input difference, and the same weight (n React charges and n-1 Hunt
+   charges, actual_window_admitted).  Translation is a symmetry of the
    relaxation, not of the fixed round constants.  The elementary OR,
    XOR, free-gate, tied-pair clauses and the initial/step invariants of
    a sequential counter assignment are checked.  The complete Rust
@@ -878,59 +1426,59 @@ Appendix C.  Detailed PH-256 Results
    not a universal CNF proof.
 
    *PH-256 formula certificates.* The concrete PH-256 Lean DIMACS
-   encoder (Security/PH256Encoder.lean) reuses the certified-checker
-   infrastructure and the structural design tables.  The sound LRAT
-   checker verifies UNSAT of its own generated formula (check_sound).
-   Rust and Lean produce identical bytes for 24 combinations of one to
-   three rounds, all four drift starts, and thresholds 1 and 17.  At
-   thresholds 8, 9 and 10, two-round formulas for all four starts were
-   independently generated, compared against Rust and proven UNSAT by
-   checked CaDiCaL LRAT certificates.  Full CNF hashes are recorded in
-   designs/ph-256-certs.tsv and the bounded regeneration script is lean/
-   check_encoder256.sh --certify.  Thus these formulas exclude model
-   weights below 10 for every nonzero realized two-round difference
-   trace through the universal semantic-to-CNF construction below.  This
-   is not a literal two-round differential exponent.  Higher thresholds
-   are not established by these certificates.
+   encoder ([PH256-ENCODER]) reuses the certified-checker infrastructure
+   and the structural design tables.  The sound LRAT checker verifies
+   UNSAT of its own generated formula (check_sound).  Rust and Lean
+   produce identical bytes for 24 combinations of one to three rounds,
+   all four drift starts, and thresholds 1 and 17.  At thresholds 8, 9
+   and 10, two-round formulas for all four starts were independently
+   generated, compared against Rust and proven UNSAT by checked CaDiCaL
+   LRAT certificates.  Full CNF hashes are recorded in the certificate
+   manifest [PH256-CERTS] and the bounded regeneration script is lean/
+   check_encoder256.sh --certify [PH-CHECK-ENCODER256].  Thus these
+   formulas exclude model weights below 10 for every nonzero realized
+   two-round difference trace through the universal semantic-to-CNF
+   construction below.  This is not a literal two-round differential
+   exponent.  Higher thresholds are not established by these
+   certificates.
 
    *Constructive encoder witnesses.* The actual common Lean CNF builders
    have universal satisfying-extension constructions for one or many
    fresh variables, added satisfied clauses, arbitrary OR and nonempty
-   XOR chains, free relaxed gates, and the tied-reader charge (Security/
-   CnfWitness.lean).  The construction preserves every previously
+   XOR chains, free relaxed gates, and the tied-reader charge
+   ([PH-CNFWITNESS]).  The construction preserves every previously
    allocated variable; the returned literal has the required Boolean
    value.  The witness satisfies the actual zero-based CNF semantics
    used by the sound LRAT checker (witness_toCNF), not only auxiliary
    Boolean clauses.  The PH-256 instance instantiates the construction
    on arbitrary 1024-bit input differences and their 64 cell activity
-   flags (Security/PH256CnfWitness.lean, initial_witness,
-   cellOr_witness).  The actual sequential weight counter now has exact
-   semantics (Security/CounterWitness.lean, atMost_exact): for any
-   previously satisfying bounded assignment, the constructed formula
-   admits a satisfying extension if and only if the number of true input
-   literals is at most the requested bound.  The proof handles zero and
-   oversized bounds, signed literals and duplicate entries; it both
-   constructs a prefix-count witness and proves that a satisfying
-   assignment cannot exceed the bound.  The complete PH-256 linear tail
-   also has a universal satisfying-extension theorem (Security/
-   PH256LinearWitness.lean, linearTail_witness).  Every row's XOR chains
-   read the pre-update source and destination, then install all outputs
-   together, covering the self-source Spread case.  The ordered Leak and
-   Spread program is proven equal to the structural linear map.  The
-   actual 64 React activity equality pairs are satisfied exactly when
-   the corresponding flags agree (matchActivity_exact), and the
-   duplicated activity literals count exactly twice the active cells
-   (react_charge_weight).  The full ordered Hunt encoder now has a
-   universal satisfying witness for each admitted trace (Security/
-   PH256HuntWitness.lean, symHunt_witness).  Its explicit earlier-reader
-   schedule checks five ties against the aligned gate graph, including
-   row 15's write before it is read and row 12's two writes.  The per-
-   cell and per-row witnesses compose through all eight gates and yield
-   the exact Hunt endpoint and charge count (symHunt_count), without
-   assuming actual uniformity along a trail.  The actual post-React
-   forward composition theorem joins witnesses for the generated Hunt
-   and linear results (symForward_witness).  The whole-window
-   construction (Security/PH256WindowWitness.lean, window_witness) now
+   flags ([PH256-CNFWITNESS], initial_witness, cellOr_witness).  The
+   actual sequential weight counter now has exact semantics
+   ([PH-COUNTERWITNESS], atMost_exact): for any previously satisfying
+   bounded assignment, the constructed formula admits a satisfying
+   extension if and only if the number of true input literals is at most
+   the requested bound.  The proof handles zero and oversized bounds,
+   signed literals and duplicate entries; it both constructs a prefix-
+   count witness and proves that a satisfying assignment cannot exceed
+   the bound.  The complete PH-256 linear tail also has a universal
+   satisfying-extension theorem ([PH256-LINEARWITNESS],
+   linearTail_witness).  Every row's XOR chains read the pre-update
+   source and destination, then install all outputs together, covering
+   the self-source Spread case.  The ordered Leak and Spread program is
+   proven equal to the structural linear map.  The actual 64 React
+   activity equality pairs are satisfied exactly when the corresponding
+   flags agree (matchActivity_exact), and the duplicated activity
+   literals count exactly twice the active cells (react_charge_weight).
+   The full ordered Hunt encoder now has a universal satisfying witness
+   for each admitted trace ([PH256-HUNTWITNESS], symHunt_witness).  Its
+   explicit earlier-reader schedule checks five ties against the aligned
+   gate graph, including row 15's write before it is read and row 12's
+   two writes.  The per-cell and per-row witnesses compose through all
+   eight gates and yield the exact Hunt endpoint and charge count
+   (symHunt_count), without assuming actual uniformity along a trail.
+   The actual post-React forward composition theorem joins witnesses for
+   the generated Hunt and linear results (symForward_witness).  The
+   whole-window construction ([PH256-WINDOWWITNESS], window_witness) now
    composes all generated stages for arbitrary round windows, including
    the first cell anchor and omission of the final Hunt charge.  The
    recursive cost is proven equal to the semantic window cost
@@ -949,8 +1497,8 @@ Appendix C.  Detailed PH-256 Results
    including the regenerated certificates.
 
    *PH-256 full-round model weight.* The generated CNF is invariant
-   under changing the start to the same drift phase (Security/
-   PH256WindowBounds.lean, formula_phase), even though actual round
+   under changing the start to the same drift phase
+   ([PH256-WINDOWBOUNDS], formula_phase), even though actual round
    constants differ.  The exact prefix bijection preserves nonzero
    differences at every cut; observation_shift proves that the actual
    suffix trace is the trace obtained by rebasing on the states at that
@@ -980,13 +1528,15 @@ Appendix C.  Detailed PH-256 Results
    numerical bound is not a bound on the sum of all traces arriving at
    an endpoint.
 
+C.3.  Actual endpoint bounds and projection criteria
+
    *PH-256 multi-round endpoint fibers.* For any input difference,
    endpoint and number of rounds, the set of realized trace labels is
    defined from the symbolic state enumeration, without duplicates.
    Every label uniquely determines its endpoint.  The actual endpoint
-   count equals the sum of whole-space fiber populations (Security/
-   PH256Fibers.lean, exact_hull_count).  It is therefore bounded above
-   by the sum, over those realized labels, of each fiber's minimum local
+   count equals the sum of whole-space fiber populations
+   ([PH256-FIBERS], exact_hull_count).  It is therefore bounded above by
+   the sum, over those realized labels, of each fiber's minimum local
    React or Hunt population and the full state space size
    (actual_hull_upper).  This bound does not require independent rounds,
    but there is no efficient enumeration or sufficient upper bound on
@@ -995,15 +1545,15 @@ Appendix C.  Detailed PH-256 Results
 
    *Cut-based endpoint population bounds.* The actual endpoint
    population over a prefix and suffix partitions by the intermediate
-   difference, not the full sequence of gate traces (Security/
-   PH256Cut.lean, cut_partition).  For each fixed intermediate
-   difference the joint fiber is an intersection in a common middle
-   state space (joint_count_exact).  Prefix bijectivity allows the
-   suffix marginal to be measured over the original uniform base states
-   without assuming that an intermediate difference is independent of
-   them.  The cut fiber is bounded by the smaller of the two marginal
-   populations (cut_min_bound); summing such bounds over any covering
-   list of distinct intermediate differences bounds the actual endpoint
+   difference, not the full sequence of gate traces ([PH256-CUT],
+   cut_partition).  For each fixed intermediate difference the joint
+   fiber is an intersection in a common middle state space
+   (joint_count_exact).  Prefix bijectivity allows the suffix marginal
+   to be measured over the original uniform base states without assuming
+   that an intermediate difference is independent of them.  The cut
+   fiber is bounded by the smaller of the two marginal populations
+   (cut_min_bound); summing such bounds over any covering list of
+   distinct intermediate differences bounds the actual endpoint
    population (endpoint_cut_upper).  Partial sets of distinct cuts can
    also yield a certified deficit from the full state-space count: add
    independently justified prefix lower counts to the endpoint count,
@@ -1014,8 +1564,8 @@ Appendix C.  Detailed PH-256 Results
    these results.
 
    *Projection-multiplicity proof target.* An alternative exact counting
-   criterion avoids enumerating all intermediate differences (Security/
-   PH256Projection.lean).  If every fiber of a k-bit projection of the
+   criterion avoids enumerating all intermediate differences
+   ([PH256-PROJECTION]).  If every fiber of a k-bit projection of the
    base states satisfying a fixed endpoint differential has at most m
    distinct states, the actual endpoint count is at most m times 2^k
    (endpoint_projection_upper).  Any violation of the multiplicity bound
@@ -1034,46 +1584,44 @@ Appendix C.  Detailed PH-256 Results
    the following exact Boolean encoder is a step toward a proof-
    producing query.
 
-   A bounded scalar diagnostic (bench/src/bin/projection256.rs) fixes
-   input difference bit zero and the first 766 row-major coordinates,
-   probing the zero state and 258 single-bit changes only among omitted
-   input coordinates.  Five distinct states (the zero state and
-   singleton bits 766 through 769) attain the same one-round endpoint at
-   start zero; this is also checked in Lean (Security/
-   PH256ProjectionExample.lean, one_round_five_witness).  The scalar
-   diagnostic finds the same witness at the other three one-round
-   starts.  It finds none at 2, 3, 4, 8, 16, or 44 rounds in these
-   bounded samples, which does not imply absence in the full state
-   space.  The condition is not an assertion of sponge collision or
-   preimage security.
+   A bounded scalar diagnostic [PH-PROJECTION256] fixes input difference
+   bit zero and the first 766 row-major coordinates, probing the zero
+   state and 258 single-bit changes only among omitted input
+   coordinates.  Five distinct states (the zero state and singleton bits
+   766 through 769) attain the same one-round endpoint at start zero;
+   this is also checked in Lean ([PH256-PROJECTIONEXAMPLE],
+   one_round_five_witness).  The scalar diagnostic finds the same
+   witness at the other three one-round starts.  It finds none at 2, 3,
+   4, 8, 16, or 44 rounds in these bounded samples, which does not imply
+   absence in the full state space.  The condition is not an assertion
+   of sponge collision or preimage security.
 
    *Exact-state projection query.* The Boolean expression compiler
-   (Security/ExactCircuit.lean, compile_witness) produces a satisfying
-   extension of every expression over allocated signed literals using
-   the exact XOR and OR clauses; AND is the negation of an OR of negated
-   inputs.  The row-major actual-state circuits (Security/
-   PH256Exact.lean) have universal satisfying-extension theorems for all
-   1024 React bits, each snapshot Hunt row and the entire ordered Hunt,
-   the exact linear tail, and round constants. exactRound_witness
-   composes these into the actual structural round and
-   exactPrefix_witness extends through arbitrary round prefixes.  These
-   are state-value witnesses rather than relaxed differential
-   constraints.  State XOR and the verified endpoint_witness (Security/
-   PH256ProjectionEncoder.lean) compose the shared difference, two exact
-   permutation evaluations, and their XOR into the actual endpoint
-   difference.
+   ([PH-EXACTCIRCUIT], compile_witness) produces a satisfying extension
+   of every expression over allocated signed literals using the exact
+   XOR and OR clauses; AND is the negation of an OR of negated inputs.
+   The row-major actual-state circuits ([PH256-EXACT]) have universal
+   satisfying-extension theorems for all 1024 React bits, each snapshot
+   Hunt row and the entire ordered Hunt, the exact linear tail, and
+   round constants. exactRound_witness composes these into the actual
+   structural round and exactPrefix_witness extends through arbitrary
+   round prefixes.  These are state-value witnesses rather than relaxed
+   differential constraints.  State XOR and the verified
+   endpoint_witness ([PH256-PROJECTIONENCODER]) compose the shared
+   difference, two exact permutation evaluations, and their XOR into the
+   actual endpoint difference.
 
    The concrete query allocates five base states and a shared nonzero
    difference, requires pairwise distinct base states, equality of the
    first 766 row-major input bits, and equality of the five exact
-   endpoint differences.  The regression lean/check_projection256.sh
+   endpoint differences.  The regression script [PH-CHECK-PROJECTION256]
    generates the formula and pins the known one-round example: CaDiCaL
    returns a complete 129024-variable satisfying assignment,
    independently checked against all 476155 CNF clauses.  Pinning those
    same inputs at two rounds gives an UNSAT result with a verified LRAT
    certificate for the generated formula.  This rejects the particular
    pinned inputs only.  The full top-level unpinned query semantic-to-
-   CNF coverage is now proved (Security/PH256ProjectionWitness.lean,
+   CNF coverage is now proved ([PH256-PROJECTIONWITNESS],
    five_formula_sat).  The six input states are allocated in one
    contiguous block with the exact input values.  Generic constraint
    witnesses prove nonzero difference, each pairwise distinctness clause
@@ -1091,30 +1639,96 @@ Appendix C.  Detailed PH-256 Results
 
    A bounded unpinned one-round SAT search also found a witness; all
    470011 clauses and all six model-extracted input states were checked
-   independently against the scalar Rust permutation (tools/
-   check_projection_model.py and projection256 --verify).  The extracted
-   inputs are in designs/ph-256-projection-one-round-witness.txt and a
-   Rust test checks them.  This is a counterexample to the sufficient
-   projection criterion for one round, not a statement about 44 rounds.
-   A two-round unpinned proof-producing search reached its 128 MiB
-   proof-file cap without an accepted certificate; an additional non-
-   certifying 60-second search was inconclusive, not an UNSAT result.  A
-   deterministic scalar search of all 33153 two-bit inputs among the
-   omitted coordinates for each of the four two-round starts, using
-   input difference bit zero, found no five-state witness.  This finite
-   negative experiment provides no exclusion proof.  The next step is to
-   exploit sound decompositions or other proof-producing strategies, not
-   merely extend the solver timeout.
+   independently against the scalar Rust permutation
+   ([PH-CHECK-PROJECTION-MODEL] and projection256 --verify).  The
+   extracted inputs are in the witness fixture
+   [PH256-PROJECTION-WITNESS-DATA] and a Rust test checks them.  This is
+   a counterexample to the sufficient projection criterion for one
+   round, not a statement about 44 rounds.  A two-round unpinned proof-
+   producing search reached its 128 MiB proof-file cap without an
+   accepted certificate; an additional non-certifying 60-second search
+   was inconclusive, not an UNSAT result.  A deterministic scalar search
+   of all 33153 two-bit inputs among the omitted coordinates for each of
+   the four two-round starts, using input difference bit zero, found no
+   five-state witness.  This finite negative experiment provides no
+   exclusion proof.  The next step is to exploit sound decompositions or
+   other proof-producing strategies, not merely extend the solver
+   timeout.
+
+   *Pair-representative endpoint criterion.* For a fixed nonzero input
+   difference d, define the derivative of the prefix P by D_d(x) = P(x
+   XOR d) XOR P(x).  Then D_d(x XOR d) = D_d(x).  Every pair consists of
+   two distinct states.  Select a coordinate p with d[p] = 1; the
+   canonical representative is the member with bit p equal to zero.
+   Project this representative, not the original base state, onto the
+   766 retained coordinates.
+
+   If no projected endpoint fiber contains three distinct
+   representatives with the same derivative and the same projected key,
+   each fiber contains at most two representatives and at most four
+   original states.  For a uniform 1024-bit base state, this gives:
+
+   endpointCount <= 4 * 2^766 = 2^768
+   Pr[D_d(x) = b] <= 2^768 / 2^1024 = 2^-256.
+
+   The theorem PH256Representatives.endpoint_target256_if_no_three
+   [PH256-REPRESENTATIVES] formalizes the implication for arbitrary
+   prefix length.  It uses the earlier projection counting theorem in
+   [PH256-PROJECTION].  The sufficient semantic condition now needs
+   three canonical bases and six prefix evaluations instead of five
+   bases and ten evaluations.  No CNF encoding or UNSAT certificate for
+   this representative condition has been produced.  In particular,
+   exclusion at 44 rounds and real-to-ideal sponge security remain open.
+   This is not a claim that individual-round probability bounds compose.
+
+   *Lossless projection-query reductions.* The five witness labels may
+   be permuted without changing their shared nonzero difference,
+   projection or endpoint.  For states with the same retained bits, the
+   unsigned rank of the 258 omitted bits distinguishes every distinct
+   state. sort_witness ([PH256-PROJECTIONORDER]) proves that every
+   witness has a strictly increasing omitted-rank representative.  The
+   ordered generator replaces ten full-state pairwise distinctness
+   checks with four adjacent exact Boolean comparisons, proved using the
+   rank recurrence.  It retains all projection and endpoint constraints.
+   ordered_formula_sat transports every actual witness to this reduced
+   formula.
+
+   The compact generator additionally allocates one copy of the common
+   766 retained bits, five copies of the 258 omitted bits, and the
+   shared 1024-bit difference, for 3080 input variables instead of 6144.
+   The proof compactBlock_witness verifies the aliasing, including the
+   boundary coordinates, and compact_formula_sat composes it with the
+   ordered proof. ordered_target256_certificate and
+   compact_target256_certificate transfer a checked unpinned UNSAT
+   certificate of either reduced formula to the same 2^-256 actual
+   endpoint differential bound; the premises at full rounds remain
+   unproved.  These theorems do not introduce an assumption about
+   independence or round constants.
+
+   For an unpinned one-round query the compact generator reduces the
+   formula from 129024 to 119852 variables and from 470011 to 442477
+   clauses.  Both variants pass the original pinned SAT and checked two-
+   round LRAT regressions.  The ordered and compact one-round unpinned
+   SAT models have been checked against all clauses and independently
+   against the scalar implementation, including strict ordered ranks.
+   Two-round proof-producing experiments on both variants remained
+   inconclusive at the 128 MiB proof-file limit.  A separate 55-second
+   non-certifying compact two-round search with the shared difference
+   fixed to bit zero was also inconclusive.  These reductions make the
+   next certificate search smaller; they do not prove exclusion.
+
+C.4.  Ideal-permutation transcript bounds
 
    *Generic sponge transcript bounds.* The Lean modules UniformSampler
-   and PH256Transcript formalize a separate security model for the
-   64-byte PH-256 digest.  For any injective permutation, a collision
-   between distinct padded messages whose absorption outputs are
-   included in a transcript implies a return to the initial state or
-   equality of the rate or capacity portions of two distinct states
-   (including the initial state).  A fixed-target preimage requires the
-   target rate among the covered outputs.  Each 512-bit projection class
-   contains exactly 2^512 full states.
+   [PH-UNIFORMSAMPLER] and PH256Transcript [PH256-TRANSCRIPT] formalize
+   a separate security model for the 64-byte PH-256 digest.  For any
+   injective permutation, a collision between distinct padded messages
+   whose absorption outputs are included in a transcript implies a
+   return to the initial state or equality of the rate or capacity
+   portions of two distinct states (including the initial state).  A
+   fixed-target preimage requires the target rate among the covered
+   outputs.  Each 512-bit projection class contains exactly 2^512 full
+   states.
 
    In the explicit model of q uniformly sampled distinct forward outputs
    from the 1024-bit state space, every admissible prefix has the same
@@ -1141,28 +1755,28 @@ Appendix C.  Detailed PH-256 Results
    blocks.
 
    *Adaptive forward and inverse queries.* The separate AdaptiveSampler
-   and PH256MixedTranscript modules extend the ideal argument to
-   deterministic adaptive fresh queries.  A forward query samples an
-   unused output; an inverse query samples an unused input.  Cached
-   responses reuse existing entries.  Only sampled endpoints, not chosen
-   endpoints, enter the monitor, which also contains the initial state.
-   With no projection hit, a sponge absorption path cannot encounter an
-   inverse-created entry: that entry's sampled input would share a
-   capacity with the initial state or a previous reachable forward
-   response.  This implication follows from the actual rate-block XOR
-   semantics.
+   [PH-ADAPTIVESAMPLER] and PH256MixedTranscript [PH256-MIXEDTRANSCRIPT]
+   modules extend the ideal argument to deterministic adaptive fresh
+   queries.  A forward query samples an unused output; an inverse query
+   samples an unused input.  Cached responses reuse existing entries.
+   Only sampled endpoints, not chosen endpoints, enter the monitor,
+   which also contains the initial state.  With no projection hit, a
+   sponge absorption path cannot encounter an inverse-created entry:
+   that entry's sampled input would share a capacity with the initial
+   state or a previous reachable forward response.  This implication
+   follows from the actual rate-block XOR semantics.
 
-   The module PH256Completions verifies the combinatorial basis of lazy
-   uniform permutation sampling: a valid k-entry partial bijection on N
-   states admits precisely falling(N-k,N-k) distinct completion codes.
-   Each code specifies one unique extending bijection.  For any fresh
-   query, all possible next responses have the same completion count,
-   and every compatible complete permutation belongs to exactly one
-   branch.  The adaptive sampling tree counts q fresh responses and
-   assumes valid fresh queries; cached queries reveal no new sampled
-   state.  All absorption edges of winning messages, including the
-   challenge in a second-preimage experiment, must be covered by the
-   transcript.
+   The module PH256Completions [PH256-COMPLETIONS] verifies the
+   combinatorial basis of lazy uniform permutation sampling: a valid
+   k-entry partial bijection on N states admits precisely
+   falling(N-k,N-k) distinct completion codes.  Each code specifies one
+   unique extending bijection.  For any fresh query, all possible next
+   responses have the same completion count, and every compatible
+   complete permutation belongs to exactly one branch.  The adaptive
+   sampling tree counts q fresh responses and assumes valid fresh
+   queries; cached queries reveal no new sampled state.  All absorption
+   edges of winning messages, including the challenge in a second-
+   preimage experiment, must be covered by the transcript.
 
    The collision and covered second-preimage bounds in this two-sided
    ideal experiment remain q(q+1) * 2^512 / (2^1024 - q + 1).  The
@@ -1176,41 +1790,43 @@ Appendix C.  Detailed PH-256 Results
    not imply security of the actual public fixed permutation, which an
    adversary can analyze directly.
 
+C.5.  Restricted capacity analysis
+
    *Constructive capacity collision reduction.*
-   PH256CapacityBridge.actual_capacity_collision proves that a collision
-   in the hidden capacity after absorbing two distinct 64-byte first
-   blocks yields an actual 64-byte PH-256 digest collision.  The
-   construction XORs the difference between the two resulting rate
-   portions into the second block of one message, appends a zero second
-   block to the other, and uses the identical final padding.  Both full
-   absorbed states then coincide.  This result requires no ideal
-   assumption.  In particular, a permutation whose capacity evolution
-   ignores the rate is insufficient even if bijective
+   PH256CapacityBridge.actual_capacity_collision [PH256-CAPACITYBRIDGE]
+   proves that a collision in the hidden capacity after absorbing two
+   distinct 64-byte first blocks yields an actual 64-byte PH-256 digest
+   collision.  The construction XORs the difference between the two
+   resulting rate portions into the second block of one message, appends
+   a zero second block to the other, and uses the identical final
+   padding.  Both full absorbed states then coincide.  This result
+   requires no ideal assumption.  In particular, a permutation whose
+   capacity evolution ignores the rate is insufficient even if bijective
    (capacity_independent_collision).  The theorem identifies an actual
    attack surface, not an exhibited collision of the full-round PH-256
    capacity map.
 
    *Actual restricted capacity-map analysis.* The module
-   PH256CapacitySupport proves a reduced-round weakness without assuming
-   ideal behavior.  For the 64-dimensional first-block plane with only
-   chemical row 6 variable and all other rows zero, the entire output
-   capacity is constant after one round.  By the constructive collision
-   reduction, any distinct first blocks from this plane can be extended
-   to a padded collision of the single-round sponge.  After two rounds
-   the 128 capacity bits in rows 8 and 9 remain constant on this plane.
-   The conservative row mask saturates at three rounds; it gives no
-   full-round exclusion.
+   PH256CapacitySupport [PH256-CAPACITYSUPPORT] proves a reduced-round
+   weakness without assuming ideal behavior.  For the 64-dimensional
+   first-block plane with only chemical row 6 variable and all other
+   rows zero, the entire output capacity is constant after one round.
+   By the constructive collision reduction, any distinct first blocks
+   from this plane can be extended to a padded collision of the single-
+   round sponge.  After two rounds the 128 capacity bits in rows 8 and 9
+   remain constant on this plane.  The conservative row mask saturates
+   at three rounds; it gives no full-round exclusion.
 
-   The exact anchored capacity query in PH256CapacityEncoder allocates a
-   nonzero input, pins all input bits outside a given contiguous rate-
-   bit slice to zero, evaluates the actual round circuit, and requires
-   its capacity to equal the zero input's output capacity.  The zero
-   target uses the proved cached evaluator
-   (PH256CachedPrefix.cachedPrefix_eq).  The theorem
-   capacity_formula_sat maps any actual witness to a satisfying CNF
-   assignment; capacity_certificate transfers checked UNSAT to an
-   anchored capacity exclusion, and actual_capacity_certificate
-   specializes it to all 44 rounds.
+   The exact anchored capacity query in PH256CapacityEncoder
+   [PH256-CAPACITYENCODER] allocates a nonzero input, pins all input
+   bits outside a given contiguous rate-bit slice to zero, evaluates the
+   actual round circuit, and requires its capacity to equal the zero
+   input's output capacity.  The zero target uses the proved cached
+   evaluator (PH256CachedPrefix.cachedPrefix_eq [PH256-CACHEDPREFIX]).
+   The theorem capacity_formula_sat maps any actual witness to a
+   satisfying CNF assignment; capacity_certificate transfers checked
+   UNSAT to an anchored capacity exclusion, and
+   actual_capacity_certificate specializes it to all 44 rounds.
 
    For the full row-6 plane (physical bits 384 through 447) a one-round
    SAT model satisfies every emitted clause; the independent scalar
@@ -1221,21 +1837,22 @@ Appendix C.  Detailed PH-256 Results
    44-round SAT run hit a 128 MiB proof artifact cap without
    establishing SAT or UNSAT.
 
-   A separate verified bit-sliced evaluator (PH256Batched) represents
-   each independent input in one lane of a bit vector.  Its semantics
-   are proved lane by lane for the actual round, and its encoder covers
-   every state in a declared input slice.  A resulting mask equal to 1
-   excludes any nonzero input in that slice from the zero anchor's
-   capacity fiber (actual_batch_slice_certificate).  The compiled
-   verified evaluator and an independent scalar Rust implementation
-   agreed on all 32 disjoint 16-bit first-block slices, or 2,097,120
-   distinct nonzero inputs, at 44 rounds: only the zero lane matches in
-   each slice.  The kernel-only evaluation of the concrete eight-bit
-   checker equality was attempted and timed out after 40 seconds; the
-   larger results are reproducible executions of the verified evaluator
-   with independent cross-checks, not closed kernel-only numerical
-   theorems.  The principal semantic and transfer theorems have only the
-   standard Lean logical axioms.
+   A separate verified bit-sliced evaluator (PH256Batched
+   [PH256-BATCHED]) represents each independent input in one lane of a
+   bit vector.  Its semantics are proved lane by lane for the actual
+   round, and its encoder covers every state in a declared input slice.
+   A resulting mask equal to 1 excludes any nonzero input in that slice
+   from the zero anchor's capacity fiber
+   (actual_batch_slice_certificate).  The compiled verified evaluator
+   and an independent scalar Rust implementation agreed on all 32
+   disjoint 16-bit first-block slices, or 2,097,120 distinct nonzero
+   inputs, at 44 rounds: only the zero lane matches in each slice.  The
+   kernel-only evaluation of the concrete eight-bit checker equality was
+   attempted and timed out after 40 seconds; the larger results are
+   reproducible executions of the verified evaluator with independent
+   cross-checks, not closed kernel-only numerical theorems.  The
+   principal semantic and transfer theorems have only the standard Lean
+   logical axioms.
 
    These are zero-anchored restricted-domain results.  They do not
    exclude matches between two arbitrary nonzero first blocks, or
@@ -1243,11 +1860,11 @@ Appendix C.  Detailed PH-256 Results
    establish a classical security level.
 
    *Arbitrary-pair restricted capacity separation.* The module
-   PH256CapacityPair removes the zero anchor by allocating two separate
-   input states, pinning each outside its declared rate slice, requiring
-   distinctness, evaluating the two exact prefixes, and equating their
-   512 output capacity bits.  The theorem pair_formula_sat gives
-   semantic-to-CNF coverage; pair_certificate and
+   PH256CapacityPair [PH256-CAPACITYPAIR] removes the zero anchor by
+   allocating two separate input states, pinning each outside its
+   declared rate slice, requiring distinctness, evaluating the two exact
+   prefixes, and equating their 512 output capacity bits.  The theorem
+   pair_formula_sat gives semantic-to-CNF coverage; pair_certificate and
    actual_pair_certificate transfer checked UNSAT certificates to
    equality of any two inputs with equal capacity in the stated
    restricted domains.
@@ -1261,14 +1878,15 @@ Appendix C.  Detailed PH-256 Results
    The two-round arbitrary-pair query for the entire 64-bit row-6 plane
    hit a 128 MiB proof artifact cap; no result is claimed.
 
-   The verified batch method is extended in PH256CapacityFingerprint:
-   for each lane it reads a physical 64-bit capacity row and sorts the
-   resulting values.  The theorem strictCheck_nodup verifies that an
-   adjacent-distinct check on the sorted sequence implies the original
-   sequence has no duplicates.  Equal complete capacities necessarily
-   imply equal physical rows. actual_union_certificate extends this to
-   arbitrary pairs anywhere in the union of declared input slices, not
-   just zero-anchored or within-slice comparisons.
+   The verified batch method is extended in PH256CapacityFingerprint
+   [PH256-CAPACITYFINGERPRINT]: for each lane it reads a physical 64-bit
+   capacity row and sorts the resulting values.  The theorem
+   strictCheck_nodup verifies that an adjacent-distinct check on the
+   sorted sequence implies the original sequence has no duplicates.
+   Equal complete capacities necessarily imply equal physical rows.
+   actual_union_certificate extends this to arbitrary pairs anywhere in
+   the union of declared input slices, not just zero-anchored or within-
+   slice comparisons.
 
    The compiled verified checker and scalar Rust independently found
    that all 2,097,121 states in the union of the 32 disjoint 16-bit rate
@@ -1290,12 +1908,12 @@ Appendix C.  Detailed PH-256 Results
    remaining triangular capacity-row updates, equality of the final
    capacities is equivalent to equality of the post-Hunt capacity with
    only the row-0 leak into row 15 applied.
-   PH256CapacityTail.capacity_tail_iff proves both directions;
-   cutPrefix_witness, cut_formula_sat, and cut_certificate transfer this
-   equivalence to the actual exact SAT query.  The original pair
-   generator is preserved; the cut generator uses the same earlier round
-   circuits and one final linear-row update instead of the full last
-   tail.
+   PH256CapacityTail.capacity_tail_iff [PH256-CAPACITYTAIL] proves both
+   directions; cutPrefix_witness, cut_formula_sat, and cut_certificate
+   transfer this equivalence to the actual exact SAT query.  The
+   original pair generator is preserved; the cut generator uses the same
+   earlier round circuits and one final linear-row update instead of the
+   full last tail.
 
    For the two-round eight-bit pair query this removes 7936 variables
    and 31744 clauses (44032 to 36096, and 156657 to 124913).  The one-
@@ -1306,16 +1924,17 @@ Appendix C.  Detailed PH-256 Results
    not establish a bound for unexamined inputs.
 
    *Constant-folded exact capacity queries.* The generic FoldedCircuit
-   compiler shares a false literal and its true negation.  It folds
-   constant inputs and equal/opposite signed-literal identities before
-   allocating AND or XOR gates.  The proofs of the satisfying extension
-   preserve the constant literal and every previously allocated
-   variable.  The module PH256Folded extends this to the actual round,
-   including React, Hunt, each sequential leak and spread update,
-   constants, and the reduced final capacity cut.  The original model-
-   input variables remain available for independent witness extraction;
-   fixed input bits additionally share the false literal in the
-   computation.  PH256FoldedPair.folded_formula_sat and
+   [PH-FOLDEDCIRCUIT] compiler shares a false literal and its true
+   negation.  It folds constant inputs and equal/opposite signed-literal
+   identities before allocating AND or XOR gates.  The proofs of the
+   satisfying extension preserve the constant literal and every
+   previously allocated variable.  The module PH256Folded [PH256-FOLDED]
+   extends this to the actual round, including React, Hunt, each
+   sequential leak and spread update, constants, and the reduced final
+   capacity cut.  The original model-input variables remain available
+   for independent witness extraction; fixed input bits additionally
+   share the false literal in the computation.
+   PH256FoldedPair.folded_formula_sat [PH256-FOLDEDPAIR] and
    folded_certificate provide actual semantic coverage and checked-UNSAT
    transfer for the folded pair generator.
 
@@ -1330,14 +1949,14 @@ Appendix C.  Detailed PH-256 Results
    rounds remain inconclusive at the 128 MiB proof cap.
 
    *Shared-base single-bit capacity differentials.* PH256FoldedDiff
-   evaluates an arbitrary base on a specified rate slice and its
-   companion with a specified bit flipped.  The two states share every
-   input literal except for the negation at that bit, and the actual
-   capacity comparison is encoded using the exact folded final cut.  At
-   one round, a SAT witness independently gives a padded collision.  All
-   64 direction-specific two-round queries with all 64 bits of row 6
-   free were UNSAT, with each LRAT proof checked against the generated
-   formula.  The largest certificate is 183314 bytes.
+   [PH256-FOLDEDDIFF] evaluates an arbitrary base on a specified rate
+   slice and its companion with a specified bit flipped.  The two states
+   share every input literal except for the negation at that bit, and
+   the actual capacity comparison is encoded using the exact folded
+   final cut.  At one round, a SAT witness independently gives a padded
+   collision.  All 64 direction-specific two-round queries with all 64
+   bits of row 6 free were UNSAT, with each LRAT proof checked against
+   the generated formula.  The largest certificate is 183314 bytes.
    row6_onebit_certificates transfers the 64 checked premises to every
    single-bit neighbor pair on the row-6 plane.  This excludes capacity
    collisions for all 2^69 unordered single-bit-neighbor pairs in that
@@ -1347,18 +1966,45 @@ Appendix C.  Detailed PH-256 Results
    not a bound on arbitrary endpoint differences or on the full-round
    hash security.
 
+   *Aggregate capacity-fiber packing.* The shared-base encoder also
+   accepts a finite mask of physical bit indices.  Mask.diff_formula_sat
+   transfers every semantic collision to the exact CNF;
+   Mask.formula_perm proves that reordering the mask does not change the
+   formula.  For every capacity value on the two-round row-6 plane, let
+   F be the fiber of all 64-bit inputs with that value.  If every one-
+   bit and two-bit direction excludes a capacity collision, distinct
+   members of F have Hamming distance at least three.  The 65 points at
+   distance zero or one from each member are pairwise disjoint across
+   members.  The theorem PH256CapacityPacking.row6_unordered_bound
+   [PH256-CAPACITYPACKING] formalizes the result: 65 * |F| <= 2^64.  All
+   64 singleton and 2016 unordered two-bit certificates were
+   independently LRAT-checked on their exact formulas, covering 2080 *
+   2^63 unordered neighbor pairs.  The two-bit sweep was completed in
+   two bounded sequential ranges (1714 and 302 queries, about 353
+   seconds combined, with a 16 MiB per-proof cap).  The theorem
+   row6_uniform_pair_bound sums over all base inputs: 65 times the
+   number of ordered capacity-equal pairs, including the diagonal, is at
+   most 2^128.  This gives a collision probability of at most 1/65 for
+   independently uniform inputs restricted to the two-round row-6 plane,
+   not an adversarial work factor.  The certificate premises are checked
+   by regenerating the exact queries and independently verifying their
+   LRAT proofs.  Neither the packing argument nor the restricted checks
+   establishes a security bound for the actual 44-round sponge.
+
+C.6.  Computational security scope
+
    *Scope of a concrete computational security claim.* For any
    deterministic n-byte digest, more than n bytes of message input
    cannot map injectively into the n-byte digest space.
-   PH256SecurityScope.finite_output_collision proves the counting
-   statement for every n using exact finite enumerations.  For PH-256's
-   64-byte digest, there exist two distinct 65-byte inputs with equal
-   digests.  No colliding values were computed by this argument.
-   constant_advice_wins formalizes the resulting limitation: an
-   unconstrained non-uniform strategy with arbitrary advice specific to
-   this fixed hash can win by a constant output.  This is a general
-   limitation of fixed public hashes, not a cryptanalytic break of PH-
-   256.
+   PH256SecurityScope.finite_output_collision [PH256-SECURITYSCOPE]
+   proves the counting statement for every n using exact finite
+   enumerations.  For PH-256's 64-byte digest, there exist two distinct
+   65-byte inputs with equal digests.  No colliding values were computed
+   by this argument. constant_advice_wins formalizes the resulting
+   limitation: an unconstrained non-uniform strategy with arbitrary
+   advice specific to this fixed hash can win by a constant output.
+   This is a general limitation of fixed public hashes, not a
+   cryptanalytic break of PH-256.
 
    The concrete-to-ideal security bridge now separates the unproved
    computational hypothesis from the arithmetic.  Let q be the number of
@@ -1388,12 +2034,12 @@ Appendix C.  Detailed PH-256 Results
    conditional theorem identifies that missing hypothesis explicitly.
 
    *Resource accounting and the quantifier for fixed hashes.* The
-   PH256WorkModel interface separately accounts for description,
-   preparation, execution and output costs.  The problem with a
-   universal lower bound for one fixed public compressing hash persists
-   even if those costs are charged: the universally quantified program
-   descriptions may already contain a precomputed collision.  The
-   theorem fixed_instance_obstruction is parameterized by a machine-
+   PH256WorkModel [PH256-WORKMODEL] interface separately accounts for
+   description, preparation, execution and output costs.  The problem
+   with a universal lower bound for one fixed public compressing hash
+   persists even if those costs are charged: the universally quantified
+   program descriptions may already contain a precomputed collision.
+   The theorem fixed_instance_obstruction is parameterized by a machine-
    specific literal-output overhead K.  In a model allowing a constant
    program of cost at most K plus twice its literal bit length, there
    exists a winning description of cost at most K+2080 for the two
@@ -1436,75 +2082,16 @@ Appendix C.  Detailed PH-256 Results
    (row6_second_range).  Neither restricted result establishes an
    adversarial work factor for the full hash.
 
-   *Aggregate capacity-fiber packing.* The shared-base encoder also
-   accepts a finite mask of physical bit indices.  Mask.diff_formula_sat
-   transfers every semantic collision to the exact CNF;
-   Mask.formula_perm proves that reordering the mask does not change the
-   formula.  For every capacity value on the two-round row-6 plane, let
-   F be the fiber of all 64-bit inputs with that value.  If every one-
-   bit and two-bit direction excludes a capacity collision, distinct
-   members of F have Hamming distance at least three.  The 65 points at
-   distance zero or one from each member are pairwise disjoint across
-   members.  The theorem PH256CapacityPacking.row6_unordered_bound
-   formalizes the result: 65 * |F| <= 2^64.  All 64 singleton and 2016
-   unordered two-bit certificates were independently LRAT-checked on
-   their exact formulas, covering 2080 * 2^63 unordered neighbor pairs.
-   The two-bit sweep was completed in two bounded sequential ranges
-   (1714 and 302 queries, about 353 seconds combined, with a 16 MiB per-
-   proof cap).  The theorem row6_uniform_pair_bound sums over all base
-   inputs: 65 times the number of ordered capacity-equal pairs,
-   including the diagonal, is at most 2^128.  This gives a collision
-   probability of at most 1/65 for independently uniform inputs
-   restricted to the two-round row-6 plane, not an adversarial work
-   factor.  The certificate premises are checked by regenerating the
-   exact queries and independently verifying their LRAT proofs.  Neither
-   the packing argument nor the restricted checks establishes a security
-   bound for the actual 44-round sponge.
-
-   *Lossless projection-query reductions.* The five witness labels may
-   be permuted without changing their shared nonzero difference,
-   projection or endpoint.  For states with the same retained bits, the
-   unsigned rank of the 258 omitted bits distinguishes every distinct
-   state. sort_witness (Security/PH256ProjectionOrder.lean) proves that
-   every witness has a strictly increasing omitted-rank representative.
-   The ordered generator replaces ten full-state pairwise distinctness
-   checks with four adjacent exact Boolean comparisons, proved using the
-   rank recurrence.  It retains all projection and endpoint constraints.
-   ordered_formula_sat transports every actual witness to this reduced
-   formula.
-
-   The compact generator additionally allocates one copy of the common
-   766 retained bits, five copies of the 258 omitted bits, and the
-   shared 1024-bit difference, for 3080 input variables instead of 6144.
-   The proof compactBlock_witness verifies the aliasing, including the
-   boundary coordinates, and compact_formula_sat composes it with the
-   ordered proof. ordered_target256_certificate and
-   compact_target256_certificate transfer a checked unpinned UNSAT
-   certificate of either reduced formula to the same 2^-256 actual
-   endpoint differential bound; the premises at full rounds remain
-   unproved.  These theorems do not introduce an assumption about
-   independence or round constants.
-
-   For an unpinned one-round query the compact generator reduces the
-   formula from 129024 to 119852 variables and from 470011 to 442477
-   clauses.  Both variants pass the original pinned SAT and checked two-
-   round LRAT regressions.  The ordered and compact one-round unpinned
-   SAT models have been checked against all clauses and independently
-   against the scalar implementation, including strict ordered ranks.
-   Two-round proof-producing experiments on both variants remained
-   inconclusive at the 128 MiB proof-file limit.  A separate 55-second
-   non-certifying compact two-round search with the shared difference
-   fixed to bit zero was also inconclusive.  These reductions make the
-   next certificate search smaller; they do not prove exclusion.
+C.7.  Signed linear composition
 
    *PH-256 exact signed composition.* Walsh orthogonality for the real
-   1024-bit state and mask enumeration is verified in Security/
-   PH256Composition.lean.  The actual coefficient of a composition is
-   the sum of products of signed component coefficients over all
+   1024-bit state and mask enumeration is verified in
+   [PH256-COMPOSITION].  The actual coefficient of a composition is the
+   sum of products of signed component coefficients over all
    intermediate masks (ph256_exact_walsh_comp).  The exact whole-Hunt
    signed numerator itself factors into 64 sixteen-chemical coefficients
-   after the bijective seen and aligned coordinate changes (Security/
-   PH256HuntLinear.lean, hunt_exact).  The sign accounts for gate 1
+   after the bijective seen and aligned coordinate changes
+   ([PH256-HUNTLINEAR], hunt_exact).  The sign accounts for gate 1
    through the input mask on row 15, and all other gate outputs through
    the output masks on their prey rows, including both writes to row 12.
    This is a whole-layer endpoint coefficient, not the product of eight
@@ -1529,9 +2116,11 @@ Appendix C.  Detailed PH-256 Results
    (grouped_contribution_bound).  That is not the bound on the sum of
    all such terms.
 
-   None of these PH-256 results establishes strong conditional round
-   probabilities, multi-round differential or linear hull bounds, the
-   solver encoding, or the 256-bit security target.
+   These results do not establish strong conditional round probabilities
+   or numerical multi-round differential or linear hull bounds
+   sufficient for the 256-bit security target.  Semantic-to-CNF coverage
+   and checked certificate transfer are proved for the Lean generator;
+   universal equivalence of the Rust encoder remains open.
 
 Appendix D.  Detailed PH-32 Results
 
@@ -1802,7 +2391,7 @@ D.2.2.  How It Is Proven
        of the 4 start rounds.
 
    3.  *A check.* The bounds are Lean theorems stated directly about
-       Lean's definition of a trail (Trail.lean, LinTrail.lean) and
+       Lean's definition of a trail ([PH32-TRAIL], [PH32-LINTRAIL]) and
        decided by bv_decide, whose translation to a formula and proof
        checker are verified in Lean.  As a second, separate check, the
        solver is also run on a formula: neither the solver nor the
@@ -1812,29 +2401,21 @@ D.2.2.  How It Is Proven
        Lean's formula with verifyCert, the checker behind Lean's
        bv_decide tactic, whose soundness is proven in Lean.
 
-     +=============================+==============+=================+
-     | Certificate                 | Start rounds | Checked in Lean |
-     +=============================+==============+=================+
-     | 3-round differential trails | all 4        | yes             |
-     | weigh at least 26 bits      |              |                 |
-     +-----------------------------+--------------+-----------------+
-     | 3-round linear trails weigh | all 4        | yes             |
-     | at least 26 bits            |              |                 |
-     +-----------------------------+--------------+-----------------+
-     | 4-round differential trails | all 4        | yes             |
-     | weigh at least 40 bits      |              |                 |
-     +-----------------------------+--------------+-----------------+
-     | 4-round linear trails weigh | all 4        | yes             |
-     | at least 38 bits            |              |                 |
-     +-----------------------------+--------------+-----------------+
-     | 2-round differential trails | all 4        | yes             |
-     | weigh at least 15 bits      |              |                 |
-     +-----------------------------+--------------+-----------------+
-     | 2-round linear trails weigh | all 4        | yes             |
-     | at least 12 bits            |              |                 |
-     +-----------------------------+--------------+-----------------+
+   Each of the six certificates covers all four start rounds and has
+   been checked in Lean.
 
-                     Table 11: Certificates for PH-32
+         +==================+====================+===============+
+         | Number of rounds | Differential model | Linear model  |
+         |                  | weight (bits)      | weight (bits) |
+         +==================+====================+===============+
+         | 2                | at least 15        | at least 12   |
+         +------------------+--------------------+---------------+
+         | 3                | at least 26        | at least 26   |
+         +------------------+--------------------+---------------+
+         | 4                | at least 40        | at least 38   |
+         +------------------+--------------------+---------------+
+
+               Table 11: Certified PH-32 model weight bounds
 
    The 4-round bounds carry the argument; the 2-round and 3-round bounds
    are separate results.  When searching for a bound, the tool adds
@@ -1849,174 +2430,63 @@ D.2.2.  How It Is Proven
 
 D.2.3.  Other Lean Theorems
 
-   Twenty-eight more statements about PH-32 are Lean theorems:
+   Twenty-eight further statements about PH-32 are Lean theorems.  The
+   complete theorem statements and proofs are available in the Lean
+   source [PH-PROOF-DIRECTORY].  The following summarizes their scope.
 
-    +==================================+==============================+
-    | Statement                        | Theorem                      |
-    +==================================+==============================+
-    | The permutation is a bijection,  | permuteInv_permute,          |
-    | with an explicit inverse         | permute_permuteInv           |
-    +----------------------------------+------------------------------+
-    | Leak, spread and add constant    | leakStep_xor,                |
-    | map an input difference to one   | spreadStep_xor,              |
-    | fixed output difference,         | addConstant_xor              |
-    | whatever the state               |                              |
-    +----------------------------------+------------------------------+
-    | Leak and spread map an output    | leakStep_dot,                |
-    | mask to one fixed input mask,    | spreadStep_dot,              |
-    | whatever the state; add constant | addConstant_dot              |
-    | keeps the mask and only fixes    |                              |
-    | the sign                         |                              |
-    +----------------------------------+------------------------------+
-    | If every 3 consecutive rounds of | weight_44, weight_15         |
-    | a trail weigh at least 26 bits,  |                              |
-    | the 44 rounds weigh at least 364 |                              |
-    | bits, and any 15 rounds more     |                              |
-    | than 128                         |                              |
-    +----------------------------------+------------------------------+
-    | If every 4 consecutive rounds of | weight_44_from4              |
-    | a trail weigh at least 38 bits,  |                              |
-    | the 44 rounds weigh at least 418 |                              |
-    | bits                             |                              |
-    +----------------------------------+------------------------------+
-    | In every round, each of the 15   | constants_break_translations |
-    | nonzero moves of the grid        |                              |
-    | changes the round constant       |                              |
-    +----------------------------------+------------------------------+
-    | Two hunts of one round can       | hunt_dependence              |
-    | depend on each other: a case     |                              |
-    | where two active gates cost 1    |                              |
-    | bit together                     |                              |
-    +----------------------------------+------------------------------+
-    | React is kappa applied to each   | react_cell                   |
-    | of the 16 cells                  |                              |
-    +----------------------------------+------------------------------+
-    | Every pair of inputs follows a   | real_trail                   |
-    | differential trail the model     |                              |
-    | allows, over any number of       |                              |
-    | rounds from any start round      |                              |
-    +----------------------------------+------------------------------+
-    | Every 2-round differential trail | two_rounds, three_rounds     |
-    | the model allows weighs at least |                              |
-    | 15 bits, and every 3-round one   |                              |
-    | at least 26, for every start     |                              |
-    | round                            |                              |
-    +----------------------------------+------------------------------+
-    | For every state and every        | permutation_bound            |
-    | nonzero difference, the trail    |                              |
-    | the pair follows through the 44  |                              |
-    | rounds weighs at least 379 bits  |                              |
-    | in the model                     |                              |
-    +----------------------------------+------------------------------+
-    | Every 4-round differential trail | four_rounds                  |
-    | the model allows weighs at least |                              |
-    | 40 bits, for every start round   |                              |
-    +----------------------------------+------------------------------+
-    | For every state and every        | permutation_bound4           |
-    | nonzero difference, the trail    |                              |
-    | the pair follows through the 44  |                              |
-    | rounds weighs at least 440 bits  |                              |
-    | in the model: 11 groups of 4     |                              |
-    | rounds                           |                              |
-    +----------------------------------+------------------------------+
-    | Every 2-round linear trail the   | lin_two_rounds,              |
-    | model allows weighs at least 12  | lin_three_rounds             |
-    | bits, and every 3-round one at   |                              |
-    | least 26, for every start round  |                              |
-    +----------------------------------+------------------------------+
-    | Every linear trail through the   | lin_permutation_bound        |
-    | 44 rounds that the model allows, |                              |
-    | with a nonzero mask going in,    |                              |
-    | weighs at least 376 bits         |                              |
-    +----------------------------------+------------------------------+
-    | Every 4-round linear trail the   | lin_four_rounds              |
-    | model allows weighs at least 38  |                              |
-    | bits, for every start round      |                              |
-    +----------------------------------+------------------------------+
-    | Every linear trail through the   | lin_permutation_bound4       |
-    | 44 rounds that the model allows, |                              |
-    | with a nonzero mask going in,    |                              |
-    | weighs at least 418 bits: 11     |                              |
-    | groups of 4 rounds               |                              |
-    +----------------------------------+------------------------------+
-    | Padding is one-to-one: two       | pad_injective                |
-    | different messages never have    |                              |
-    | the same padded form             |                              |
-    +----------------------------------+------------------------------+
-    | Two different messages that      | absorb_collision,            |
-    | leave the sponge in the same     | message_collision            |
-    | state after absorbing: earlier,  |                              |
-    | the two runs were in different   |                              |
-    | states with the same capacity    |                              |
-    | part, or one run was back in the |                              |
-    | starting state                   |                              |
-    +----------------------------------+------------------------------+
-    | As polynomials in the input      | one_round, two_rounds_degree |
-    | bits, every output bit of one    |                              |
-    | round has degree at most 12, and |                              |
-    | of two rounds in a row at most   |                              |
-    | 108, for every start round       |                              |
-    +----------------------------------+------------------------------+
-    | A function of degree at most d   | zero_sum,                    |
-    | sums to zero over any d + 1      | two_rounds_zero_sum          |
-    | directions; so the outputs of    |                              |
-    | two rounds sum to zero over any  |                              |
-    | 109 directions                   |                              |
-    +----------------------------------+------------------------------+
-    | Inside-out zero sums over 4      | inside_out                   |
-    | rounds: for every start round,   |                              |
-    | middle state and 42 directions   |                              |
-    | that change only rows 3, 5 and   |                              |
-    | 7, the inputs two rounds before  |                              |
-    | and the outputs two rounds after |                              |
-    | the 2^42 middle states both sum  |                              |
-    | to zero in every row.  The       |                              |
-    | degree rules bound two rounds    |                              |
-    | forwards by 41 from those rows,  |                              |
-    | and two rounds backwards by 35   |                              |
-    | (kappa's inverse has degree 5)   |                              |
-    +----------------------------------+------------------------------+
-    | For every start round, every set | integral_seven               |
-    | of 127 active input bits (all    |                              |
-    | but one) and every output bit, a |                              |
-    | 7-round division trail joins     |                              |
-    | them, in the conventional bit-   |                              |
-    | based division property: kappa   |                              |
-    | and the hunts by their           |                              |
-    | polynomials, leak and spread by  |                              |
-    | invertible submatrices.  Checked |                              |
-    | by native_decide; the trails     |                              |
-    | come from tools/integral.py      |                              |
-    +----------------------------------+------------------------------+
-    | A round of a linear trail that   | refused                      |
-    | the model refuses has a step     |                              |
-    | with correlation exactly zero:   |                              |
-    | React, or one of the four hunts  |                              |
-    +----------------------------------+------------------------------+
-    | A differential Hunt step the     | follows_iff, fixed_count     |
-    | model allows is followed by      |                              |
-    | exactly the states with certain  |                              |
-    | bits fixed, as many bits as the  |                              |
-    | model charges (gates with a      |                              |
-    | difference, less tied pairs)     |                              |
-    +----------------------------------+------------------------------+
-    | A state follows a differential   | react_follows_iff,           |
-    | React step exactly when each of  | cell_count                   |
-    | its 16 cells does, and a cell    |                              |
-    | with a difference is followed by |                              |
-    | at most 56 of its 256 values     |                              |
-    +----------------------------------+------------------------------+
-    | kappa keeps a cell active on     | diff_active_iff,             |
-    | both sides, for differences and  | lin_active_iff               |
-    | for masks                        |                              |
-    +----------------------------------+------------------------------+
-    | A hunt's AND gate costs an       | gate_diff, gate_cor          |
-    | active differential at least 1   |                              |
-    | bit and has correlation exactly  |                              |
-    | 1/2 (2 bits)                     |                              |
-    +----------------------------------+------------------------------+
+   *  *Permutation and symmetry.* The permutation has an explicit
+      inverse.  React applies kappa independently to each of the 16
+      cells.  Every nonzero grid translation (all 15) changes the round
+      constant in every round.
 
-                    Table 12: Lean theorems about PH-32
+   *  *Differential and linear propagation.* Leak, Spread, and Add
+      Constant map an input difference to a fixed output difference
+      independent of the state.  Leak and Spread also map an output mask
+      to a fixed input mask; Add Constant preserves the mask and
+      determines its sign.  Kappa preserves cell activity for
+      differences and masks.  A Hunt AND gate charges an active
+      differential at least one bit and has correlation 1/2 (two bits);
+      two tied active gates can cost one bit together.  For an admitted
+      differential Hunt step the count of states is exact, with as many
+      fixed bits as the number of active gates less tied pairs.  React
+      differences factor over the 16 cells; an active cell has at most
+      56 of its 256 values following an admitted step.
+
+   *  *Model trail bounds.* Every pair of inputs follows an admitted
+      differential trail for any number of rounds and any starting
+      round.  The bounds of Table 11 apply at every start.  If every
+      three-round window weighs at least 26 bits, the 44-round trail
+      weighs at least 364 bits and a 15-round trail more than 128.  The
+      stronger 44-round differential bounds are 379 bits and, using
+      eleven four-round groups, 440 bits for every nonzero difference.
+      An admitted nonzero-input linear trail has a 44-round bound of 376
+      bits, strengthened to 418 by the four-round bound of 38.  A round
+      rejected by the basic linear model has a zero-correlation local
+      step in React or one of the four hunts.  These are model bounds,
+      not accumulated actual probability exponents.
+
+   *  *Sponge structure.* Padding is injective.  If two distinct
+      messages produce the same full state after absorption, their runs
+      previously had distinct states with the same capacity part, or a
+      return to the initial state.
+
+   *  *Algebraic degree and integral results.* Every output bit has
+      degree at most 12 after one round and 108 after two, for every
+      start.  A function of degree at most d has a zero sum over any d+1
+      directions, so the two-round outputs sum to zero over any 109
+      directions.  The checked inside-out result applies for any
+      starting round and middle state: over 2^42 states spanning 42
+      directions confined to rows 3, 5, and 7, both the inputs two
+      rounds earlier and the outputs two rounds later sum to zero in
+      every row.  The degree bounds for those directions are 41 forward
+      and 35 backward (kappa's inverse has degree 5).  For every
+      starting round, every set of 127 active input bits, and every
+      output bit, a seven-round division trail connects them.  The
+      method uses the local polynomials of kappa and Hunt and invertible
+      submatrices of the linear layers.  Its finite search results are
+      generated by the integral-analysis tool [PH-INTEGRAL] and checked
+      using native_decide.  This is a result about the method, not proof
+      that integrals cease to exist.
 
    Most of these use a SAT solver (bv_decide) or compiled evaluation
    (native_decide) inside Lean; the round-count arithmetic does not.
@@ -2170,43 +2640,35 @@ D.3.  Evidence From Experiments
    experiment that finds nothing shows only that this experiment found
    nothing.
 
-   +===================+===============================================+
-   | Experiment        | What was observed                             |
-   +===================+===============================================+
-   | Avalanche: flip   | After 2 rounds every output bit depends on    |
-   | one input bit,    | every input bit.  From 3 rounds on, every     |
-   | 2^16 states per   | flip rate is within 5 standard deviations of  |
-   | bit               | 1/2.                                          |
-   +-------------------+-----------------------------------------------+
-   | Differential      | The lightest real trail found weighs 16.2     |
-   | trails, 2         | bits.  Its differential was measured at 2^-   |
-   | rounds (proven    | 16.15 over 2^30 pairs.                        |
-   | bound: 15 bits)   |                                               |
-   +-------------------+-----------------------------------------------+
-   | Differential      | The lightest real trail found weighs 40.7     |
-   | trails, 3         | bits.  Its differential was measured at about |
-   | rounds (proven    | 2^-40.8 over 2^32 pairs.                      |
-   | bound: 26 bits)   |                                               |
-   +-------------------+-----------------------------------------------+
-   | Zero sums: XOR    | Started from the input, the sum is zero after |
-   | of the outputs    | 2 rounds and not after 3.  Started from a     |
-   | over a set of     | middle state, all 128 bits sum to zero across |
-   | 2^16 to 2^24      | 3 rounds, and all output bits and 55 input    |
-   | inputs            | bits across 4.  Nothing was seen at 5 rounds. |
-   +-------------------+-----------------------------------------------+
-   | Preimage with a   | Solved at once for 1 round.  Not solved in    |
-   | SAT solver: a     | 600 seconds for 2 rounds.                     |
-   | 7-byte message    |                                               |
-   | from 8 bytes of   |                                               |
-   | output            |                                               |
-   +-------------------+-----------------------------------------------+
-   | Collision with    | Solved at once for 1 round, giving a real     |
-   | a SAT solver:     | collision of the 1-round hash.  Not solved in |
-   | two one-block     | 600 seconds for 2 rounds.                     |
-   | messages          |                                               |
-   +-------------------+-----------------------------------------------+
+   The experiments produced the following observations:
 
-                                  Table 13
+   *Avalanche.* With one input bit flipped and 2^16 states tested per
+   bit, every output bit exhibited dependence on every input bit after
+   two rounds.  From three rounds onward, all measured flip rates were
+   within five standard deviations of 1/2.
+
+   *Differential trails.* The lightest real two-round trail found had a
+   weight of 16.2 bits; its differential was measured at 2^-16.15 over
+   2^30 pairs.  The corresponding three-round trail had a weight of 40.7
+   bits, with a reported estimate of approximately 2^-40.8 over 2^32
+   pairs.  These are the recorded experimental values, not proofs of
+   minimal actual weight or a bound on the aggregate differential.  The
+   proven model lower bounds are 15 and 26 bits for two and three
+   rounds.
+
+   *Zero sums.* In sets of 2^16 to 2^24 inputs, XOR sums starting at the
+   input vanished after two rounds but not after three.  Starting from a
+   middle state, all 128 bits summed to zero across three rounds; all
+   output bits and 55 input bits summed to zero across four.  No result
+   was observed at five rounds.
+
+   *Preimages and collisions.* In the reported SAT experiments, finding
+   a seven-byte message from eight bytes of output succeeded immediately
+   for one round; no solution was found for two rounds within 600
+   seconds.  The two-one-block-message experiment likewise produced a
+   collision for the one-round hash; no solution was found for two
+   rounds within 600 seconds.  Those timeouts do not establish
+   impossibility.
 
    What this adds to Appendix D.2:
 
@@ -2250,48 +2712,35 @@ D.4.  Paths of Attack
    first n of the 44, with the real constants, unless an attack starts
    in the middle.
 
-   +==============+==========================+=========================+
-   | Route        | Best known (proven P,    | Open question           |
-   |              | tested T)                |                         |
-   +==============+==========================+=========================+
-   | Generic      | About 2^32 calls, at any | Nothing to find:        |
-   | collision    | number of rounds: the    | this is the design's    |
-   |              | capacity is 64 bits.     | stated limit.           |
-   +--------------+--------------------------+-------------------------+
-   | Zero sums    | 4 rounds from the middle | 5 rounds; sets          |
-   | and          | with 2^42 states (P9).   | smaller than 2^42.      |
-   | integrals    | Measured: the forward    |                         |
-   |              | half vanishes from 2^15  |                         |
-   |              | states.                  |                         |
-   +--------------+--------------------------+-------------------------+
-   | Differential | Real trails: 16.2 bits   | A real 3-round trail    |
-   |              | over 2 rounds, 40.7 over | of 26 to 36 bits is     |
-   |              | 3 (T2).  Model bounds:   | not excluded.           |
-   |              | 15, 26, 40 bits over 2,  | Clustering of trails    |
-   |              | 3, 4 rounds (P2).        | (A3).                   |
-   +--------------+--------------------------+-------------------------+
-   | Linear       | Model bounds: 12, 26, 38 | Real linear trails;     |
-   |              | bits over 2, 3, 4 rounds | linear hulls (A3).      |
-   |              | (P3).  No real linear    |                         |
-   |              | trail was searched.      |                         |
-   +--------------+--------------------------+-------------------------+
-   | Collision of | SAT solver: 1 round at   | 2 to 4 rounds, with     |
-   | the hash     | once, 2 rounds not in    | a differential that     |
-   |              | 600 s (T3).              | starts in the rate      |
-   |              |                          | and ends with no        |
-   |              |                          | difference in the       |
-   |              |                          | capacity.               |
-   +--------------+--------------------------+-------------------------+
-   | Preimage     | SAT solver: 1 round at   | Meet-in-the-middle:     |
-   |              | once, 2 rounds not in    | the permutation is      |
-   |              | 600 s (T3).              | easy to invert.         |
-   +--------------+--------------------------+-------------------------+
-   | Symmetry and | The constants break      | Other symmetries;       |
-   | invariants   | every translation of the | invariant subspaces.    |
-   |              | grid (P6).               |                         |
-   +--------------+--------------------------+-------------------------+
+   *Generic collision target.* The 64-bit capacity gives the generic
+   birthday scale of about 2^32 calls, independent of the number of
+   rounds.  This is the stated generic target, not a proven lower bound
+   for PH-32.
 
-                    Table 14: Routes of attack on PH-32
+   *Zero sums and integrals.* The four-round inside-out result uses 2^42
+   middle states (P9); measured forward sums vanish on sets of 2^15
+   states.  Five-round results and four-round results on smaller sets
+   remain open.
+
+   *Differential and linear analysis.* The tested real differential
+   trail weights were 16.2 and 40.7 bits for two and three rounds (T2);
+   the model lower bounds for two, three, and four rounds are 15, 26,
+   and 40 bits (P2).  A real three-round trail of 26 to 36 bits is not
+   excluded, and clustering remains open (A3).  The corresponding linear
+   model bounds are 12, 26, and 38 bits (P3).  Real linear trails were
+   not searched; real trail and linear hull bounds remain open (A3).
+
+   *Reduced-round hash security.* The one-round SAT collision and
+   preimage results and the inconclusive two-round 600-second
+   experiments are reported in Appendix D.3 (T3).  Collision resistance
+   across two to four rounds, including the previously stated rate-to-
+   capacity differential question, remains open.  The relevance of meet-
+   in-the-middle analysis to the easily invertible permutation also
+   remains open.
+
+   *Symmetries and invariants.* All nonzero translations are broken by
+   the round constants (P6).  Other symmetries and invariant subspaces
+   have not been excluded.
 
    Features of the design an attacker may use:
 
@@ -2332,23 +2781,30 @@ D.4.  Paths of Attack
 
    Where to start, from the repository [REPO]:
 
-   *  the reference code rust/src/lib.rs (permutation, inverse, sponge)
-      and the Lean model lean/PheroHash/Spec.lean;
+   *  the reference code [PH32-RUST] (permutation, inverse, sponge) and
+      the Lean model [PH32-SPEC];
 
-   *  rust/examples/attack.rs for the reduced-round experiments of
-      Appendix D.3, and rust/src/eco.rs with rust/examples/eco.rs for
-      the trail model and its SAT encoding, which takes any number of
-      rounds and any start round;
+   *  the reduced-round experiment driver [PH32-EXPERIMENTS] for the
+      experiments of Appendix D.3, and the design tool
+      [PH32-DESIGN-TOOL] with its command-line driver [PH32-DESIGN-CLI]
+      for the trail model and its SAT encoding, which takes any number
+      of rounds and any start round;
 
-   *  lean/PheroHash/Degree.lean and lean/PheroHash/InsideOut.lean for
-      the degree rules, forwards and backwards.
+   *  the degree analysis [PH-DEGREE] and inside-out analysis
+      [PH-INSIDEOUT] for the degree rules, forwards and backwards.
 
-   Any result that beats a row of Table 14 is worth reporting to the
-   author, including results on reduced rounds.
+   Improvements on the results recorded in this section are worth
+   reporting to the author, including results on reduced rounds.
 
 Appendix E.  Reproducing the Results
 
-   From the repository [REPO]:
+   The informative source references identify files in the fixed-design
+   repository snapshot at 5d5b6ac46ff5733bb8a4cdf6f434297e52783c01.
+   They document the implementation and proof evidence cited by this
+   draft, including the pair-representative and joint-count refinements.
+   The commands below are relative to the repository root.
+
+   From the repository [REPO], use the certificate script [PH-CERTIFY]:
 
    lean/certify.sh 2 diff 15 designs/ph-32.txt lean/certs/ph-32
    lean/certify.sh 2 lin 12 designs/ph-32.txt lean/certs/ph-32
@@ -2362,7 +2818,8 @@ Appendix E.  Reproducing the Results
    25 minutes each and write proofs of up to 10 GB, deleted once
    checked.
 
-   CNF hashes and timings are recorded in designs/ph-32-certs.tsv.
+   CNF hashes and timings are recorded in the certificate manifest
+   [PH32-CERTS].
 
    The experiments of Appendix D.3 are run from the rust directory with
    cargo run --release --example attack -- NAME, where NAME is
@@ -2385,8 +2842,23 @@ Appendix E.  Reproducing the Results
 
 Acknowledgments
 
-   kappa is due to Joan Daemen.  The proofs rely on the CaDiCaL solver
-   and on the LRAT checker of Lean 4's standard library.
+   The design uses Joan Daemen's kappa rule [DAEMEN95]; the analysis of
+   its invertibility draws on the work of Björn Kriepke and Gohar
+   Kyureghyan [KK25].  Willi Meier and Othmar Staffelbach's work on
+   cellular-automaton sequences [MS91] provides historical cryptanalytic
+   context.  The sponge construction and ideal-permutation analysis draw
+   on the published work of Guido Bertoni, Joan Daemen, Michaël Peeters,
+   and Gilles Van Assche [SPONGE] [SPONGE-INDIFF].
+
+   The trail analysis draws on Mitsuru Matsui's branch-and-bound
+   approach [MATSUI94] and the optimization formulations of Nicky Mouha,
+   Qingju Wang, Dawu Gu, and Bart Preneel [MOUHA11].  The SAT encoding
+   uses Carsten Sinz's cardinality constraint technique [SINZ05].  The
+   proof infrastructure uses CaDiCaL [CADICAL], LRAT verification as
+   described by Cruz-Filipe et al.  [LRAT], and the Lean 4 theorem
+   prover [LEAN4], including its standard library LRAT checker.  These
+   acknowledgments credit published work and software used, not direct
+   participation in this project.
 
 Author's Address
 
