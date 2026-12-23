@@ -790,6 +790,31 @@ Table of Contents
    not a bound on arbitrary endpoint differences or on the full-round
    hash security.
 
+   *Aggregate capacity-fiber packing.* The shared-base encoder also
+   accepts a finite mask of physical bit indices.  Mask.diff_formula_sat
+   transfers every semantic collision to the exact CNF;
+   Mask.formula_perm proves that reordering the mask does not change the
+   formula.  For every capacity value on the two-round row-6 plane, let
+   F be the fiber of all 64-bit inputs with that value.  If every one-
+   bit and two-bit direction excludes a capacity collision, distinct
+   members of F have Hamming distance at least three.  The 65 points at
+   distance zero or one from each member are pairwise disjoint across
+   members.  The theorem PH256CapacityPacking.row6_unordered_bound
+   formalizes the result: 65 * |F| <= 2^64.  All 64 singleton and 2016
+   unordered two-bit certificates were independently LRAT-checked on
+   their exact formulas, covering 2080 * 2^63 unordered neighbor pairs.
+   The two-bit sweep was completed in two bounded sequential ranges
+   (1714 and 302 queries, about 353 seconds combined, with a 16 MiB per-
+   proof cap).  The theorem row6_uniform_pair_bound sums over all base
+   inputs: 65 times the number of ordered capacity-equal pairs,
+   including the diagonal, is at most 2^128.  This gives a collision
+   probability of at most 1/65 for independently uniform inputs
+   restricted to the two-round row-6 plane, not an adversarial work
+   factor.  The certificate premises are checked by regenerating the
+   exact queries and independently verifying their LRAT proofs.  Neither
+   the packing argument nor the restricted checks establishes a security
+   bound for the actual 44-round sponge.
+
    *Lossless projection-query reductions.* The five witness labels may
    be permuted without changing their shared nonzero difference,
    projection or endpoint.  For states with the same retained bits, the
