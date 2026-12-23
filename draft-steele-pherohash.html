@@ -7,23 +7,22 @@
 <title>PheroHash: A Small Hash Function from a Cellular Automaton and Pheromones</title>
 <meta content="Orie Steele" name="author">
 <meta content='
-       This document specifies PH-32.unconfirmed, the first and smallest instance
-of the experimental PheroHash hash function, and reports what has been
-proven about it. Its 128-bit permutation is built from
+       This document specifies PH-32, the smaller instance of the experimental
+PheroHash hash function family, and reports its machine-checked results. Its 128-bit permutation is built from
 two parts only: an invertible degree-3 cellular automaton rule (kappa) that
 reacts the 8 bits inside each of 16 cells, and a "pheromone" layer of moved
 copies, XORs and a few AND gates that carries bits between cells on a 4 by 4
 torus. The permutation is used in a sponge. The main results are Lean 4
-theorems: every differential trail over 4 rounds weighs at least 40 bits
-and every linear trail at least 38, so trails through the 44 rounds weigh
-at least 440 and 418 bits. The document also lists what is not proven and
-the paths of attack that look most promising. 
+theorems: every differential trail allowed by the model over 4 rounds
+weighs at least 40 bits and every linear trail at least 38. Over 44
+rounds the model weights are at least 440 and 418 bits respectively.
+These are not proofs of overall security. The document identifies the
+assumptions and promising attack paths. 
        PheroHash is designed from scratch as a target for cryptanalysis
 research that does not require attacking deployed cryptographic
-algorithms. The name states a target of 32 bits of strength and
-that this target is not confirmed. The instance is deliberately small so
-that it can be tested and proven thoroughly before anything larger is
-built. It  MUST NOT  be used to protect data. 
+algorithms. The PH-32 collision-resistance target is 32 bits, not an
+established security level. Its small size makes machine-checked analysis
+practical. PheroHash  MUST NOT  be used to protect data. 
     ' name="description">
 <meta content="xml2rfc 3.35.0" name="generator">
 <meta content="hash function" name="keyword">
@@ -1065,7 +1064,7 @@ svg {
 </tr></thead>
 <tfoot><tr>
 <td class="left">Steele</td>
-<td class="center">Expires 25 June 2027</td>
+<td class="center">Expires 26 June 2027</td>
 <td class="right">[Page]</td>
 </tr></tfoot>
 </table>
@@ -1078,12 +1077,12 @@ svg {
 <dd class="internet-draft">draft-steele-pherohash-latest</dd>
 <dt class="label-published">Published:</dt>
 <dd class="published">
-<time datetime="2026-12-22" class="published">22 December 2026</time>
+<time datetime="2026-12-23" class="published">23 December 2026</time>
     </dd>
 <dt class="label-intended-status">Intended Status:</dt>
 <dd class="intended-status">Informational</dd>
 <dt class="label-expires">Expires:</dt>
-<dd class="expires"><time datetime="2027-06-25">25 June 2027</time></dd>
+<dd class="expires"><time datetime="2027-06-26">26 June 2027</time></dd>
 <dt class="label-authors">Author:</dt>
 <dd class="authors">
 <div class="author">
@@ -1095,23 +1094,22 @@ svg {
 <h1 id="title">PheroHash: A Small Hash Function from a Cellular Automaton and Pheromones</h1>
 <section id="section-abstract">
       <h2 id="abstract"><a href="#abstract" class="selfRef">Abstract</a></h2>
-<p id="section-abstract-1">This document specifies PH-32.unconfirmed, the first and smallest instance
-of the experimental PheroHash hash function, and reports what has been
-proven about it. Its 128-bit permutation is built from
+<p id="section-abstract-1">This document specifies PH-32, the smaller instance of the experimental
+PheroHash hash function family, and reports its machine-checked results. Its 128-bit permutation is built from
 two parts only: an invertible degree-3 cellular automaton rule (kappa) that
 reacts the 8 bits inside each of 16 cells, and a "pheromone" layer of moved
 copies, XORs and a few AND gates that carries bits between cells on a 4 by 4
 torus. The permutation is used in a sponge. The main results are Lean 4
-theorems: every differential trail over 4 rounds weighs at least 40 bits
-and every linear trail at least 38, so trails through the 44 rounds weigh
-at least 440 and 418 bits. The document also lists what is not proven and
-the paths of attack that look most promising.<a href="#section-abstract-1" class="pilcrow">¶</a></p>
+theorems: every differential trail allowed by the model over 4 rounds
+weighs at least 40 bits and every linear trail at least 38. Over 44
+rounds the model weights are at least 440 and 418 bits respectively.
+These are not proofs of overall security. The document identifies the
+assumptions and promising attack paths.<a href="#section-abstract-1" class="pilcrow">¶</a></p>
 <p id="section-abstract-2">PheroHash is designed from scratch as a target for cryptanalysis
 research that does not require attacking deployed cryptographic
-algorithms. The name states a target of 32 bits of strength and
-that this target is not confirmed. The instance is deliberately small so
-that it can be tested and proven thoroughly before anything larger is
-built. It <span class="bcp14">MUST NOT</span> be used to protect data.<a href="#section-abstract-2" class="pilcrow">¶</a></p>
+algorithms. The PH-32 collision-resistance target is 32 bits, not an
+established security level. Its small size makes machine-checked analysis
+practical. PheroHash <span class="bcp14">MUST NOT</span> be used to protect data.<a href="#section-abstract-2" class="pilcrow">¶</a></p>
 </section>
 <section class="note rfcEditorRemove" id="section-note.1">
       <h2 id="name-about-this-document">
@@ -1143,7 +1141,7 @@ built. It <span class="bcp14">MUST NOT</span> be used to protect data.<a href="#
         time. It is inappropriate to use Internet-Drafts as reference
         material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
 <p id="section-boilerplate.1-4">
-        This Internet-Draft will expire on 25 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+        This Internet-Draft will expire on 26 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="copyright">
@@ -1313,11 +1311,10 @@ primitives after Wolfram's Rule 30 generator was broken <span>[<a href="#MS91" c
 described a degree-3 rule, here called kappa, that is invertible on every
 ring whose size is not a multiple of 6 <span>[<a href="#DAEMEN95" class="cite xref">DAEMEN95</a>]</span> <span>[<a href="#KK25" class="cite xref">KK25</a>]</span>. PheroHash uses
 kappa on rings of 8 bits.<a href="#section-1-2" class="pilcrow">¶</a></p>
-<p id="section-1-3">No general theorem bounds the trails of such a design, so bounds are proven
-case by case, as Lean theorems decided by a SAT solver inside Lean. That is only practical
-on a small state. This document therefore specifies one small instance,
-PH-32.unconfirmed (<a href="#names" class="auto internal xref">Section 3</a>), with a 128-bit state, and treats it as the
-object of study:<a href="#section-1-3" class="pilcrow">¶</a></p>
+<p id="section-1-3">Trail bounds are established for specific designs using Lean theorems.
+This document specifies PH-32 (<a href="#names" class="auto internal xref">Section 3</a>), which has a 128-bit state.
+The larger PH-256 is an implementation and performance study, not a
+security result. The remainder of this document concerns PH-32:<a href="#section-1-3" class="pilcrow">¶</a></p>
 <ul class="normal">
 <li class="normal" id="section-1-4.1">
           <p id="section-1-4.1.1"><a href="#state" class="auto internal xref">Section 4</a> to <a href="#sponge" class="auto internal xref">Section 6</a> specify it precisely enough that independent
@@ -1336,7 +1333,7 @@ what is only tested; and<a href="#section-1-4.2.1" class="pilcrow">¶</a></p>
       </ul>
 <ul class="normal ulEmpty">
 <li class="normal ulEmpty" id="section-1-5.1">
-          <p id="section-1-5.1.1"><strong>Status.</strong> PH-32.unconfirmed has had no outside cryptanalysis. With a
+          <p id="section-1-5.1.1"><strong>Status.</strong> PH-32 has had no outside cryptanalysis. With a
 64-bit capacity, the best possible collision resistance is 32 bits, and
 even that is not confirmed. Do not use it to protect data.<a href="#section-1-5.1.1" class="pilcrow">¶</a></p>
 </li>
@@ -1417,33 +1414,28 @@ nonzero.<a href="#section-2-2.16.1" class="pilcrow">¶</a></p>
       <h2 id="name-names">
 <a href="#section-3" class="section-number selfRef">3. </a><a href="#name-names" class="section-name selfRef">Names</a>
       </h2>
-<p id="section-3-1">PheroHash is the name of the family: hash functions built from kappa and
-the pheromone layer. One member of the family, with all its parameters
-fixed, is an instance, and an instance is named:<a href="#section-3-1" class="pilcrow">¶</a></p>
+<p id="section-3-1">PheroHash is the name of the family. An instance, with all its
+parameters fixed, is named:<a href="#section-3-1" class="pilcrow">¶</a></p>
 <div class="alignLeft art-text artwork" id="section-3-2">
 <pre>
-PH-&lt;strength&gt;[.unconfirmed]
+PH-&lt;strength&gt;
 </pre><a href="#section-3-2" class="pilcrow">¶</a>
 </div>
 <span class="break"></span><dl class="dlParallel" id="section-3-3">
         <dt id="section-3-3.1">
 <code>&lt;strength&gt;</code>:</dt>
         <dd style="margin-left: 1.5em" id="section-3-3.2">
-          <p id="section-3-3.2.1">The strength the instance aims for, in bits: half the capacity of its
-sponge, which is the most collision resistance the sponge could give if
-its permutation had no weakness.<a href="#section-3-3.2.1" class="pilcrow">¶</a></p>
-</dd>
-        <dd class="break"></dd>
-<dt id="section-3-3.3">
-<code>.unconfirmed</code>:</dt>
-        <dd style="margin-left: 1.5em" id="section-3-3.4">
-          <p id="section-3-3.4.1">Present while that strength is a target and not an established fact. It
-is part of the name. This document sets no condition for removing it;
-only a later version of this document can do so.<a href="#section-3-3.4.1" class="pilcrow">¶</a></p>
+          <p id="section-3-3.2.1">The collision-resistance target in bits, equal to half the sponge
+capacity. The name is not a security claim.<a href="#section-3-3.2.1" class="pilcrow">¶</a></p>
 </dd>
       <dd class="break"></dd>
 </dl>
-<p id="section-3-4">This document defines one instance:<a href="#section-3-4" class="pilcrow">¶</a></p>
+<p id="section-3-4">There are two experimental instances. This document specifies PH-32.
+PH-256 is a larger research implementation with an 8 by 8 grid,
+16 chemicals per cell, a 1024-bit state, 512-bit rate, 512-bit capacity,
+and 44 rounds. Its current parameter set and benchmarks are in the
+repository <span>[<a href="#REPO" class="cite xref">REPO</a>]</span>. No result for PH-32 establishes security for PH-256.<a href="#section-3-4" class="pilcrow">¶</a></p>
+<p id="section-3-5">The parameters specified by this document are:<a href="#section-3-5" class="pilcrow">¶</a></p>
 <span id="name-the-instance-defined-by-thi"></span><div id="tab-instance">
 <table class="center" id="table-1">
         <caption>
@@ -1453,7 +1445,7 @@ only a later version of this document can do so.<a href="#section-3-3.4.1" class
 <thead>
           <tr>
             <th class="text-left" rowspan="1" colspan="1">Parameter</th>
-            <th class="text-left" rowspan="1" colspan="1">PH-32.unconfirmed</th>
+            <th class="text-left" rowspan="1" colspan="1">PH-32</th>
           </tr>
         </thead>
         <tbody>
@@ -1494,19 +1486,19 @@ only a later version of this document can do so.<a href="#section-3-3.4.1" class
         </tbody>
       </table>
 </div>
-<p id="section-3-6">Two rules keep instances apart:<a href="#section-3-6" class="pilcrow">¶</a></p>
-<ol start="1" type="1" class="normal type-1" id="section-3-7">
-<li id="section-3-7.1">
-          <p id="section-3-7.1.1">Every result in this document is a result about PH-32.unconfirmed, and
-says so.<a href="#section-3-7.1.1" class="pilcrow">¶</a></p>
+<p id="section-3-7">Two rules keep instances apart:<a href="#section-3-7" class="pilcrow">¶</a></p>
+<ol start="1" type="1" class="normal type-1" id="section-3-8">
+<li id="section-3-8.1">
+          <p id="section-3-8.1.1">Every result in this document is a result about PH-32, and
+says so.<a href="#section-3-8.1.1" class="pilcrow">¶</a></p>
 </li>
-        <li id="section-3-7.2">
-          <p id="section-3-7.2.1">A result about one instance says nothing about another. A larger
-instance would have its own move tables, round count and proofs.<a href="#section-3-7.2.1" class="pilcrow">¶</a></p>
+        <li id="section-3-8.2">
+          <p id="section-3-8.2.1">A result about one instance does not establish the corresponding
+result for another. Each has its own parameters and evidence.<a href="#section-3-8.2.1" class="pilcrow">¶</a></p>
 </li>
       </ol>
-<p id="section-3-8">In the rest of this document, "the permutation" and "the hash" mean those
-of PH-32.unconfirmed.<a href="#section-3-8" class="pilcrow">¶</a></p>
+<p id="section-3-9">In the rest of this document, "the permutation" and "the hash" mean those
+of PH-32.<a href="#section-3-9" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="state">
@@ -1855,7 +1847,7 @@ Other domain bytes are reserved.<a href="#section-6.2-2" class="pilcrow">¶</a><
 <a href="#section-7" class="section-number selfRef">7. </a><a href="#name-security-claims" class="section-name selfRef">Security Claims</a>
       </h2>
 <p id="section-7-1">This section is the whole claim, on one page. Everything is about
-PH-32.unconfirmed and carries over to no other instance. A statement is
+PH-32 and carries over to no other instance. A statement is
 in exactly one of three groups: proven, assumed, or only tested.<a href="#section-7-1" class="pilcrow">¶</a></p>
 <div id="proven">
 <section id="section-7.1">
@@ -1864,11 +1856,11 @@ in exactly one of three groups: proven, assumed, or only tested.<a href="#sectio
         </h3>
 <p id="section-7.1-1">Each of these is a Lean theorem (<a href="#lean" class="auto internal xref">Section 8.3</a>), or a solver proof that Lean
 checked (<a href="#method" class="auto internal xref">Section 8.2</a>).<a href="#section-7.1-1" class="pilcrow">¶</a></p>
-<span id="name-proven-for-ph-32unconfirmed"></span><div id="tab-proven">
+<span id="name-proven-for-ph-32"></span><div id="tab-proven">
 <table class="center" id="table-4">
           <caption>
 <a href="#table-4" class="selfRef">Table 4</a>:
-<a href="#name-proven-for-ph-32unconfirmed" class="selfRef">Proven for PH-32.unconfirmed</a>
+<a href="#name-proven-for-ph-32" class="selfRef">Proven for PH-32</a>
           </caption>
 <thead>
             <tr>
@@ -2018,11 +2010,11 @@ nothing shows only that it found nothing.<a href="#section-7.3-1" class="pilcrow
         </h3>
 <ul class="normal">
 <li class="normal" id="section-7.4-1.1">
-            <p id="section-7.4-1.1.1">That PH-32.unconfirmed is collision resistant or preimage resistant.
-No such proof exists for any concrete hash function.<a href="#section-7.4-1.1.1" class="pilcrow">¶</a></p>
+            <p id="section-7.4-1.1.1">That PH-32 achieves its collision or preimage resistance targets.
+The verified properties do not establish those targets.<a href="#section-7.4-1.1.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-7.4-1.2">
-            <p id="section-7.4-1.2.1">That its strength is 32 bits. The name keeps <code>.unconfirmed</code>.<a href="#section-7.4-1.2.1" class="pilcrow">¶</a></p>
+            <p id="section-7.4-1.2.1">That its strength is 32 bits. This remains a research target.<a href="#section-7.4-1.2.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-7.4-1.3">
             <p id="section-7.4-1.3.1">Anything about attacks outside the lists above: algebraic attacks
@@ -2049,10 +2041,10 @@ ones.<a href="#section-7.4-1.3.1" class="pilcrow">¶</a></p>
         <h3 id="name-the-argument">
 <a href="#section-8.1" class="section-number selfRef">8.1. </a><a href="#name-the-argument" class="section-name selfRef">The Argument</a>
         </h3>
-<p id="section-8.1-1">The strongest statement proven about PH-32.unconfirmed is:<a href="#section-8.1-1" class="pilcrow">¶</a></p>
+<p id="section-8.1-1">The strongest statement proven about PH-32 is:<a href="#section-8.1-1" class="pilcrow">¶</a></p>
 <ul class="normal ulEmpty">
 <li class="normal ulEmpty" id="section-8.1-2.1">
-            <p id="section-8.1-2.1.1">PH-32.unconfirmed: in any 4 consecutive rounds, every differential trail
+            <p id="section-8.1-2.1.1">PH-32: in any 4 consecutive rounds, every differential trail
 has weight at least 40 bits and every linear trail at least 38 bits.<a href="#section-8.1-2.1.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
@@ -2073,8 +2065,7 @@ linear, already gives 130 bits over 15 rounds (5 groups), past 128; the
 instance uses 44, almost three times as many, as margin for the attacks
 this argument does not cover (<a href="#beyond" class="auto internal xref">Section 8.4</a>, <a href="#attack" class="auto internal xref">Section 10</a>).<a href="#section-8.1-5" class="pilcrow">¶</a></p>
 <p id="section-8.1-6">This is a statement about single trails. It is not a proof that
-PH-32.unconfirmed is secure, and it does not confirm the 32-bit target:
-the name keeps its suffix.<a href="#section-8.1-6" class="pilcrow">¶</a></p>
+PH-32 is secure, and it does not establish the 32-bit target.<a href="#section-8.1-6" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="method">
@@ -2130,11 +2121,11 @@ that proof against Lean's formula with <code>verifyCert</code>, the checker behi
 whose soundness is proven in Lean.<a href="#section-8.2-1.3.1" class="pilcrow">¶</a></p>
 </li>
         </ol>
-<span id="name-certificates-for-ph-32uncon"></span><div id="tab-results">
+<span id="name-certificates-for-ph-32"></span><div id="tab-results">
 <table class="center" id="table-7">
           <caption>
 <a href="#table-7" class="selfRef">Table 7</a>:
-<a href="#name-certificates-for-ph-32uncon" class="selfRef">Certificates for PH-32.unconfirmed</a>
+<a href="#name-certificates-for-ph-32" class="selfRef">Certificates for PH-32</a>
           </caption>
 <thead>
             <tr>
@@ -2191,12 +2182,12 @@ theorem stated directly about Lean's definition of a trail (<a href="#lean" clas
         <h3 id="name-other-lean-theorems">
 <a href="#section-8.3" class="section-number selfRef">8.3. </a><a href="#name-other-lean-theorems" class="section-name selfRef">Other Lean Theorems</a>
         </h3>
-<p id="section-8.3-1">Twenty-eight more statements about PH-32.unconfirmed are Lean theorems:<a href="#section-8.3-1" class="pilcrow">¶</a></p>
-<span id="name-lean-theorems-about-ph-32un"></span><div id="tab-lean">
+<p id="section-8.3-1">Twenty-eight more statements about PH-32 are Lean theorems:<a href="#section-8.3-1" class="pilcrow">¶</a></p>
+<span id="name-lean-theorems-about-ph-32"></span><div id="tab-lean">
 <table class="center" id="table-8">
           <caption>
 <a href="#table-8" class="selfRef">Table 8</a>:
-<a href="#name-lean-theorems-about-ph-32un" class="selfRef">Lean theorems about PH-32.unconfirmed</a>
+<a href="#name-lean-theorems-about-ph-32" class="selfRef">Lean theorems about PH-32</a>
           </caption>
 <thead>
             <tr>
@@ -2496,7 +2487,7 @@ in the round count (<a href="#attack" class="auto internal xref">Section 10</a>)
 <a href="#section-9" class="section-number selfRef">9. </a><a href="#name-evidence-from-experiments" class="section-name selfRef">Evidence From Experiments</a>
       </h2>
 <p id="section-9-1">Nothing in this section is proven. These are experiments on
-PH-32.unconfirmed with the rounds cut down to the first <code>n</code> of its 44,
+PH-32 with the rounds cut down to the first <code>n</code> of its 44,
 using the real round function and constants. They show how far simple
 attacks reach, and they compare the trail model with the real rounds. An
 experiment that finds nothing shows only that this experiment found
@@ -2578,17 +2569,17 @@ at any number of rounds, because the capacity is 64 bits.<a href="#section-9-4.5
       <h2 id="name-paths-of-attack">
 <a href="#section-10" class="section-number selfRef">10. </a><a href="#name-paths-of-attack" class="section-name selfRef">Paths of Attack</a>
       </h2>
-<p id="section-10-1">This section is for anyone trying to break PH-32.unconfirmed, and attacks
+<p id="section-10-1">This section is for anyone trying to break PH-32, and attacks
 are welcome. It is meant to provide a research target distinct from
 deployed algorithms. This section lists the most promising routes,
 what is already known about each, and where to start. Nothing here is a claim of security. The rounds
 of a reduced-round attack are the first <code>n</code> of the 44, with the real
 constants, unless an attack starts in the middle.<a href="#section-10-1" class="pilcrow">¶</a></p>
-<span id="name-routes-of-attack-on-ph-32un"></span><div id="tab-attack">
+<span id="name-routes-of-attack-on-ph-32"></span><div id="tab-attack">
 <table class="center" id="table-10">
         <caption>
 <a href="#table-10" class="selfRef">Table 10</a>:
-<a href="#name-routes-of-attack-on-ph-32un" class="selfRef">Routes of attack on PH-32.unconfirmed</a>
+<a href="#name-routes-of-attack-on-ph-32" class="selfRef">Routes of attack on PH-32</a>
         </caption>
 <thead>
           <tr>
@@ -2703,7 +2694,7 @@ author, including results on reduced rounds.<a href="#section-10-7" class="pilcr
       <h2 id="name-security-considerations">
 <a href="#section-11" class="section-number selfRef">11. </a><a href="#name-security-considerations" class="section-name selfRef">Security Considerations</a>
       </h2>
-<p id="section-11-1">PH-32.unconfirmed is a research object. It has had no outside
+<p id="section-11-1">PH-32 is a research object. It has had no outside
 cryptanalysis and <span class="bcp14">MUST NOT</span> be used to protect data. It was designed from
 scratch to permit cryptanalysis research without targeting deployed
 algorithms. An attack on this construction does not by itself establish

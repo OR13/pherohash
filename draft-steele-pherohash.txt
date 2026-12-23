@@ -3,9 +3,9 @@
 
 
 Network Working Group                                          O. Steele
-Internet-Draft                                          22 December 2026
+Internet-Draft                                          23 December 2026
 Intended status: Informational                                          
-Expires: 25 June 2027
+Expires: 26 June 2027
 
 
      PheroHash: A Small Hash Function from a Cellular Automaton and
@@ -14,25 +14,24 @@ Expires: 25 June 2027
 
 Abstract
 
-   This document specifies PH-32.unconfirmed, the first and smallest
-   instance of the experimental PheroHash hash function, and reports
-   what has been proven about it.  Its 128-bit permutation is built from
-   two parts only: an invertible degree-3 cellular automaton rule
-   (kappa) that reacts the 8 bits inside each of 16 cells, and a
-   "pheromone" layer of moved copies, XORs and a few AND gates that
-   carries bits between cells on a 4 by 4 torus.  The permutation is
-   used in a sponge.  The main results are Lean 4 theorems: every
-   differential trail over 4 rounds weighs at least 40 bits and every
-   linear trail at least 38, so trails through the 44 rounds weigh at
-   least 440 and 418 bits.  The document also lists what is not proven
-   and the paths of attack that look most promising.
+   This document specifies PH-32, the smaller instance of the
+   experimental PheroHash hash function family, and reports its machine-
+   checked results.  Its 128-bit permutation is built from two parts
+   only: an invertible degree-3 cellular automaton rule (kappa) that
+   reacts the 8 bits inside each of 16 cells, and a "pheromone" layer of
+   moved copies, XORs and a few AND gates that carries bits between
+   cells on a 4 by 4 torus.  The permutation is used in a sponge.  The
+   main results are Lean 4 theorems: every differential trail allowed by
+   the model over 4 rounds weighs at least 40 bits and every linear
+   trail at least 38.  Over 44 rounds the model weights are at least 440
+   and 418 bits respectively.  These are not proofs of overall security.
+   The document identifies the assumptions and promising attack paths.
 
    PheroHash is designed from scratch as a target for cryptanalysis
    research that does not require attacking deployed cryptographic
-   algorithms.  The name states a target of 32 bits of strength and that
-   this target is not confirmed.  The instance is deliberately small so
-   that it can be tested and proven thoroughly before anything larger is
-   built.  It MUST NOT be used to protect data.
+   algorithms.  The PH-32 collision-resistance target is 32 bits, not an
+   established security level.  Its small size makes machine-checked
+   analysis practical.  PheroHash MUST NOT be used to protect data.
 
 About This Document
 
@@ -61,7 +60,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 25 June 2027.
+   This Internet-Draft will expire on 26 June 2027.
 
 Copyright Notice
 
@@ -132,12 +131,11 @@ Table of Contents
    invertible on every ring whose size is not a multiple of 6 [DAEMEN95]
    [KK25].  PheroHash uses kappa on rings of 8 bits.
 
-   No general theorem bounds the trails of such a design, so bounds are
-   proven case by case, as Lean theorems decided by a SAT solver inside
-   Lean.  That is only practical on a small state.  This document
-   therefore specifies one small instance, PH-32.unconfirmed
-   (Section 3), with a 128-bit state, and treats it as the object of
-   study:
+   Trail bounds are established for specific designs using Lean
+   theorems.  This document specifies PH-32 (Section 3), which has a
+   128-bit state.  The larger PH-256 is an implementation and
+   performance study, not a security result.  The remainder of this
+   document concerns PH-32:
 
    *  Section 4 to Section 6 specify it precisely enough that
       independent implementations agree;
@@ -149,10 +147,9 @@ Table of Contents
 
    *  Section 10 points an attacker at the routes most likely to work.
 
-      *Status.* PH-32.unconfirmed has had no outside cryptanalysis.
-      With a 64-bit capacity, the best possible collision resistance is
-      32 bits, and even that is not confirmed.  Do not use it to protect
-      data.
+      *Status.* PH-32 has had no outside cryptanalysis.  With a 64-bit
+      capacity, the best possible collision resistance is 32 bits, and
+      even that is not confirmed.  Do not use it to protect data.
 
 2.  Conventions and Definitions
 
@@ -194,25 +191,25 @@ Table of Contents
 
 3.  Names
 
-   PheroHash is the name of the family: hash functions built from kappa
-   and the pheromone layer.  One member of the family, with all its
-   parameters fixed, is an instance, and an instance is named:
+   PheroHash is the name of the family.  An instance, with all its
+   parameters fixed, is named:
 
-   PH-<strength>[.unconfirmed]
+   PH-<strength>
 
-   <strength>:  The strength the instance aims for, in bits: half the
-      capacity of its sponge, which is the most collision resistance the
-      sponge could give if its permutation had no weakness.
+   <strength>:  The collision-resistance target in bits, equal to half
+      the sponge capacity.  The name is not a security claim.
 
-   .unconfirmed:  Present while that strength is a target and not an
-      established fact.  It is part of the name.  This document sets no
-      condition for removing it; only a later version of this document
-      can do so.
+   There are two experimental instances.  This document specifies PH-32.
+   PH-256 is a larger research implementation with an 8 by 8 grid, 16
+   chemicals per cell, a 1024-bit state, 512-bit rate, 512-bit capacity,
+   and 44 rounds.  Its current parameter set and benchmarks are in the
+   repository [REPO].  No result for PH-32 establishes security for PH-
+   256.
 
-   This document defines one instance:
+   The parameters specified by this document are:
 
               +====================+========================+
-              | Parameter          | PH-32.unconfirmed      |
+              | Parameter          | PH-32                  |
               +====================+========================+
               | Grid               | 4 by 4 torus, 16 cells |
               +--------------------+------------------------+
@@ -235,14 +232,14 @@ Table of Contents
 
    Two rules keep instances apart:
 
-   1.  Every result in this document is a result about PH-
-       32.unconfirmed, and says so.
+   1.  Every result in this document is a result about PH-32, and says
+       so.
 
-   2.  A result about one instance says nothing about another.  A larger
-       instance would have its own move tables, round count and proofs.
+   2.  A result about one instance does not establish the corresponding
+       result for another.  Each has its own parameters and evidence.
 
    In the rest of this document, "the permutation" and "the hash" mean
-   those of PH-32.unconfirmed.
+   those of PH-32.
 
 4.  State
 
@@ -433,8 +430,8 @@ Table of Contents
 7.  Security Claims
 
    This section is the whole claim, on one page.  Everything is about
-   PH-32.unconfirmed and carries over to no other instance.  A statement
-   is in exactly one of three groups: proven, assumed, or only tested.
+   PH-32 and carries over to no other instance.  A statement is in
+   exactly one of three groups: proven, assumed, or only tested.
 
 7.1.  Proven
 
@@ -491,7 +488,7 @@ Table of Contents
       |    | design: it says where a zero sum certainly exists.     |
       +----+--------------------------------------------------------+
 
-                   Table 4: Proven for PH-32.unconfirmed
+                         Table 4: Proven for PH-32
 
 7.2.  Assumed
 
@@ -565,10 +562,10 @@ Table of Contents
 
 7.4.  Not Claimed
 
-   *  That PH-32.unconfirmed is collision resistant or preimage
-      resistant.  No such proof exists for any concrete hash function.
+   *  That PH-32 achieves its collision or preimage resistance targets.
+      The verified properties do not establish those targets.
 
-   *  That its strength is 32 bits.  The name keeps .unconfirmed.
+   *  That its strength is 32 bits.  This remains a research target.
 
    *  Anything about attacks outside the lists above: algebraic attacks
       beyond P7 to P9 and T1 (P8 covers only what the division property
@@ -582,11 +579,10 @@ Table of Contents
 
 8.1.  The Argument
 
-   The strongest statement proven about PH-32.unconfirmed is:
+   The strongest statement proven about PH-32 is:
 
-      PH-32.unconfirmed: in any 4 consecutive rounds, every differential
-      trail has weight at least 40 bits and every linear trail at least
-      38 bits.
+      PH-32: in any 4 consecutive rounds, every differential trail has
+      weight at least 40 bits and every linear trail at least 38 bits.
 
    It holds whichever round the 4 rounds start at, and it is a Lean
    theorem.
@@ -610,9 +606,8 @@ Table of Contents
    three times as many, as margin for the attacks this argument does not
    cover (Section 8.4, Section 10).
 
-   This is a statement about single trails.  It is not a proof that PH-
-   32.unconfirmed is secure, and it does not confirm the 32-bit target:
-   the name keeps its suffix.
+   This is a statement about single trails.  It is not a proof that
+   PH-32 is secure, and it does not establish the 32-bit target.
 
 8.2.  How It Is Proven
 
@@ -681,7 +676,7 @@ Table of Contents
      | at least 12 bits            |              |                 |
      +-----------------------------+--------------+-----------------+
 
-               Table 7: Certificates for PH-32.unconfirmed
+                     Table 7: Certificates for PH-32
 
    The 4-round bounds carry the argument; the 2-round and 3-round bounds
    are separate results.  When searching for a bound, the tool adds
@@ -696,8 +691,7 @@ Table of Contents
 
 8.3.  Other Lean Theorems
 
-   Twenty-eight more statements about PH-32.unconfirmed are Lean
-   theorems:
+   Twenty-eight more statements about PH-32 are Lean theorems:
 
     +==================================+==============================+
     | Statement                        | Theorem                      |
@@ -864,7 +858,7 @@ Table of Contents
     | 1/2 (2 bits)                     |                              |
     +----------------------------------+------------------------------+
 
-               Table 8: Lean theorems about PH-32.unconfirmed
+                     Table 8: Lean theorems about PH-32
 
    Most of these use a SAT solver (bv_decide) or compiled evaluation
    (native_decide) inside Lean; the round-count arithmetic does not.
@@ -968,12 +962,12 @@ Table of Contents
 
 9.  Evidence From Experiments
 
-   Nothing in this section is proven.  These are experiments on PH-
-   32.unconfirmed with the rounds cut down to the first n of its 44,
-   using the real round function and constants.  They show how far
-   simple attacks reach, and they compare the trail model with the real
-   rounds.  An experiment that finds nothing shows only that this
-   experiment found nothing.
+   Nothing in this section is proven.  These are experiments on PH-32
+   with the rounds cut down to the first n of its 44, using the real
+   round function and constants.  They show how far simple attacks
+   reach, and they compare the trail model with the real rounds.  An
+   experiment that finds nothing shows only that this experiment found
+   nothing.
 
    +===================+===============================================+
    | Experiment        | What was observed                             |
@@ -1047,13 +1041,13 @@ Table of Contents
 
 10.  Paths of Attack
 
-   This section is for anyone trying to break PH-32.unconfirmed, and
-   attacks are welcome.  It is meant to provide a research target
-   distinct from deployed algorithms.  This section lists the most
-   promising routes, what is already known about each, and where to
-   start.  Nothing here is a claim of security.  The rounds of a
-   reduced-round attack are the first n of the 44, with the real
-   constants, unless an attack starts in the middle.
+   This section is for anyone trying to break PH-32, and attacks are
+   welcome.  It is meant to provide a research target distinct from
+   deployed algorithms.  This section lists the most promising routes,
+   what is already known about each, and where to start.  Nothing here
+   is a claim of security.  The rounds of a reduced-round attack are the
+   first n of the 44, with the real constants, unless an attack starts
+   in the middle.
 
    +==============+==========================+=========================+
    | Route        | Best known (proven P,    | Open question           |
@@ -1096,7 +1090,7 @@ Table of Contents
    |              | grid (P6).               |                         |
    +--------------+--------------------------+-------------------------+
 
-              Table 10: Routes of attack on PH-32.unconfirmed
+                    Table 10: Routes of attack on PH-32
 
    Features of the design an attacker may use:
 
@@ -1153,12 +1147,12 @@ Table of Contents
 
 11.  Security Considerations
 
-   PH-32.unconfirmed is a research object.  It has had no outside
-   cryptanalysis and MUST NOT be used to protect data.  It was designed
-   from scratch to permit cryptanalysis research without targeting
-   deployed algorithms.  An attack on this construction does not by
-   itself establish a weakness in a deployed algorithm; general
-   cryptanalytic techniques may nevertheless transfer.
+   PH-32 is a research object.  It has had no outside cryptanalysis and
+   MUST NOT be used to protect data.  It was designed from scratch to
+   permit cryptanalysis research without targeting deployed algorithms.
+   An attack on this construction does not by itself establish a
+   weakness in a deployed algorithm; general cryptanalytic techniques
+   may nevertheless transfer.
 
    The 64-bit capacity limits collision resistance to 32 bits and
    preimage resistance to 64 bits even if the permutation were ideal; a
