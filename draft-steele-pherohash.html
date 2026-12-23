@@ -1571,8 +1571,16 @@ zero-based CNF semantics used by the sound LRAT checker
 The PH-256 instance instantiates the construction on arbitrary
 1024-bit input differences and their 64 cell activity flags
 (<code>Security/PH256CnfWitness.lean</code>, <code>initial_witness</code>, <code>cellOr_witness</code>).
-The complete ordered Hunt/leak/spread loops, activity equality
-clauses and sequential weight counter still need to be composed
+The actual sequential weight counter now has exact semantics
+(<code>Security/CounterWitness.lean</code>, <code>atMost_exact</code>): for any previously
+satisfying bounded assignment, the constructed formula admits
+a satisfying extension if and only if the number of true input
+literals is at most the requested bound. The proof handles zero
+and oversized bounds, signed literals and duplicate entries; it
+both constructs a prefix-count witness and proves that a satisfying
+assignment cannot exceed the bound. The complete ordered
+Hunt/leak/spread loops, activity equality clauses and window
+composition still need to be joined with the verified counter
 into a full semantic-to-formula proof. The refactored builders
 preserve all 24 recorded PH-32 DIMACS hashes and all checked
 PH-256 DIMACS bytes, including the regenerated certificates.<a href="#section-3-13" class="pilcrow">¶</a></p>
