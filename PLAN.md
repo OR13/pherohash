@@ -295,9 +295,16 @@ What is left is not trusted code but assumptions, harder to prove:
       iff their Boolean flags agree (`matchActivity_exact`), and
       duplicating the flags gives exactly twice the active cell
       count (`react_charge_weight`).
-- [ ] Compose the ordered Hunt loop and the verified activity,
-      linear-tail and counter stages over a complete window into
-      a full semantic-to-CNF satisfaction theorem. Universal Rust/Lean
+- [x] Universal whole-Hunt CNF witness (`Security/PH256HuntWitness.lean`,
+      `symHunt_witness`, `symHunt_count`): static five-tie history schedule
+      agrees with aligned coordinates, tied signs, and cost. Per-cell
+      witnesses compose to eight rows including row 15 write-before-read
+      and row 12's two writes. The actual post-React forward composition
+      theorem joins witnesses for the generated Hunt and linear results
+      (`symForward_witness`).
+- [ ] Compose the verified activity, post-React forward and counter
+      stages over a complete window into a full semantic-to-CNF
+      satisfaction theorem. Universal Rust/Lean
       equivalence remains open.
 - [ ] Find a tractable strong aggregate multi-round differential and
       linear hull bound; independently review the security assumptions.

@@ -51,38 +51,104 @@ def linearProgram (s : Sym) : List (Nat × Nat × List (PheroHash.General.Cell 8
 def linearTail (s : Sym) (r : Nat) : Build Sym :=
   linearProgram s (leakProgram r ++ spreadProgram r)
 
-def symForward (s : Sym) (r : Nat) (cost : Array Lit) : Build (Sym × Array Lit) := do
-  let mut s := s
-  let mut cost := cost
-  -- For each state bit read so far: its place (row, cell), its difference
-  -- literal, the difference literal of the reading gate's other input, the
-  -- gate's output difference, and whether the bit is the gate's "other" input.
-  let mut readers : Array ((Nat × Nat) × (Lit × Lit × Lit × Bool)) := #[]
-  let mut written : Array Bool := Array.replicate 16 false
-  for h in D.hunts do
-    for c in [0:64] do
-      let pc := srcCell c h.pm
-      let oc := srcCell c h.om
-      let p := s[h.pred * 64 + pc]!
-      let o := s[h.other * 64 + oc]!
-      let active ← orLit #[p, o]
-      let z ← maybe #[active]
-      let mut charge := active
-      for (key, mine, theirs, isOther) in
-          [((h.pred, pc), p, o, false), ((h.other, oc), o, p, true)] do
-        if written[key.1]! then
-          continue
-        match readers.find? (fun e => e.1 == key) with
-        | some (_, (_, theirOther, theirZ, theirIsOther)) =>
-          -- tied: no difference on the shared bit, one on both other inputs
-          charge ← tiedCharge mine theirs theirOther z theirZ charge (isOther != theirIsOther)
-        | none =>
-          readers := readers.push (key, (mine, theirs, z, isOther))
-      cost := cost.push charge
-      s := s.set! (h.prey * 64 + c) (← xorLit #[s[h.prey * 64 + c]!, z])
-    written := written.set! h.prey true
-  s ← linearTail s r
-  return (s, cost)
+/-- Repeated reads in the fixed PH-256 Hunt graph. A tie uses the
+current gate's pred/other role, the old gate's role, its index and
+the offset of the earlier gate's output cell. The row-15 read after
+its write is deliberately not tied. -/
+structure TieRead where
+  currentOther : Bool
+  oldOther : Bool
+  oldGate : Nat
+  offset : PheroHash.General.Cell 8
+
+def tieSchedule (g : Nat) : List TieRead :=
+  match g with
+  | 3 => [⟨true,false,0,(7,4)⟩]
+  | 4 => [⟨true,true,1,(7,2)⟩]
+  | 6 => [⟨false,false,3,(2,3)⟩,⟨true,false,4,(3,2)⟩]
+  | 7 => [⟨true,false,2,(2,0)⟩]
+  | _ => []
+
+structure GateRead where
+  p : Lit
+  o : Lit
+  z : Lit
+  newPrey : Lit
+  charge : Lit
+  deriving Inhabited
+
+structure TieOperand where
+  mine : Lit
+  theirs : Lit
+  theirOther : Lit
+  theirZ : Lit
+  opposite : Bool
+
+structure GateSpec where
+  p : Lit
+  o : Lit
+  prey : Lit
+  ties : List TieOperand
+
+def tieOperand (p o : Lit) (hist : Array (Array GateRead)) (c : Nat)
+    (t : TieRead) : TieOperand :=
+  let old := hist[t.oldGate]![srcCell c t.offset]!
+  ⟨if t.currentOther then o else p, if t.currentOther then p else o,
+   if t.oldOther then old.p else old.o, old.z, t.currentOther != t.oldOther⟩
+
+def applyTies (z charge : Lit) : List TieOperand → Build Lit
+  | [] => pure charge
+  | t::ts => fun f =>
+    let r := (tiedCharge t.mine t.theirs t.theirOther z t.theirZ charge t.opposite).run f
+    (applyTies z r.1 ts).run r.2
+
+def huntCell (sp : GateSpec) : Build GateRead := do
+  let active ← orLit #[sp.p,sp.o]
+  let z ← maybe #[active]
+  let charge ← applyTies z active sp.ties
+  let prey ← xorPair sp.prey z
+  return ⟨sp.p,sp.o,z,prey,charge⟩
+
+def gateAt (g : Nat) : PheroHash.General.Hunt 8 :=
+  D.hunts.getD g ⟨0,0,(0,0),0,(0,0)⟩
+
+def gateSpec (s : Sym) (hist : Array (Array GateRead)) (g c : Nat) : GateSpec :=
+  let h := gateAt g
+  let p := s[h.pred*64+srcCell c h.pm]!
+  let o := s[h.other*64+srcCell c h.om]!
+  ⟨p,o,s[h.prey*64+c]!, (tieSchedule g).map (tieOperand p o hist c)⟩
+
+def huntMany : List GateSpec → Build (List GateRead)
+  | [] => pure []
+  | sp::sps => fun f =>
+    let r := (huntCell sp).run f
+    let rest := (huntMany sps).run r.2
+    (r.1::rest.1,rest.2)
+
+def gateSpecs (s : Sym) (hist : Array (Array GateRead)) (g : Nat) : List GateSpec :=
+  (List.range 64).map (gateSpec s hist g)
+
+def huntRow (s : Sym) (hist : Array (Array GateRead)) (g : Nat) : Build (Sym × Array GateRead) :=
+  fun f =>
+    let r := (huntMany (gateSpecs s hist g)).run f
+    let ys := r.1.toArray
+    ((replaceRow s (gateAt g).prey (ys.map GateRead.newPrey),ys),r.2)
+
+def huntProgram (s : Sym) (hist : Array (Array GateRead)) (cost : Array Lit) :
+    List Nat → Build (Sym × Array Lit)
+  | [] => pure (s,cost)
+  | g::gs => fun f =>
+    let r := (huntRow s hist g).run f
+    (huntProgram r.1.1 (hist.push r.1.2) (cost ++ r.1.2.map GateRead.charge) gs).run r.2
+
+def symHunt (s : Sym) (cost : Array Lit) : Build (Sym × Array Lit) :=
+  huntProgram s #[] cost (List.range 8)
+
+def symForward (s : Sym) (r : Nat) (cost : Array Lit) : Build (Sym × Array Lit) :=
+  fun f =>
+    let h := (symHunt s cost).run f
+    let l := (linearTail h.1.1 r).run h.2
+    ((l.1,h.1.2),l.2)
 
 def cellInputs (s : Sym) : List (Array Lit) :=
   (List.range 64).map fun c => (Array.range 16).map fun i => s[i*64+c]!

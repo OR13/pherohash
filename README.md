@@ -122,7 +122,12 @@ universal satisfying extension with the exact propagated difference,
 and these compose across the complete linear tail. The actual 64
 React activity equality pairs have an exact iff proof, and their
 duplicated cost literals count exactly twice the active cells.
-The Hunt loop and whole-window composition remain. The refactoring preserved all 24 PH-32 recorded
+The full PH-256 Hunt encoder now has a universal witness for every
+admitted gate trace. The static repeated-read schedule is checked
+against the aligned gate graph and exact charge; all eight gates and
+64 cells compose to the correct Hunt endpoint and total cost. The
+post-React composition theorem joins the generated Hunt and linear
+results. Whole-window model composition remains. The refactoring preserved all 24 PH-32 recorded
 CNFs and all checked PH-256 CNFs exactly.
 
 The earlier three-round result at start zero (weight at most 45) is

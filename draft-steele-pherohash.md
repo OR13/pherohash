@@ -401,9 +401,18 @@ to the structural linear map. The actual 64 React
 activity equality pairs are satisfied exactly when the corresponding
 flags agree (`matchActivity_exact`), and the duplicated activity
 literals count exactly twice the active cells (`react_charge_weight`).
-The remaining ordered Hunt loop and window composition still need
-to be joined with the verified activity, linear tail and counter
-into a full semantic-to-formula proof. The refactored builders
+The full ordered Hunt encoder now has a universal satisfying witness
+for each admitted trace (`Security/PH256HuntWitness.lean`,
+`symHunt_witness`). Its explicit earlier-reader schedule checks five
+ties against the aligned gate graph, including row 15's write before
+it is read and row 12's two writes. The per-cell and per-row witnesses
+compose through all eight gates and yield the exact Hunt endpoint
+and charge count (`symHunt_count`), without assuming actual
+uniformity along a trail. The actual post-React forward composition
+theorem joins witnesses for the generated Hunt and linear results
+(`symForward_witness`). The next remaining encoder step is
+composition of the verified activity, forward and counter stages
+over a whole window into a full semantic-to-formula proof. The refactored builders
 preserve all 24 recorded PH-32 DIMACS hashes and all checked
 PH-256 DIMACS bytes, including the regenerated certificates.
 
