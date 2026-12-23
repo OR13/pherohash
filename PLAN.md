@@ -15,6 +15,15 @@ The number is the target collision resistance (half the sponge capacity),
 not an established security level. Results name their instance and do not
 automatically transfer.
 
+## Fixed-design closeout (2026-12-23)
+
+The fixed research checkpoint is `576a582`; hosted CI and the editor
+deployment passed. The [closing summary](docs/fixed-design-security-summary.md)
+records proven results, assumptions, scope and outstanding security gaps.
+The open items below are retained as a research record, not silently
+claimed complete. Further research now concerns a separate public-parameter
+construction; PH-32/PH-256 and their vectors remain unchanged.
+
 ## Method: small first
 
 PH-32 is small: 16 cells of 8 chemicals, a 128-bit state.

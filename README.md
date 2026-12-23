@@ -22,6 +22,11 @@ PheroHash to protect data.**
 The number in each name is half the sponge capacity: a collision-resistance
 target, not a claim that the instance achieves it.
 
+The fixed-design proof programme is summarized at its checked frontier
+in [Fixed PheroHash design: closing research summary](docs/fixed-design-security-summary.md).
+Parameterized construction research proceeds separately; no established
+security level is claimed for the fixed instances.
+
 ## PH-32: formal analysis
 
 Each round reacts the chemicals inside each cell, moves them between
