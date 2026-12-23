@@ -24,8 +24,8 @@ target, not a claim that the instance achieves it.
 
 The fixed-design proof programme is summarized at its checked frontier
 in [Fixed PheroHash design: closing research summary](docs/fixed-design-security-summary.md).
-Parameterized construction research proceeds separately; no established
-security level is claimed for the fixed instances.
+Only these two instances are maintained; no established security level
+is claimed for either.
 
 ## PH-32: formal analysis
 
@@ -186,10 +186,10 @@ Latest benchmark (Apple M1 Max, single thread, 1 MiB input, 64-byte output):
 
 | Implementation | Throughput |
 |---|---:|
-| PH-32 | 6.5 MB/s |
-| PH-256, NEON | 58.3 MB/s |
-| SHAKE256, portable Rust | 611.1 MB/s |
-| SHAKE256, OpenSSL | 914.2 MB/s |
+| PH-32 | 9.5 MB/s |
+| PH-256, NEON | 57.3 MB/s |
+| SHAKE256, portable Rust | 607.9 MB/s |
+| SHAKE256, OpenSSL | 893.1 MB/s |
 
 PH-256's internal state is 128 bytes compared with SHAKE256's 200 bytes.
 See the [benchmark and solver methodology](bench/README.md).
@@ -307,16 +307,3 @@ cannot justify a universal lower bound for one fixed hash: an
 unrestricted constant program may already contain a collision.
 No such collision was computed. A genuine randomized public family
 can change the quantification, but is not a new PH-256 design or proof.
-
-A separate parameterized proof programme is documented in
-[parameterized SIS research](docs/parameterized-sis-research.md).
-It does not change the fixed designs. Lean proves a conditional same-key
-SIS reduction for arbitrary byte messages, with optional PH-256 bijective
-preprocessing, canonical framing, and full digest output. The literature-anchored Module-SIS reference now has a checked conditional
-256-bit work/success theorem and a published 291-bit heuristic hardness
-estimate for its assumption. It has a 6048-byte digest and 102816-byte
-public parameter. A separate compact binary-input reference uses the
-2026 MiNTT module dimensions, with a 544-byte full digest and 36992-byte
-public parameter, and a checked conditional 256-bit theorem. The published
-heuristics do not establish the concrete hardness premises. Independent
-security assessment and practical deployment remain open.

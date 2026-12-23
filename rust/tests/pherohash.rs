@@ -125,3 +125,18 @@ fn vectors() {
     }
     assert_eq!(seen, 6);
 }
+
+/// The constant-phase fast path is the exact 44-round reference.
+#[test]
+fn optimized_permutation_matches_reference() {
+    let mut seed = 0x37b9eac540faef2d;
+    for _ in 0..10_000 {
+        let mut fast = random_state(&mut seed);
+        let mut reference = fast;
+        permute(&mut fast);
+        for r in 0..ROUNDS {
+            round(&mut reference, r);
+        }
+        assert_eq!(fast, reference);
+    }
+}

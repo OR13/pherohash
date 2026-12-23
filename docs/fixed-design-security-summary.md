@@ -12,7 +12,7 @@ The final fixed-design proof checkpoint is
 74 principal Lean theorems passed the logical-axiom audit; hosted
 [Rust and Lean CI](https://github.com/OR13/pherohash/actions/runs/51364746173)
 and the [editor draft](https://or13.github.io/pherohash/draft-steele-pherohash.html)
-deployment passed. The subsequent parameterized research is separate.
+deployment passed. The subsequent parameterized research is archived in Git history and is not part of either fixed instance.
 
 ## Frozen experimental instances
 
@@ -26,7 +26,8 @@ deployment passed. The subsequent parameterized research is separate.
 | Concrete security strength | Not established | Not established |
 
 Normative parameters remain in `designs/ph-32.txt` and
-`designs/ph-256.txt`. The original vectors and implementation are unchanged.
+`designs/ph-256.txt`. The original vectors and mathematical algorithms are unchanged;
+implementation-only optimization is checked against the reference.
 
 ## What is established
 
@@ -82,6 +83,22 @@ Normative parameters remain in `designs/ph-32.txt` and
 These are honest residual research questions, not findings of practical
 full-round collision or preimage methods.
 
+## Implementation closeout
+
+- PH-32 is the portable Rust library and CLI. The optimized path evaluates
+  the same four drift phases with fixed row indices. A 10,000-state
+  independent reference comparison and all original vectors pass.
+- PH-256 retains the portable scalar reference and ARM64 NEON optimized
+  implementation in the benchmark crate. The benchmark verifies agreement
+  on 10,000 deterministic test states and multiple XOF boundary cases.
+- No change to the specified permutations, padding, rounds, rate,
+  capacity, or vectors. The state sizes are 16 and 128 bytes respectively.
+- State size is not the entire process footprint; measured throughput and
+  resident memory are reported separately in the [benchmark](../bench/README.md).
+- The primary fixed proof audit retains all 74 principal theorems.
+  No finite list of tested implementations establishes global speed
+  optimality or a compiler-refinement theorem.
+
 ## Publication and follow-up
 
 The editor draft may be retained as a record of the construction and
@@ -90,9 +107,10 @@ production hash, or claim demonstrated numerical strength. No Datatracker
 submission is authorized by this summary. If a draft review proceeds,
 external cryptanalysis and reproducibility review would be appropriate.
 
-The new [parameterized SIS exploration](parameterized-sis-research.md)
-instead studies a public random matrix family whose security reduction
-rests on an explicit lattice hardness assumption. It can incorporate
-the fixed PH-256 permutation as an injective preprocessing layer, but
-must keep that distinction clear. No existing algorithm, version, or
-vector is changed to pursue that research.
+The exploratory constructions have been removed from the active source
+tree, build, benchmark and draft. The separate mathematical research
+is reproducible at the historical Git checkpoint
+[7263df9](https://github.com/OR13/pherohash/commit/7263df975018122b1b50ac19bfcf6b47845126ac);
+no candidate was adopted. Only PH-32 and PH-256 remain in the maintained
+project. This preserves the original proof and implementation results
+without implying that any abandoned alternative is supported.

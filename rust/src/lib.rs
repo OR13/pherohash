@@ -117,6 +117,7 @@ pub const RC: [[u16; ROWS]; ROUNDS] = make_round_constants();
 // ---------------------------------------------------------------------------
 
 /// React: κ on the 8 chemicals of every cell, all 16 cells at once.
+#[inline(always)]
 pub fn react(s: &mut State) {
     let x = *s;
     for i in 0..ROWS {
@@ -128,6 +129,7 @@ pub fn react(s: &mut State) {
 /// `MOVE(w, m)`: the row whose cell `((x + a) mod 4, (y + b) mod 4)` holds
 /// bit `(x, y)` of `w`. Rotate each 4-bit group left by `a`, then the whole
 /// row left by `4 b`.
+#[inline(always)]
 pub fn mv(w: u16, m: Move) -> u16 {
     let a = m.0.rem_euclid(SIDE) as u32;
     let b = m.1.rem_euclid(SIDE) as u32;
@@ -137,6 +139,7 @@ pub fn mv(w: u16, m: Move) -> u16 {
 }
 
 /// The move `m` of round `r` with drift `d`: `m + r d`.
+#[inline(always)]
 fn drifted(m: Move, d: Move, r: usize) -> Move {
     (m.0 + (r as i32 % SIDE) * d.0, m.1 + (r as i32 % SIDE) * d.1)
 }
@@ -179,10 +182,52 @@ pub fn round(s: &mut State, r: usize) {
     }
 }
 
-/// The PheroHash permutation.
+// Constant-phase evaluation of the same round. The fixed row indices
+// and phase let the compiler fold every move and unroll the short loops.
+// Keep the explicit reference round above for conformance tests.
+#[inline(always)]
+fn round_phase<const P: usize>(s: &mut State, rc: &[u16; ROWS]) {
+    react(s);
+    macro_rules! apply_hunt {
+        ($k:literal) => {{
+            let h = &HUNTS[$k];
+            s[h.prey] ^= mv(s[h.predator], h.predator_move) & !mv(s[h.other], h.other_move);
+        }};
+    }
+    macro_rules! leak_row {
+        ($k:literal) => {{
+            let src = s[$k];
+            for &m in LEAK[$k] {
+                s[($k + JUMP) % ROWS] ^= mv(src, drifted(m, LEAK_DRIFT[$k], P));
+            }
+        }};
+    }
+    macro_rules! spread_row {
+        ($k:literal) => {{
+            let src = s[$k];
+            for &m in SPREAD[$k] {
+                s[$k] ^= mv(src, drifted(m, SPREAD_DRIFT[$k], P));
+            }
+        }};
+    }
+    apply_hunt!(0); apply_hunt!(1); apply_hunt!(2); apply_hunt!(3);
+    leak_row!(0); leak_row!(1); leak_row!(2); leak_row!(3);
+    leak_row!(4); leak_row!(5); leak_row!(6); leak_row!(7);
+    spread_row!(0); spread_row!(1); spread_row!(2); spread_row!(3);
+    spread_row!(4); spread_row!(5); spread_row!(6); spread_row!(7);
+    for i in 0..ROWS {
+        s[i] ^= rc[i];
+    }
+}
+
+/// The PheroHash permutation, specialized to the four drift phases.
 pub fn permute(s: &mut State) {
-    for r in 0..ROUNDS {
-        round(s, r);
+    const { assert!(ROUNDS % 4 == 0 && ROWS == 8 && HUNTS.len() == 4 && SIDE == 4) };
+    for r in (0..ROUNDS).step_by(4) {
+        round_phase::<0>(s, &RC[r]);
+        round_phase::<1>(s, &RC[r + 1]);
+        round_phase::<2>(s, &RC[r + 2]);
+        round_phase::<3>(s, &RC[r + 3]);
     }
 }
 

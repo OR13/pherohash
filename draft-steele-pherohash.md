@@ -284,29 +284,6 @@ not a verification of Rust source compilation or of the
 NEON implementation. No security level follows solely
 from this equivalence or permutation injectivity.
 
-**Separate parameterized research direction.**
-The repository's parameterized SIS research note describes a separate
-candidate with independently sampled public matrix parameters and
-an established lattice hardness assumption. The kernel-checked
-PH-256 state permutation can serve as an injective preprocessor,
-preserving the reduction without any assumption of its randomness.
-Lean proves that a hypothetical arbitrary-length byte-message
-collision of the candidate implies a short integer relation for
-the same matrix, with separate second-preimage and random-message
-preimage reductions. These proofs concern the separate research
-candidate, not a security theorem for PH-32 or PH-256.
-A separate literature-anchored Module-SIS reference has a
-kernel-checked conditional 256-bit work/success theorem, using a
-published heuristic parameter estimate. This is not a proof of
-the underlying hardness assumption or a usable compact hash.
-A second binary-input Module-SIS reference has a 544-byte full
-digest and a checked conditional 256-bit theorem. Its smaller
-parameters follow a published compression-function study, but the
-underlying hardness is not independently established. Neither
-reference may be truncated under the checked reduction.
-Independent concrete assessment remains open. No change to either
-specified fixed instance is made here.
-
 **PH-256 local differential results.** The separate Lean module
 `Security/PH256React.lean` proves that the actual 1024-bit React
 state count for a specified input and output difference is the

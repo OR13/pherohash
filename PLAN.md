@@ -21,8 +21,9 @@ The fixed research checkpoint is `576a582`; hosted CI and the editor
 deployment passed. The [closing summary](docs/fixed-design-security-summary.md)
 records proven results, assumptions, scope and outstanding security gaps.
 The open items below are retained as a research record, not silently
-claimed complete. Further research now concerns a separate public-parameter
-construction; PH-32/PH-256 and their vectors remain unchanged.
+claimed complete. This research programme is closed at the verified frontier; PH-32/PH-256
+and their vectors remain unchanged. No alternative constructions are
+maintained.
 
 ## Method: small first
 
@@ -555,13 +556,9 @@ What is left is not trusted code but assumptions, harder to prove:
       Prove the uniform-challenge second-preimage range bound under
       explicit fiber-size premises, and instantiate it for the
       restricted two-round row-6 capacity packing theorem.
-- [ ] Decide whether the research goal is a conditional proof for
-      the existing deterministic PH-256 design, restricted
-      computational classes, or a genuine parameterized construction
-      with a specified hardness assumption. A universal fixed-instance
-      work bound is impossible in a literal-capable machine;
-      a concrete general computational advantage bound remains open.
-      Do not change the design just to satisfy the definition.
+- [x] Retain the fixed PH-32 and PH-256 designs and close at the checked
+      conditional and restricted security frontier. A concrete general
+      computational advantage bound remains open.
 - [ ] Further constructive structural separation and aggregate
       probability bounds, subject to the chosen adversary model.
       The radius-one packing bound is only 65-fold on the restricted
@@ -600,34 +597,3 @@ What is left is not trusted code but assumptions, harder to prove:
   of collision resistance. The small algorithm is a research object.
 - Results on the small algorithm are evidence about a larger one, not
   proofs of it.
-
-## Separate parameterized provable-security exploration (2026-12-23)
-
-The original deterministic PH-32/PH-256 remain unchanged. The
-[parameterized research note](docs/parameterized-sis-research.md)
-separates the historical binary-input dense and Ring-SIS candidates from
-the two literature-anchored Module-SIS research profiles.
-
-- [x] Same-key dense SIS and structured Ring-SIS collision reductions;
-      domain-separated framing, preimage qualifications, independent toy
-      conformance and exact uniform public coefficient sampling.
-- [x] Concrete 256-bit classical work/success game and conditional
-      resource-aware reduction; checked extraction work bounds.
-- [x] Exact Module-SIS profile tied to the 2024 GCKSign Table 2 tuple;
-      arbitrary byte-message collision, second-preimage and random-message
-      preimage reductions; public key cardinality and cached extraction.
-- [x] Published heuristic estimate for the larger norm premise (291
-      classical Core-SVP bits); distinguish it from a proved work bound.
-- [ ] Independently reproduce and review exact structured hardness
-      estimates and validate the full concrete resource convention.
-- [x] Compact binary Module-SIS reference using the MiNTT 2026 dimensions:
-      544-byte digest, 36992-byte public parameter, checked exact norm
-      and conditional 256-bit theorem. No independently verified
-      concrete hardness bound.
-- [ ] Decide whether the compact research reference is sufficient or
-      whether a different assumption is required to approach 64 bytes.
-      No truncation, standardization or replacement absent proof and approval.
-
-Do not resume NTT optimization or performance work until that decision.
-The complete earlier proofs and experimental evidence remain in the
-repository and historical research sections.
