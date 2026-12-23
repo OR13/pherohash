@@ -273,9 +273,17 @@ What is left is not trusted code but assumptions, harder to prove:
       Four all-start two-round formulas excluding weight below 8 have
       verified UNSAT certificates; full hashes in
       `designs/ph-256-certs.tsv`, bounded regeneration in CI.
-- [ ] Prove universal CNF allocation and serialization equivalence
-      to the verified semantic model (finite byte and witness tests
-      are not a universal theorem).
+- [x] Universal satisfying-extension witnesses for actual shared
+      encoder free-variable allocation, OR, XOR chain, relaxed gate,
+      tied-reader charge and PH-256 1024-bit state/64-cell activity
+      construction (`Security/CnfWitness.lean`,
+      `Security/PH256CnfWitness.lean`). Witnesses imply satisfaction of
+      the exact zero-based CNF checked by LRAT. Refactored constructors
+      preserve all 24 PH-32 hashes and checked PH-256 DIMACS bytes.
+- [ ] Compose the ordered Hunt/leak/spread loops, React activity
+      equality, complete sequential counter and windows into a full
+      semantic-to-CNF satisfaction theorem. Universal Rust/Lean
+      equivalence remains open.
 - [ ] Find a tractable strong aggregate multi-round differential and
       linear hull bound; independently review the security assumptions.
 

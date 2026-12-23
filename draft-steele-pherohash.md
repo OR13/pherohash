@@ -372,6 +372,24 @@ is not a literal two-round differential exponent, and the
 universal semantic-to-CNF construction proof remains open.
 Higher thresholds are not established by these certificates.
 
+**Constructive encoder witnesses.** The actual common Lean CNF
+builders have universal satisfying-extension constructions for
+one or many fresh variables, added satisfied clauses, arbitrary
+OR and nonempty XOR chains, free relaxed gates, and the tied-reader
+charge (`Security/CnfWitness.lean`). The construction preserves every
+previously allocated variable; the returned literal has the
+required Boolean value. The witness satisfies the actual
+zero-based CNF semantics used by the sound LRAT checker
+(`witness_toCNF`), not only auxiliary Boolean clauses.
+The PH-256 instance instantiates the construction on arbitrary
+1024-bit input differences and their 64 cell activity flags
+(`Security/PH256CnfWitness.lean`, `initial_witness`, `cellOr_witness`).
+The complete ordered Hunt/leak/spread loops, activity equality
+clauses and sequential weight counter still need to be composed
+into a full semantic-to-formula proof. The refactored builders
+preserve all 24 recorded PH-32 DIMACS hashes and all checked
+PH-256 DIMACS bytes, including the regenerated certificates.
+
 **PH-256 multi-round endpoint fibers.** For any input difference,
 endpoint and number of rounds, the set of realized trace labels
 is defined from the symbolic state enumeration, without duplicates.

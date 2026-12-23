@@ -106,8 +106,18 @@ for model weight below 8 (all four starts) were generated with CaDiCaL
 and checked against the Lean-generated formulas using the sound LRAT
 checker. Reproduce with `sh lean/check_encoder256.sh --certify`.
 This is a certified formula result, not a 2^-8 differential probability
-bound or a universal CNF-to-semantic-model proof. A bounded recheck found two-round trails of model weight at
-most 16 at all four phases; the tests for smaller weights timed out.
+bound or a universal CNF-to-semantic-model proof. An earlier bounded
+recheck found two-round trails of model weight at most 16 at all four
+phases; checks for weight at most 15 timed out.
+
+The actual Lean encoder's free-variable allocation, arbitrary OR/XOR
+gadgets, relaxed gate, tied-reader charge, and PH-256 initial/state
+activity constructions now have universal satisfying-extension proofs.
+Those witnesses connect to the same CNF semantics as the LRAT checker.
+The complete Hunt/leak/spread loop and full cardinality counter are
+still to be composed. The refactoring preserved all 24 PH-32 recorded
+CNFs and all checked PH-256 CNFs exactly.
+
 The earlier three-round result at start zero (weight at most 45) is
 historical model evidence, not a proven minimum. Neither structural
 proofs nor solver evidence establish a security level.

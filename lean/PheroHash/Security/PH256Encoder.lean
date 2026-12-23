@@ -45,11 +45,7 @@ def symForward (s : Sym) (r : Nat) (cost : Array Lit) : Build (Sym × Array Lit)
         match readers.find? (fun e => e.1 == key) with
         | some (_, (_, theirOther, theirZ, theirIsOther)) =>
           -- tied: no difference on the shared bit, one on both other inputs
-          let notTied ← orLit #[mine, -theirs, -theirOther]
-          let x ← xorLit #[z, theirZ]
-          add #[notTied, if isOther != theirIsOther then x else -x]
-          let off ← orLit #[-charge, -notTied]
-          charge ← orLit #[-off]
+          charge ← tiedCharge mine theirs theirOther z theirZ charge (isOther != theirIsOther)
         | none =>
           readers := readers.push (key, (mine, theirs, z, isOther))
       cost := cost.push charge
@@ -72,11 +68,10 @@ def symForward (s : Sym) (r : Nat) (cost : Array Lit) : Build (Sym × Array Lit)
       s := s.set! (i * 64 + c) (← xorLit xs)
   return (s, cost)
 
-def cellOr (s : Sym) : Build (Array Lit) := do
-  let mut out := #[]
-  for c in [0:64] do
-    out := out.push (← orLit ((Array.range 16).map fun i => s[i*64+c]!))
-  return out
+def cellInputs (s : Sym) : List (Array Lit) :=
+  (List.range 64).map fun c => (Array.range 16).map fun i => s[i*64+c]!
+
+def cellOr (s : Sym) : Build (Array Lit) := orManyArray (cellInputs s)
 
 def model (n start k : Nat) : Build (Array Lit) := do
   let mut a ← freshN 1024

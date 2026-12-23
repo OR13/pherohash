@@ -122,37 +122,52 @@ abbrev Build := StateM Cnf
 def fresh : Build Lit :=
   modifyGet fun f => (Int.ofNat (f.vars + 1), { f with vars := f.vars + 1 })
 
-def freshN (n : Nat) : Build (Array Lit) := do
-  let mut v := Array.mkEmpty n
-  for _ in [0:n] do
-    v := v.push (← fresh)
-  return v
+def freshN (n : Nat) : Build (Array Lit) :=
+  modifyGet fun f =>
+    ((Array.range n).map (fun i => Int.ofNat (f.vars+i+1)),
+      { f with vars := f.vars+n })
 
 def add (c : Clause) : Build Unit :=
   modify fun f => { f with clauses := f.clauses.push c }
 
 /-- A new variable `y` equal to the OR of `xs`: each `x` implies `y`, and
 `y` implies one of them. -/
-def orLit (xs : Array Lit) : Build Lit := do
-  let y ← fresh
-  for x in xs do
-    add #[-x, y]
-  add (#[-y] ++ xs)
-  return y
+def orLit (xs : Array Lit) : Build Lit :=
+  modifyGet fun f =>
+    let y := Int.ofNat (f.vars+1)
+    (y, { vars := f.vars+1,
+          clauses := (f.clauses ++ xs.map (fun x => #[-x,y])).push (#[-y] ++ xs) })
 
-/-- A literal equal to the XOR of `xs` (one or more): a chain of two-input
-XORs, each a new variable `t = acc XOR x` fixed by four clauses. For a single
-literal it is that literal and no clause. -/
-def xorLit (xs : Array Lit) : Build Lit := do
-  let mut acc := xs[0]!
-  for x in xs.extract 1 xs.size do
-    let t ← fresh
-    add #[-t, acc, x]
-    add #[-t, -acc, -x]
-    add #[t, -acc, x]
-    add #[t, acc, -x]
-    acc := t
-  return acc
+/-- Allocate a series of OR gadgets in the given order. -/
+def orMany : List (Array Lit) → Build (List Lit)
+  | [] => pure []
+  | xs::rest => do
+    let y ← orLit xs
+    let ys ← orMany rest
+    return y::ys
+
+def orManyArray (xs : List (Array Lit)) : Build (Array Lit) := do
+  let ys ← orMany xs
+  return ys.toArray
+
+/-- One two-input XOR gadget, retaining the historical clause order. -/
+def xorPair (a b : Lit) : Build Lit :=
+  modifyGet fun f =>
+    let t := Int.ofNat (f.vars+1)
+    (t, { vars := f.vars+1,
+          clauses := f.clauses ++ #[#[-t,a,b], #[-t,-a,-b], #[t,-a,b], #[t,a,-b]] })
+
+/-- A literal equal to the XOR of the remaining inputs and the
+accumulator, allocating one gadget at a time. -/
+def xorChain (acc : Lit) : List Lit → Build Lit
+  | [] => pure acc
+  | x::xs => do
+    let t ← xorPair acc x
+    xorChain t xs
+
+/-- A literal equal to the XOR of one or more inputs. -/
+def xorLit (xs : Array Lit) : Build Lit :=
+  xorChain xs[0]! (xs.extract 1 xs.size).toList
 
 /-- A new variable that may be true only if one of `xs` is (and may always
 be false): the relaxation used for a hunt's AND. -/
@@ -160,6 +175,15 @@ def maybe (xs : Array Lit) : Build Lit := do
   let z ← fresh
   add (#[-z] ++ xs)
   return z
+
+/-- Charge a repeated reader only when no tie is present. Clause order
+matches the original inlined differential Hunt encoder. -/
+def tiedCharge (mine theirs theirOther z theirZ charge : Lit) (opposite : Bool) : Build Lit := do
+  let notTied ← orLit #[mine,-theirs,-theirOther]
+  let x ← xorPair z theirZ
+  add #[notTied, if opposite then x else -x]
+  let off ← orLit #[-charge,-notTied]
+  orLit #[-off]
 
 /-- At most `k` of `xs` are true (sequential counter). Returns the counter
 `s`: `s[i][j]` is forced true when at least `j + 1` of `xs[0..i]` are true.
@@ -273,11 +297,7 @@ def symForward (s : Sym) (r : Nat) (cost : Array Lit) : Build (Sym × Array Lit)
         match readers.find? (fun e => e.1 == key) with
         | some (_, (_, theirOther, theirZ, theirIsOther)) =>
           -- tied: no difference on the shared bit, one on both other inputs
-          let notTied ← orLit #[mine, -theirs, -theirOther]
-          let x ← xorLit #[z, theirZ]
-          add #[notTied, if isOther != theirIsOther then x else -x]
-          let off ← orLit #[-charge, -notTied]
-          charge ← orLit #[-off]
+          charge ← tiedCharge mine theirs theirOther z theirZ charge (isOther != theirIsOther)
         | none =>
           readers := readers.push (key, (mine, theirs, z, isOther))
       cost := cost.push charge
