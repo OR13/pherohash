@@ -474,8 +474,8 @@ Table of Contents
    itself contradict the desired probability bound.  It can be expressed
    as a concrete satisfiability query using ten exact permutation
    evaluations.  The fixed-size witness formulation is checked in Lean;
-   an actual Boolean encoder and its correspondence proof remain
-   research tasks.
+   the following exact Boolean encoder is a step toward a proof-
+   producing query.
 
    A bounded scalar diagnostic (bench/src/bin/projection256.rs) fixes
    input difference bit zero and the first 766 row-major coordinates,
@@ -489,6 +489,37 @@ Table of Contents
    bounded samples, which does not imply absence in the full state
    space.  The condition is not an assertion of sponge collision or
    preimage security.
+
+   *Exact-state projection query.* The Boolean expression compiler
+   (Security/ExactCircuit.lean, compile_witness) produces a satisfying
+   extension of every expression over allocated signed literals using
+   the exact XOR and OR clauses; AND is the negation of an OR of negated
+   inputs.  The row-major actual-state circuits (Security/
+   PH256Exact.lean) have universal satisfying-extension theorems for all
+   1024 React bits, each snapshot Hunt row and the entire ordered Hunt,
+   the exact linear tail, and round constants. exactRound_witness
+   composes these into the actual structural round and
+   exactPrefix_witness extends through arbitrary round prefixes.  These
+   are state-value witnesses rather than relaxed differential
+   constraints.  State XOR and the verified endpoint_witness (Security/
+   PH256ProjectionEncoder.lean) compose the shared difference, two exact
+   permutation evaluations, and their XOR into the actual endpoint
+   difference.
+
+   The concrete query allocates five base states and a shared nonzero
+   difference, requires pairwise distinct base states, equality of the
+   first 766 row-major input bits, and equality of the five exact
+   endpoint differences.  The regression lean/check_projection256.sh
+   generates the formula and pins the known one-round example: CaDiCaL
+   returns a complete 129024-variable satisfying assignment,
+   independently checked against all 476155 CNF clauses.  Pinning those
+   same inputs at two rounds gives an UNSAT result with a verified LRAT
+   certificate for the generated formula.  This rejects the particular
+   pinned inputs only.  The full top-level query semantic-to-CNF
+   coverage theorem, including all emitted equality and distinctness
+   clauses, remains open; no unpinned or full-round witness exclusion is
+   claimed.  The already verified exact state-value subcircuits are the
+   foundation of that remaining proof.
 
    *PH-256 exact signed composition.* Walsh orthogonality for the real
    1024-bit state and mask enumeration is verified in Security/

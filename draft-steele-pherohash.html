@@ -1693,8 +1693,8 @@ the full permutation and is only sufficient; a five-state witness
 does not itself contradict the desired probability bound. It can
 be expressed as a concrete satisfiability query using ten exact
 permutation evaluations. The fixed-size witness formulation is
-checked in Lean; an actual Boolean encoder and its correspondence
-proof remain research tasks.<a href="#section-3-18" class="pilcrow">¶</a></p>
+checked in Lean; the following exact Boolean encoder is a step
+toward a proof-producing query.<a href="#section-3-18" class="pilcrow">¶</a></p>
 <p id="section-3-19">A bounded scalar diagnostic (<code>bench/src/bin/projection256.rs</code>)
 fixes input difference bit zero and the first 766 row-major
 coordinates, probing the zero state and 258 single-bit changes
@@ -1707,7 +1707,36 @@ witness at the other three one-round starts. It finds none at
 2, 3, 4, 8, 16, or 44 rounds in these bounded samples, which does
 not imply absence in the full state space. The condition is
 not an assertion of sponge collision or preimage security.<a href="#section-3-19" class="pilcrow">¶</a></p>
-<p id="section-3-20"><strong>PH-256 exact signed composition.</strong> Walsh orthogonality for the real
+<p id="section-3-20"><strong>Exact-state projection query.</strong> The Boolean expression compiler
+(<code>Security/ExactCircuit.lean</code>, <code>compile_witness</code>) produces a satisfying
+extension of every expression over allocated signed literals using
+the exact XOR and OR clauses; AND is the negation of an OR of
+negated inputs. The row-major actual-state circuits
+(<code>Security/PH256Exact.lean</code>) have universal satisfying-extension
+theorems for all 1024 React bits, each snapshot Hunt row and the
+entire ordered Hunt, the exact linear tail, and round constants.
+<code>exactRound_witness</code> composes these into the actual structural
+round and <code>exactPrefix_witness</code> extends through arbitrary round
+prefixes. These are state-value witnesses rather than relaxed
+differential constraints. State XOR and the verified
+<code>endpoint_witness</code> (<code>Security/PH256ProjectionEncoder.lean</code>) compose
+the shared difference, two exact permutation evaluations, and
+their XOR into the actual endpoint difference.<a href="#section-3-20" class="pilcrow">¶</a></p>
+<p id="section-3-21">The concrete query allocates five base states and a shared nonzero
+difference, requires pairwise distinct base states, equality of the
+first 766 row-major input bits, and equality of the five exact
+endpoint differences. The regression <code>lean/check_projection256.sh</code>
+generates the formula and pins the known one-round example:
+CaDiCaL returns a complete 129024-variable satisfying assignment,
+independently checked against all 476155 CNF clauses. Pinning those
+same inputs at two rounds gives an UNSAT result with a verified
+LRAT certificate for the generated formula. This rejects the
+particular pinned inputs only. The full top-level query
+semantic-to-CNF coverage theorem, including all emitted equality
+and distinctness clauses, remains open; no unpinned or full-round
+witness exclusion is claimed. The already verified exact
+state-value subcircuits are the foundation of that remaining proof.<a href="#section-3-21" class="pilcrow">¶</a></p>
+<p id="section-3-22"><strong>PH-256 exact signed composition.</strong> Walsh orthogonality for the real
 1024-bit state and mask enumeration is verified in
 <code>Security/PH256Composition.lean</code>. The actual coefficient of a
 composition is the sum of products of signed component coefficients
@@ -1718,8 +1747,8 @@ coefficients after the bijective seen and aligned coordinate changes
 gate 1 through the input mask on row 15, and all other gate outputs
 through the output masks on their prey rows, including both writes to
 row 12. This is a whole-layer endpoint coefficient, not the product
-of eight gate correlations.<a href="#section-3-20" class="pilcrow">¶</a></p>
-<p id="section-3-21">The aligned Hunt input graph has a five-edge path (gates 0, 3, 6, 4,
+of eight gate correlations.<a href="#section-3-22" class="pilcrow">¶</a></p>
+<p id="section-3-23">The aligned Hunt input graph has a five-edge path (gates 0, 3, 6, 4,
 1), a two-edge path (2, 7), and a singleton (5). The signed cell
 coefficient factors into the eleven read bits and five unused bits.
 A certified packed Walsh-Hadamard transform checks all 256 edge
@@ -1736,11 +1765,11 @@ spectrum, and multi-round aggregate bounds, are separate questions.
 For one grouped React/Hunt term of the signed expansion, the
 absolute normalized contribution is at most <code>2^(-k-Q)</code>
 (<code>grouped_contribution_bound</code>). That is not the bound on the sum
-of all such terms.<a href="#section-3-21" class="pilcrow">¶</a></p>
-<p id="section-3-22">None of these PH-256 results establishes strong conditional round
+of all such terms.<a href="#section-3-23" class="pilcrow">¶</a></p>
+<p id="section-3-24">None of these PH-256 results establishes strong conditional round
 probabilities, multi-round differential or linear hull bounds, the
-solver encoding, or the 256-bit security target.<a href="#section-3-22" class="pilcrow">¶</a></p>
-<p id="section-3-23">The parameters specified by this document are:<a href="#section-3-23" class="pilcrow">¶</a></p>
+solver encoding, or the 256-bit security target.<a href="#section-3-24" class="pilcrow">¶</a></p>
+<p id="section-3-25">The parameters specified by this document are:<a href="#section-3-25" class="pilcrow">¶</a></p>
 <span id="name-the-instance-defined-by-thi"></span><div id="tab-instance">
 <table class="center" id="table-1">
         <caption>
@@ -1791,19 +1820,19 @@ solver encoding, or the 256-bit security target.<a href="#section-3-22" class="p
         </tbody>
       </table>
 </div>
-<p id="section-3-25">Two rules keep instances apart:<a href="#section-3-25" class="pilcrow">¶</a></p>
-<ol start="1" type="1" class="normal type-1" id="section-3-26">
-<li id="section-3-26.1">
-          <p id="section-3-26.1.1">Results in this document concern PH-32 unless explicitly marked
-as results about PH-256.<a href="#section-3-26.1.1" class="pilcrow">¶</a></p>
+<p id="section-3-27">Two rules keep instances apart:<a href="#section-3-27" class="pilcrow">¶</a></p>
+<ol start="1" type="1" class="normal type-1" id="section-3-28">
+<li id="section-3-28.1">
+          <p id="section-3-28.1.1">Results in this document concern PH-32 unless explicitly marked
+as results about PH-256.<a href="#section-3-28.1.1" class="pilcrow">¶</a></p>
 </li>
-        <li id="section-3-26.2">
-          <p id="section-3-26.2.1">A result about one instance does not establish the corresponding
-result for another. Each has its own parameters and evidence.<a href="#section-3-26.2.1" class="pilcrow">¶</a></p>
+        <li id="section-3-28.2">
+          <p id="section-3-28.2.1">A result about one instance does not establish the corresponding
+result for another. Each has its own parameters and evidence.<a href="#section-3-28.2.1" class="pilcrow">¶</a></p>
 </li>
       </ol>
-<p id="section-3-27">In the rest of this document, "the permutation" and "the hash" mean those
-of PH-32.<a href="#section-3-27" class="pilcrow">¶</a></p>
+<p id="section-3-29">In the rest of this document, "the permutation" and "the hash" mean those
+of PH-32.<a href="#section-3-29" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="state">
