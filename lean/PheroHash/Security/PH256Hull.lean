@@ -150,10 +150,11 @@ noncomputable def afterHuntCount (a b : S) : Nat := by
   classical
   exact stateInputs.countP fun x => decide (sxor (afterHunt (sxor x a)) (afterHunt x) = b)
 
-theorem afterHunt_hull (a b : S) :
-    afterHuntCount a b ≤ 49152^activeReact a * 65536^(64-activeReact a) := by
+/-- Every actual React/Hunt endpoint satisfies all nine unchanged
+chemical constraints simultaneously, before any numerical relaxation. -/
+theorem afterHunt_projected_upper (a b : S) :
+    afterHuntCount a b ≤ projectedCount a b := by
   classical
-  apply Nat.le_trans _ (projected_count_bound a b)
   unfold afterHuntCount projectedCount
   refine count_mono stateInputs _ _ ?_
   intro x h
@@ -167,6 +168,9 @@ theorem afterHunt_hull (a b : S) :
   rw [afterHunt, afterHunt, hunt_keeps _ _ hi, hunt_keeps _ _ hi] at hh
   exact hh
 
+theorem afterHunt_hull (a b : S) :
+    afterHuntCount a b ≤ 49152^activeReact a * 65536^(64-activeReact a) :=
+  Nat.le_trans (afterHunt_projected_upper a b) (projected_count_bound a b)
 
 abbrev D := PheroHash.General.PH256.design
 
@@ -198,7 +202,7 @@ theorem xr_rearrange (a b c d : Row 8) :
   generalize b p = x
   generalize c p = y
   generalize d p = z
-  bv_decide
+  cases w <;> cases x <;> cases y <;> cases z <;> rfl
 
 theorem fold_sxor (f : S → Nat → S) (l : List Nat)
     (h : ∀ i x y, sxor (f x i) (f y i) = f (sxor x y) i)
@@ -237,7 +241,7 @@ theorem afterLinear_sxor (r : Nat) (x y : S) :
     generalize lin r x i p = a
     generalize lin r y i p = b
     generalize D.rc r i.val p = c
-    bv_decide
+    cases a <;> cases b <;> cases c <;> rfl
   rw [h, lin, lin, lin, spreadStep_sxor, leakStep_sxor]
 
 theorem lin_injective (r : Nat) (x y : S) (h : lin r x = lin r y) : x = y := by
@@ -270,6 +274,23 @@ theorem round_count_exact (r : Nat) (a b : S) :
       (PheroHash.General.addConstant D r (lin r (afterHunt x))) = lin r b ↔ _
   rw [afterLinear_sxor]
   exact ⟨lin_injective r _ _, congrArg (lin r)⟩
+
+/-- Keep the joint projected cell counts, not merely their common
+upper bound. Because the affine tail is invertible, every output
+difference is covered by choosing its unique pre-tail difference.
+This only concerns one actual round; no multi-round composition. -/
+theorem round_projected_product (r : Nat) (a b : S) :
+    roundCount r a (lin r b) ≤ (List.ofFn fun i : Fin 64 =>
+      projectedCellCount (cellView a i) (cellView b i)).prod := by
+  rw [round_count_exact, ← projected_count_exact]
+  exact afterHunt_projected_upper a b
+
+theorem projected_product_le_uniform (a b : S) :
+    (List.ofFn fun i : Fin 64 =>
+      projectedCellCount (cellView a i) (cellView b i)).prod ≤
+        49152^activeReact a * 65536^(64-activeReact a) := by
+  rw [← projected_count_exact]
+  exact projected_count_bound a b
 
 /-- A weak but unconditional one-round differential hull bound for
 any PH-256 endpoint, covering every intermediate gate trace. Normalize

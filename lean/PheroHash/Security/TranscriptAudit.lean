@@ -11,6 +11,8 @@ import PheroHash.Security.PH256CapacityPacking
 import PheroHash.Security.PH256WordModel
 import PheroHash.Security.PH256SecurityScope
 import PheroHash.Security.PH256WorkModel
+import PheroHash.Security.PH256Representatives
+import PheroHash.Security.PH256Hull
 
 /-! Fail the build if any principal transcript theorem depends on
 an axiom other than the standard Lean logical axioms. In particular,
@@ -93,7 +95,17 @@ run_cmd do
     `PheroHash.Security.PH256WorkModel.actual_uniform_target_256,
     `PheroHash.Security.PH256WorkModel.seeded_uniform_target_256,
     `PheroHash.Security.PH256WorkModel.actual_second_preimage_conditional,
-    `PheroHash.Security.PH256WorkModel.row6_second_range]
+    `PheroHash.Security.PH256WorkModel.row6_second_range,
+    `PheroHash.Security.PH256Representatives.derivative_pair_symmetry,
+    `PheroHash.Security.PH256Representatives.pivot_exists,
+    `PheroHash.Security.PH256Representatives.representative_pair,
+    `PheroHash.Security.PH256Representatives.pair_distinct,
+    `PheroHash.Security.PH256Representatives.representative_eq_iff,
+    `PheroHash.Security.PH256Representatives.representative_fiber_upper,
+    `PheroHash.Security.PH256Representatives.endpoint_target256_if_no_three_representatives,
+    `PheroHash.Security.PH256Representatives.endpoint_target256_if_no_three,
+    `PheroHash.Security.PH256Hull.afterHunt_projected_upper,
+    `PheroHash.Security.PH256Hull.round_projected_product]
   for name in targets do
     unless (← getEnv).contains name do
       throwError "Missing transcript theorem {name}"

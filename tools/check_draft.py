@@ -34,6 +34,11 @@ for row in rows(md[md.index("# Instances"):md.index("# State")]):
         dimensions[row[0]] = tuple(map(int, row[1:]))
 assert set(dimensions) == {"PH-32", "PH-256"}
 
+# Both instances share the round count and drift schedule in Section 5.
+permutation = md[md.index("# The Permutation"):md.index("## React")]
+rounds = int(re.search(r"The permutation applies (\d+) rounds", permutation).group(1))
+period = int(re.search(r"Set k = r mod (\d+) for the drift phase", permutation).group(1))
+
 seed = int(re.search(r"Start LFSR at\s+(0x[0-9A-F]+)", md).group(1), 16)
 tap = int(re.search(r"XOR \((0x[0-9A-F]+) if bit 63", md).group(1), 16)
 clock_count = int(re.search(r"clock the register (\d+) times", md.replace("\n", " ")).group(1))
@@ -41,7 +46,7 @@ domain = int(re.search(r"domain suffix D = (0x[0-9A-F]+)", md).group(1), 16)
 
 
 def parameters(instance, tag):
-    n, c, w, rate, capacity, rounds, period = dimensions[instance]
+    n, c, w, rate, capacity = dimensions[instance]
     assert w == n*n and c*w == rate*8+capacity and rate == (c//2)*(w//8)
     j = int(re.search(r"leak offset is `J = (\d+)`", block(tag)).group(1))
     leak, ld, spread, sd, hunts = [], [], [], [], []
