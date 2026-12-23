@@ -280,8 +280,13 @@ What is left is not trusted code but assumptions, harder to prove:
       `Security/PH256CnfWitness.lean`). Witnesses imply satisfaction of
       the exact zero-based CNF checked by LRAT. Refactored constructors
       preserve all 24 PH-32 hashes and checked PH-256 DIMACS bytes.
+- [x] Exact actual sequential counter semantics
+      (`Security/CounterWitness.lean`, `atMost_exact`): any bounded
+      satisfying assignment has an extension iff the count of true
+      signed literals (with multiplicity) is at most k. Covers zero
+      and oversized k. All PH-32 hashes and PH-256 certificates unchanged.
 - [ ] Compose the ordered Hunt/leak/spread loops, React activity
-      equality, complete sequential counter and windows into a full
+      equality, verified counter and windows into a full
       semantic-to-CNF satisfaction theorem. Universal Rust/Lean
       equivalence remains open.
 - [ ] Find a tractable strong aggregate multi-round differential and

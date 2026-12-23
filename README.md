@@ -114,8 +114,11 @@ The actual Lean encoder's free-variable allocation, arbitrary OR/XOR
 gadgets, relaxed gate, tied-reader charge, and PH-256 initial/state
 activity constructions now have universal satisfying-extension proofs.
 Those witnesses connect to the same CNF semantics as the LRAT checker.
-The complete Hunt/leak/spread loop and full cardinality counter are
-still to be composed. The refactoring preserved all 24 PH-32 recorded
+The full sequential cardinality counter now has an exact iff theorem:
+a satisfying extension exists precisely when the input count is at
+most the bound, including signed or repeated literals and boundary
+cases. The complete Hunt/leak/spread loop and model windows still need
+composition. The refactoring preserved all 24 PH-32 recorded
 CNFs and all checked PH-256 CNFs exactly.
 
 The earlier three-round result at start zero (weight at most 45) is

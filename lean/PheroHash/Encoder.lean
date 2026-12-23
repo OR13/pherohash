@@ -185,33 +185,39 @@ def tiedCharge (mine theirs theirOther z theirZ charge : Lit) (opposite : Bool) 
   let off ← orLit #[-charge,-notTied]
   orLit #[-off]
 
-/-- At most `k` of `xs` are true (sequential counter). Returns the counter
-`s`: `s[i][j]` is forced true when at least `j + 1` of `xs[0..i]` are true.
-The last clause of each step forbids `xs[i]` when `k` of the earlier ones
-are already true. No counter is needed when `k ≥ xs.size` (nothing to say)
-or `k = 0` (every literal is false). -/
-def atMost (xs : Array Lit) (k : Nat) : Build (Array (Array Lit)) := do
-  let n := xs.size
-  if k ≥ n then
-    return #[]
-  if k = 0 then
-    for x in xs do
-      add #[-x]
-    return #[]
-  let mut s : Array (Array Lit) := #[]
-  for _ in [0:n] do
-    s := s.push (← freshN k)
-  add #[-xs[0]!, s[0]![0]!]
-  for j in [1:k] do
-    add #[-s[0]![j]!]
-  for i in [1:n] do
-    add #[-xs[i]!, s[i]![0]!]
-    add #[-s[i - 1]![0]!, s[i]![0]!]
-    for j in [1:k] do
-      add #[-xs[i]!, -s[i - 1]![j - 1]!, s[i]![j]!]
-      add #[-s[i - 1]![j]!, s[i]![j]!]
-    add #[-xs[i]!, -s[i - 1]![k - 1]!]
-  return s
+/-- Counter variables are allocated row-major, exactly as freshN did. -/
+def counterVar (base k i j : Nat) : Lit := Int.ofNat (base+i*k+j+1)
+
+def counterTable (base n k : Nat) : Array (Array Lit) :=
+  (Array.range n).map fun i => (Array.range k).map fun j => counterVar base k i j
+
+def counterFirst (xs : Array Lit) (base k : Nat) : List Clause :=
+  [#[-xs[0]!,counterVar base k 0 0]] ++
+    (List.range (k-1)).map (fun j => #[-counterVar base k 0 (j+1)])
+
+def counterStep (xs : Array Lit) (base k i : Nat) : List Clause :=
+  [#[-xs[i]!,counterVar base k i 0],
+   #[-counterVar base k (i-1) 0,counterVar base k i 0]] ++
+    ((List.range (k-1)).flatMap fun j =>
+      [#[-xs[i]!, -counterVar base k (i-1) j,counterVar base k i (j+1)],
+       #[-counterVar base k (i-1) (j+1),counterVar base k i (j+1)]]) ++
+    [#[-xs[i]!, -counterVar base k (i-1) (k-1)]]
+
+def counterClauses (xs : Array Lit) (base k : Nat) : List Clause :=
+  counterFirst xs base k ++ (List.range (xs.size-1)).flatMap
+    (fun i => counterStep xs base k (i+1))
+
+/-- At most `k` inputs are true. The sequential counter and its clause
+ordering are unchanged, but its allocation is explicit for proofs. -/
+def atMost (xs : Array Lit) (k : Nat) : Build (Array (Array Lit)) :=
+  modifyGet fun f =>
+    if k ≥ xs.size then (#[],f)
+    else if k = 0 then
+      (#[], { f with clauses := f.clauses ++ xs.map (fun x => #[-x]) })
+    else
+      (counterTable f.vars xs.size k,
+        {vars := f.vars+xs.size*k,
+         clauses := f.clauses ++ (counterClauses xs f.vars k).toArray})
 
 /-- At most `c` of the first `p` literals counted by the counter `s` (made
 by `atMost` with bound `k`) are true. A negative `c` makes the formula
