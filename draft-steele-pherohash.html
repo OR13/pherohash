@@ -1444,7 +1444,40 @@ injective padding and the full-state collision condition; five shared
 vectors agree with the scalar and NEON implementations. These structural
 results are not a proof of hash security, and no result for PH-32
 establishes security for PH-256.<a href="#section-3-4" class="pilcrow">¶</a></p>
-<p id="section-3-5"><strong>PH-256 local differential results.</strong> The separate Lean module
+<p id="section-3-5"><strong>Kernel-checked React injectivity and word refinement.</strong>
+The 16-chemical React rule now has a proof independent of
+native computation. A pair of equal-output rings defines a
+closed walk of length 16 in a 256-node graph of paired
+four-symbol windows. <code>General/KappaGraph.lean</code> checks each
+of the 1024 candidate local edges in the Lean kernel.
+Every allowed edge respects a nondecreasing component rank;
+same-rank edges preserve whether a window is diagonal,
+and non-diagonal same-rank edges advance a phase modulo six.
+A closed walk must have constant rank, and a non-diagonal
+walk of length 16 cannot return to its initial phase.
+Thus the input rings agree at every coordinate. The full
+44-round permutation is bijective by finite-state injectivity
+and surjectivity (<code>actual_permutation_bijective</code>). This and
+the full-state sponge
+collision implication now depend only on the standard
+Lean logical axioms, not a native Boolean solver axiom.<a href="#section-3-5" class="pilcrow">¶</a></p>
+<p id="section-3-6">The word-oriented model in <code>Security/PH256WordModel.lean</code>
+uses the scalar implementation's 64-bit row layout,
+masked horizontal shifts and vertical rotations. The
+theorems <code>move_offsets</code> and <code>move_bit</code> verify the signed
+movement convention and every cell bit.
+<code>unpack_permutation</code>, <code>unpack_absorbed</code> and
+<code>xof_refinement</code> prove that the word model implements the
+reference permutation, absorption and XOF for every
+state, message and output length. The generated Rust scalar
+implementation independently matches all 1220 synthetic
+full-state fixtures and 104 message/output fixtures;
+each message also checks five streaming chunk sizes.
+The universal refinement is a Lean-to-Lean theorem,
+not a verification of Rust source compilation or of the
+NEON implementation. No security level follows solely
+from this equivalence or permutation injectivity.<a href="#section-3-6" class="pilcrow">¶</a></p>
+<p id="section-3-7"><strong>PH-256 local differential results.</strong> The separate Lean module
 <code>Security/PH256React.lean</code> proves that the actual 1024-bit React
 state count for a specified input and output difference is the
 product of the 64 exact 16-bit cell counts (<code>react_exact</code>). Any
@@ -1457,8 +1490,8 @@ The other eight input bits are proven free for this projection,
 so each matching window has 256 extensions. This yields an actual
 uniform-state React probability of at most <code>2^(-2k)</code> for k active
 cells (<code>react_quarter_normalized</code>). This verifies the local React
-cost used by the PH-256 differential model.<a href="#section-3-5" class="pilcrow">¶</a></p>
-<p id="section-3-6">For the ordered Hunt layer, <code>Security/PH256Hunt.lean</code> specifies a
+cost used by the PH-256 differential model.<a href="#section-3-7" class="pilcrow">¶</a></p>
+<p id="section-3-8">For the ordered Hunt layer, <code>Security/PH256Hunt.lean</code> specifies a
 trace by the eight individual gate-output differences at each cell,
 not merely the final layer output. Row 15 is accounted for after it
 is written and before it is read. Bijective shifts align the input
@@ -1475,8 +1508,8 @@ for every real trace (<code>realized_tie_signs</code>). An exact gate trace
 determines the endpoint (<code>realized_hunt_endpoint</code>), but multiple
 traces may reach it, especially because row 12 is written twice.
 These results verify the local Hunt differential cost, not the Rust
-trail encoder or a bound on the sum of its traces.<a href="#section-3-6" class="pilcrow">¶</a></p>
-<p id="section-3-7"><strong>PH-256 local linear result.</strong> <code>Security/PH256Linear.lean</code> proves
+trail encoder or a bound on the sum of its traces.<a href="#section-3-8" class="pilcrow">¶</a></p>
+<p id="section-3-9"><strong>PH-256 local linear result.</strong> <code>Security/PH256Linear.lean</code> proves
 that the actual React signed Walsh numerator is the product of 64
 sixteen-chemical cell numerators (<code>react_exact</code>). Each nonzero input
 mask has absolute normalized cell correlation at most one half
@@ -1489,8 +1522,8 @@ by a formally verified fast Walsh-Hadamard transform
 evaluation. The absolute normalized whole-React correlation is
 therefore at most <code>2^-k</code> for k active input-mask cells
 (<code>react_half_normalized</code>). This is the actual local coefficient, not
-a bound on a full-round or multi-round linear hull.<a href="#section-3-7" class="pilcrow">¶</a></p>
-<p id="section-3-8"><strong>PH-256 sponge output semantics.</strong> <code>Security/PH256Goals.lean</code>
+a bound on a full-round or multi-round linear hull.<a href="#section-3-9" class="pilcrow">¶</a></p>
+<p id="section-3-10"><strong>PH-256 sponge output semantics.</strong> <code>Security/PH256Goals.lean</code>
 proves that the executable Lean table evaluator produces exactly
 the requested prefix of the structurally defined sponge stream for
 every message and output length (<code>xof_eq</code>). Requested output length
@@ -1506,8 +1539,8 @@ existing structural capacity-collision-or-return-to-initial-state
 theorem apply. Collision, preimage and second-preimage predicates
 are defined explicitly for arbitrary digest lengths. These results
 do not bound adversarial success and do not establish Rust/Lean
-equivalence for all inputs.<a href="#section-3-8" class="pilcrow">¶</a></p>
-<p id="section-3-9"><strong>PH-256 actual trace and hull bounds.</strong> For any number of rounds, a
+equivalence for all inputs.<a href="#section-3-10" class="pilcrow">¶</a></p>
+<p id="section-3-11"><strong>PH-256 actual trace and hull bounds.</strong> For any number of rounds, a
 realized trace records both the intermediate React difference and all
 Hunt gate-output differences. <code>Security/PH256Trace.lean</code> proves that
 a bijective round prefix preserves uniform states, so the actual
@@ -1516,8 +1549,8 @@ React and Hunt populations (<code>trace_local_probability_bounds</code>). The
 minimum of those bounds is valid without independence, not their
 product. Each realized trace has positive uniform probability, at
 least <code>2^-1024</code> (<code>no_uniform_weight_bound</code> rules out any literal weight
-exponent above 1024 for a realized trace).<a href="#section-3-9" class="pilcrow">¶</a></p>
-<p id="section-3-10"><code>Security/PH256Hull.lean</code> proves a genuine one-round endpoint bound
+exponent above 1024 for a realized trace).<a href="#section-3-11" class="pilcrow">¶</a></p>
+<p id="section-3-12"><code>Security/PH256Hull.lean</code> proves a genuine one-round endpoint bound
 summing over all intermediate traces. Nine chemical rows are never
 written by Hunt; each active input difference has at least one such
 output in the preceding four offsets of the local rule. A verified
@@ -1526,8 +1559,8 @@ output bit by 192 of 256, and the independent cell count gives an
 actual probability at most <code>(3/4)^k</code> for k active input cells, for any
 full-round endpoint (<code>one_round_hull</code>). The affine tail transports
 output differences bijectively. This is a weak one-round result, not
-a bound over 44 rounds.<a href="#section-3-10" class="pilcrow">¶</a></p>
-<p id="section-3-11"><strong>PH-256 differential model coverage.</strong> The semantic relaxation of
+a bound over 44 rounds.<a href="#section-3-12" class="pilcrow">¶</a></p>
+<p id="section-3-13"><strong>PH-256 differential model coverage.</strong> The semantic relaxation of
 <code>bench/src/bin/trail.rs</code> is verified in <code>Security/PH256Model.lean</code>.
 Every real nonzero differential window has a normalized semantic
 witness with cell (0,0) active, the same React activity, legal
@@ -1543,8 +1576,8 @@ concrete trace witnesses (four sparse, eight dense) covering all
 drift starts satisfy the actual emitted CNF clauses, with exact
 round input bits and charge counts; the sparse witnesses also
 satisfy the counter at their weight and fail one below. These are
-finite executable regression tests, not a universal CNF proof.<a href="#section-3-11" class="pilcrow">¶</a></p>
-<p id="section-3-12"><strong>PH-256 formula certificates.</strong> The concrete PH-256 Lean DIMACS
+finite executable regression tests, not a universal CNF proof.<a href="#section-3-13" class="pilcrow">¶</a></p>
+<p id="section-3-14"><strong>PH-256 formula certificates.</strong> The concrete PH-256 Lean DIMACS
 encoder (<code>Security/PH256Encoder.lean</code>) reuses the certified-checker
 infrastructure and the structural design tables. The sound LRAT
 checker verifies UNSAT of its own generated formula
@@ -1558,8 +1591,8 @@ regeneration script is <code>lean/check_encoder256.sh --certify</code>.
 Thus these formulas exclude model weights below 10 for every nonzero
 realized two-round difference trace through the universal semantic-to-CNF
 construction below. This is not a literal two-round differential
-exponent. Higher thresholds are not established by these certificates.<a href="#section-3-12" class="pilcrow">¶</a></p>
-<p id="section-3-13"><strong>Constructive encoder witnesses.</strong> The actual common Lean CNF
+exponent. Higher thresholds are not established by these certificates.<a href="#section-3-14" class="pilcrow">¶</a></p>
+<p id="section-3-15"><strong>Constructive encoder witnesses.</strong> The actual common Lean CNF
 builders have universal satisfying-extension constructions for
 one or many fresh variables, added satisfied clauses, arbitrary
 OR and nonempty XOR chains, free relaxed gates, and the tied-reader
@@ -1613,8 +1646,8 @@ This is a one-way semantic coverage theorem for the Lean generator,
 not universal Rust encoder equivalence or a bound on the probability
 of an individual trace or the sum of a differential hull. The refactored builders
 preserve all 24 recorded PH-32 DIMACS hashes and all checked
-PH-256 DIMACS bytes, including the regenerated certificates.<a href="#section-3-13" class="pilcrow">¶</a></p>
-<p id="section-3-14"><strong>PH-256 full-round model weight.</strong> The generated CNF is invariant
+PH-256 DIMACS bytes, including the regenerated certificates.<a href="#section-3-15" class="pilcrow">¶</a></p>
+<p id="section-3-16"><strong>PH-256 full-round model weight.</strong> The generated CNF is invariant
 under changing the start to the same drift phase
 (<code>Security/PH256WindowBounds.lean</code>, <code>formula_phase</code>), even though actual
 round constants differ. The exact prefix bijection preserves nonzero
@@ -1629,8 +1662,8 @@ weight of at least 220 for every nonzero realized 44-round trace
 (<code>realized_full44_bound10</code>, 22 pairs times 10). This bound is independent
 of round constants and does not assume independence of state
 differences. It is not a 220-bit security claim or a probability
-bound; numerical whole-hull and sponge security bounds remain open.<a href="#section-3-14" class="pilcrow">¶</a></p>
-<p id="section-3-15"><strong>Certified whole-trace population bound.</strong> Two rounds have three
+bound; numerical whole-hull and sponge security bounds remain open.<a href="#section-3-16" class="pilcrow">¶</a></p>
+<p id="section-3-17"><strong>Certified whole-trace population bound.</strong> Two rounds have three
 charged local events: the two React layers and the intervening Hunt.
 If their total weight is at least w, and three times (k-1) is less
 than w, some local exponent is at least k
@@ -1642,8 +1675,8 @@ conservative, independence-free transfer, not multiplication of
 local probabilities. The threshold-10 certificates therefore give
 at most 1/16 of the full input state space for each such trace.
 This weak numerical bound is not a bound on the sum of all traces
-arriving at an endpoint.<a href="#section-3-15" class="pilcrow">¶</a></p>
-<p id="section-3-16"><strong>PH-256 multi-round endpoint fibers.</strong> For any input difference,
+arriving at an endpoint.<a href="#section-3-17" class="pilcrow">¶</a></p>
+<p id="section-3-18"><strong>PH-256 multi-round endpoint fibers.</strong> For any input difference,
 endpoint and number of rounds, the set of realized trace labels
 is defined from the symbolic state enumeration, without duplicates.
 Every label uniquely determines its endpoint. The actual endpoint
@@ -1654,8 +1687,8 @@ fiber's minimum local React or Hunt population and the full state
 space size (<code>actual_hull_upper</code>). This bound does not require
 independent rounds, but there is no efficient enumeration or
 sufficient upper bound on the number of realized labels. It does
-not establish a full-round-count numerical security target.<a href="#section-3-16" class="pilcrow">¶</a></p>
-<p id="section-3-17"><strong>Cut-based endpoint population bounds.</strong> The actual endpoint
+not establish a full-round-count numerical security target.<a href="#section-3-18" class="pilcrow">¶</a></p>
+<p id="section-3-19"><strong>Cut-based endpoint population bounds.</strong> The actual endpoint
 population over a prefix and suffix partitions by the intermediate
 difference, not the full sequence of gate traces
 (<code>Security/PH256Cut.lean</code>, <code>cut_partition</code>). For each fixed intermediate
@@ -1673,8 +1706,8 @@ lower counts to the endpoint count, then bound the sum by 2^1024
 plus the corresponding suffix upper counts
 (<code>endpoint_partial_deficit</code>). This allows incremental enumeration
 without assuming coverage of every possible cut. No strong numerical
-full-round endpoint bound is yet established by these results.<a href="#section-3-17" class="pilcrow">¶</a></p>
-<p id="section-3-18"><strong>Projection-multiplicity proof target.</strong> An alternative exact
+full-round endpoint bound is yet established by these results.<a href="#section-3-19" class="pilcrow">¶</a></p>
+<p id="section-3-20"><strong>Projection-multiplicity proof target.</strong> An alternative exact
 counting criterion avoids enumerating all intermediate differences
 (<code>Security/PH256Projection.lean</code>). If every fiber of a k-bit
 projection of the base states satisfying a fixed endpoint
@@ -1694,8 +1727,8 @@ does not itself contradict the desired probability bound. It can
 be expressed as a concrete satisfiability query using ten exact
 permutation evaluations. The fixed-size witness formulation is
 checked in Lean; the following exact Boolean encoder is a step
-toward a proof-producing query.<a href="#section-3-18" class="pilcrow">¶</a></p>
-<p id="section-3-19">A bounded scalar diagnostic (<code>bench/src/bin/projection256.rs</code>)
+toward a proof-producing query.<a href="#section-3-20" class="pilcrow">¶</a></p>
+<p id="section-3-21">A bounded scalar diagnostic (<code>bench/src/bin/projection256.rs</code>)
 fixes input difference bit zero and the first 766 row-major
 coordinates, probing the zero state and 258 single-bit changes
 only among omitted input coordinates. Five distinct states
@@ -1706,8 +1739,8 @@ in Lean (<code>Security/PH256ProjectionExample.lean</code>,
 witness at the other three one-round starts. It finds none at
 2, 3, 4, 8, 16, or 44 rounds in these bounded samples, which does
 not imply absence in the full state space. The condition is
-not an assertion of sponge collision or preimage security.<a href="#section-3-19" class="pilcrow">¶</a></p>
-<p id="section-3-20"><strong>Exact-state projection query.</strong> The Boolean expression compiler
+not an assertion of sponge collision or preimage security.<a href="#section-3-21" class="pilcrow">¶</a></p>
+<p id="section-3-22"><strong>Exact-state projection query.</strong> The Boolean expression compiler
 (<code>Security/ExactCircuit.lean</code>, <code>compile_witness</code>) produces a satisfying
 extension of every expression over allocated signed literals using
 the exact XOR and OR clauses; AND is the negation of an OR of
@@ -1721,8 +1754,8 @@ prefixes. These are state-value witnesses rather than relaxed
 differential constraints. State XOR and the verified
 <code>endpoint_witness</code> (<code>Security/PH256ProjectionEncoder.lean</code>) compose
 the shared difference, two exact permutation evaluations, and
-their XOR into the actual endpoint difference.<a href="#section-3-20" class="pilcrow">¶</a></p>
-<p id="section-3-21">The concrete query allocates five base states and a shared nonzero
+their XOR into the actual endpoint difference.<a href="#section-3-22" class="pilcrow">¶</a></p>
+<p id="section-3-23">The concrete query allocates five base states and a shared nonzero
 difference, requires pairwise distinct base states, equality of the
 first 766 row-major input bits, and equality of the five exact
 endpoint differences. The regression <code>lean/check_projection256.sh</code>
@@ -1747,8 +1780,8 @@ UNSAT certificate for the actual five-state query proves the
 2^-256 endpoint differential probability bound, for every nonzero
 input difference and every output difference. No such full-round
 certificate is claimed, and the conditional endpoint bound does
-not establish hash collision, preimage, or second-preimage security.<a href="#section-3-21" class="pilcrow">¶</a></p>
-<p id="section-3-22">A bounded unpinned one-round SAT search also found a witness; all
+not establish hash collision, preimage, or second-preimage security.<a href="#section-3-23" class="pilcrow">¶</a></p>
+<p id="section-3-24">A bounded unpinned one-round SAT search also found a witness; all
 470011 clauses and all six model-extracted input states were checked
 independently against the scalar Rust permutation
 (<code>tools/check_projection_model.py</code> and <code>projection256 --verify</code>). The extracted inputs are in
@@ -1764,8 +1797,8 @@ the four two-round starts, using input difference bit zero, found
 no five-state witness. This finite negative experiment provides no
 exclusion proof. The next step is to exploit sound decompositions
 or other proof-producing strategies, not merely extend the solver
-timeout.<a href="#section-3-22" class="pilcrow">¶</a></p>
-<p id="section-3-23"><strong>Generic sponge transcript bounds.</strong> The Lean modules
+timeout.<a href="#section-3-24" class="pilcrow">¶</a></p>
+<p id="section-3-25"><strong>Generic sponge transcript bounds.</strong> The Lean modules
 <code>UniformSampler</code> and <code>PH256Transcript</code> formalize a separate security
 model for the 64-byte PH-256 digest. For any injective permutation,
 a collision between distinct padded messages whose absorption
@@ -1773,22 +1806,22 @@ outputs are included in a transcript implies a return to the initial
 state or equality of the rate or capacity portions of two distinct
 states (including the initial state). A fixed-target preimage
 requires the target rate among the covered outputs.
-Each 512-bit projection class contains exactly 2^512 full states.<a href="#section-3-23" class="pilcrow">¶</a></p>
-<p id="section-3-24">In the explicit model of q uniformly sampled distinct forward
+Each 512-bit projection class contains exactly 2^512 full states.<a href="#section-3-25" class="pilcrow">¶</a></p>
+<p id="section-3-26">In the explicit model of q uniformly sampled distinct forward
 outputs from the 1024-bit state space, every admissible prefix
 has the same number of completions. Exact counting establishes
-the following upper bounds, for q &lt;= 2^1024:<a href="#section-3-24" class="pilcrow">¶</a></p>
+the following upper bounds, for q &lt;= 2^1024:<a href="#section-3-26" class="pilcrow">¶</a></p>
 <ul class="normal">
-<li class="normal" id="section-3-25.1">
-          <p id="section-3-25.1.1">Collision and second-preimage (including the challenge transcript):
-q(q+1) * 2^512 / (2^1024 - q + 1).<a href="#section-3-25.1.1" class="pilcrow">¶</a></p>
+<li class="normal" id="section-3-27.1">
+          <p id="section-3-27.1.1">Collision and second-preimage (including the challenge transcript):
+q(q+1) * 2^512 / (2^1024 - q + 1).<a href="#section-3-27.1.1" class="pilcrow">¶</a></p>
 </li>
-        <li class="normal" id="section-3-25.2">
-          <p id="section-3-25.2.1">Fixed-target preimage, with a target independent of the samples:
-q * 2^512 / (2^1024 - q + 1).<a href="#section-3-25.2.1" class="pilcrow">¶</a></p>
+        <li class="normal" id="section-3-27.2">
+          <p id="section-3-27.2.1">Fixed-target preimage, with a target independent of the samples:
+q * 2^512 / (2^1024 - q + 1).<a href="#section-3-27.2.1" class="pilcrow">¶</a></p>
 </li>
       </ul>
-<p id="section-3-26">The theorems <code>ideal_forward_collision_254</code> and
+<p id="section-3-28">The theorems <code>ideal_forward_collision_254</code> and
 <code>ideal_forward_preimage_256</code> give probability at most 1/8 for
 collision with at most 2^254 fresh outputs, and at most 2^-255
 for fixed-target preimage with at most 2^256 fresh outputs,
@@ -1799,8 +1832,8 @@ distribution, do not model chosen inverse queries in this forward-only experimen
 and are not a proof of actual PH-256 security. The checked example
 <code>identitySponge_collision</code> shows why injectivity alone is
 insufficient: the identity permutation yields a collision for
-two messages with swapped distinct rate blocks.<a href="#section-3-26" class="pilcrow">¶</a></p>
-<p id="section-3-27"><strong>Adaptive forward and inverse queries.</strong> The separate
+two messages with swapped distinct rate blocks.<a href="#section-3-28" class="pilcrow">¶</a></p>
+<p id="section-3-29"><strong>Adaptive forward and inverse queries.</strong> The separate
 <code>AdaptiveSampler</code> and <code>PH256MixedTranscript</code> modules extend
 the ideal argument to deterministic adaptive fresh queries.
 A forward query samples an unused output; an inverse query
@@ -1810,8 +1843,8 @@ which also contains the initial state. With no projection hit,
 a sponge absorption path cannot encounter an inverse-created
 entry: that entry's sampled input would share a capacity with
 the initial state or a previous reachable forward response.
-This implication follows from the actual rate-block XOR semantics.<a href="#section-3-27" class="pilcrow">¶</a></p>
-<p id="section-3-28">The module <code>PH256Completions</code> verifies the combinatorial basis
+This implication follows from the actual rate-block XOR semantics.<a href="#section-3-29" class="pilcrow">¶</a></p>
+<p id="section-3-30">The module <code>PH256Completions</code> verifies the combinatorial basis
 of lazy uniform permutation sampling: a valid k-entry partial
 bijection on N states admits precisely falling(N-k,N-k)
 distinct completion codes. Each code specifies one unique
@@ -1821,8 +1854,8 @@ complete permutation belongs to exactly one branch.
 The adaptive sampling tree counts q fresh responses and assumes
 valid fresh queries; cached queries reveal no new sampled state.
 All absorption edges of winning messages, including the challenge
-in a second-preimage experiment, must be covered by the transcript.<a href="#section-3-28" class="pilcrow">¶</a></p>
-<p id="section-3-29">The collision and covered second-preimage bounds in this
+in a second-preimage experiment, must be covered by the transcript.<a href="#section-3-30" class="pilcrow">¶</a></p>
+<p id="section-3-31">The collision and covered second-preimage bounds in this
 two-sided ideal experiment remain
 q(q+1) * 2^512 / (2^1024 - q + 1).
 The conservative fixed-target preimage bound is
@@ -1835,8 +1868,8 @@ by 1/8 for q &lt;= 2^254 (<code>ideal_mixed_collision_254</code>,
 contained in the collision event.
 These bounds concern the explicit ideal permutation query
 experiment and do not imply security of the actual public
-fixed permutation, which an adversary can analyze directly.<a href="#section-3-29" class="pilcrow">¶</a></p>
-<p id="section-3-30"><strong>Constructive capacity collision reduction.</strong>
+fixed permutation, which an adversary can analyze directly.<a href="#section-3-31" class="pilcrow">¶</a></p>
+<p id="section-3-32"><strong>Constructive capacity collision reduction.</strong>
         <code>PH256CapacityBridge.actual_capacity_collision</code> proves that
 a collision in the hidden capacity after absorbing two distinct
 64-byte first blocks yields an actual 64-byte PH-256 digest
@@ -1848,8 +1881,8 @@ coincide. This result requires no ideal assumption. In particular,
 a permutation whose capacity evolution ignores the rate is
 insufficient even if bijective (<code>capacity_independent_collision</code>).
 The theorem identifies an actual attack surface, not an exhibited
-collision of the full-round PH-256 capacity map.<a href="#section-3-30" class="pilcrow">¶</a></p>
-<p id="section-3-31"><strong>Actual restricted capacity-map analysis.</strong>
+collision of the full-round PH-256 capacity map.<a href="#section-3-32" class="pilcrow">¶</a></p>
+<p id="section-3-33"><strong>Actual restricted capacity-map analysis.</strong>
 The module <code>PH256CapacitySupport</code> proves a reduced-round weakness
 without assuming ideal behavior. For the 64-dimensional first-block
 plane with only chemical row 6 variable and all other rows zero,
@@ -1858,8 +1891,8 @@ By the constructive collision reduction, any distinct first blocks
 from this plane can be extended to a padded collision of the
 single-round sponge. After two rounds the 128 capacity bits in rows
 8 and 9 remain constant on this plane. The conservative row mask
-saturates at three rounds; it gives no full-round exclusion.<a href="#section-3-31" class="pilcrow">¶</a></p>
-<p id="section-3-32">The exact anchored capacity query in <code>PH256CapacityEncoder</code>
+saturates at three rounds; it gives no full-round exclusion.<a href="#section-3-33" class="pilcrow">¶</a></p>
+<p id="section-3-34">The exact anchored capacity query in <code>PH256CapacityEncoder</code>
 allocates a nonzero input, pins all input bits outside a given contiguous
 rate-bit slice to zero, evaluates the actual round circuit, and
 requires its capacity to equal the zero input's output capacity.
@@ -1868,16 +1901,16 @@ The zero target uses the proved cached evaluator
 <code>capacity_formula_sat</code> maps any actual witness to a satisfying CNF
 assignment; <code>capacity_certificate</code> transfers checked UNSAT to an
 anchored capacity exclusion, and <code>actual_capacity_certificate</code>
-specializes it to all 44 rounds.<a href="#section-3-32" class="pilcrow">¶</a></p>
-<p id="section-3-33">For the full row-6 plane (physical bits 384 through 447) a one-round
+specializes it to all 44 rounds.<a href="#section-3-34" class="pilcrow">¶</a></p>
+<p id="section-3-35">For the full row-6 plane (physical bits 384 through 447) a one-round
 SAT model satisfies every emitted clause; the independent scalar
 implementation verifies the resulting padded collision.
 At two rounds a checked LRAT certificate shows that no nonzero
 input in that plane matches the zero input's capacity.
 At 44 rounds a checked certificate excludes the single-bit slice
 at bit 384. An eight-bit 44-round SAT run hit a 128 MiB proof
-artifact cap without establishing SAT or UNSAT.<a href="#section-3-33" class="pilcrow">¶</a></p>
-<p id="section-3-34">A separate verified bit-sliced evaluator (<code>PH256Batched</code>) represents
+artifact cap without establishing SAT or UNSAT.<a href="#section-3-35" class="pilcrow">¶</a></p>
+<p id="section-3-36">A separate verified bit-sliced evaluator (<code>PH256Batched</code>) represents
 each independent input in one lane of a bit vector. Its semantics
 are proved lane by lane for the actual round, and its encoder covers
 every state in a declared input slice. A resulting mask equal to 1
@@ -1891,12 +1924,12 @@ concrete eight-bit checker equality was attempted and timed out
 after 40 seconds; the larger results are reproducible executions
 of the verified evaluator with independent cross-checks, not closed
 kernel-only numerical theorems. The principal semantic and transfer
-theorems have only the standard Lean logical axioms.<a href="#section-3-34" class="pilcrow">¶</a></p>
-<p id="section-3-35">These are zero-anchored restricted-domain results. They do not
+theorems have only the standard Lean logical axioms.<a href="#section-3-36" class="pilcrow">¶</a></p>
+<p id="section-3-37">These are zero-anchored restricted-domain results. They do not
 exclude matches between two arbitrary nonzero first blocks, or
 collisions among arbitrary reachable capacities, and therefore
-do not establish a classical security level.<a href="#section-3-35" class="pilcrow">¶</a></p>
-<p id="section-3-36"><strong>Arbitrary-pair restricted capacity separation.</strong>
+do not establish a classical security level.<a href="#section-3-37" class="pilcrow">¶</a></p>
+<p id="section-3-38"><strong>Arbitrary-pair restricted capacity separation.</strong>
 The module <code>PH256CapacityPair</code> removes the zero anchor by
 allocating two separate input states, pinning each outside its
 declared rate slice, requiring distinctness, evaluating the
@@ -1904,8 +1937,8 @@ two exact prefixes, and equating their 512 output capacity bits.
 The theorem <code>pair_formula_sat</code> gives semantic-to-CNF coverage;
 <code>pair_certificate</code> and <code>actual_pair_certificate</code> transfer checked
 UNSAT certificates to equality of any two inputs with equal
-capacity in the stated restricted domains.<a href="#section-3-36" class="pilcrow">¶</a></p>
-<p id="section-3-37">At one round the full row-6-plane pair query yields a SAT model,
+capacity in the stated restricted domains.<a href="#section-3-38" class="pilcrow">¶</a></p>
+<p id="section-3-39">At one round the full row-6-plane pair query yields a SAT model,
 verified clause by clause and independently in Rust, with two
 distinct nonzero first blocks and a padded hash collision.
 At two rounds an eight-bit row-6 slice has a checked arbitrary-pair
@@ -1913,8 +1946,8 @@ UNSAT certificate. For the 44-round actual permutation both
 same-slice and cross-slice one-bit pair queries have checked
 UNSAT certificates. The two-round arbitrary-pair query for the
 entire 64-bit row-6 plane hit a 128 MiB proof artifact cap;
-no result is claimed.<a href="#section-3-37" class="pilcrow">¶</a></p>
-<p id="section-3-38">The verified batch method is extended in
+no result is claimed.<a href="#section-3-39" class="pilcrow">¶</a></p>
+<p id="section-3-40">The verified batch method is extended in
 <code>PH256CapacityFingerprint</code>: for each lane it reads a physical
 64-bit capacity row and sorts the resulting values.
 The theorem <code>strictCheck_nodup</code> verifies that an adjacent-distinct
@@ -1922,8 +1955,8 @@ check on the sorted sequence implies the original sequence has
 no duplicates. Equal complete capacities necessarily imply equal
 physical rows. <code>actual_union_certificate</code> extends this to
 arbitrary pairs anywhere in the union of declared input slices,
-not just zero-anchored or within-slice comparisons.<a href="#section-3-38" class="pilcrow">¶</a></p>
-<p id="section-3-39">The compiled verified checker and scalar Rust independently found
+not just zero-anchored or within-slice comparisons.<a href="#section-3-40" class="pilcrow">¶</a></p>
+<p id="section-3-41">The compiled verified checker and scalar Rust independently found
 that all 2,097,121 states in the union of the 32 disjoint 16-bit
 rate slices at 44 rounds have distinct physical capacity row 8
 values (zero included once). This separates all
@@ -1934,8 +1967,8 @@ the independent scalar implementation in about 4 seconds.
 As above, the large numerical result is a reproducible execution
 of the verified evaluator, not a closed kernel-only evaluation.
 A duplicate row would not by itself be a full capacity collision.
-No arbitrary-domain security level follows from this finite result.<a href="#section-3-39" class="pilcrow">¶</a></p>
-<p id="section-3-40"><strong>Lossless last-round capacity cut.</strong>
+No arbitrary-domain security level follows from this finite result.<a href="#section-3-41" class="pilcrow">¶</a></p>
+<p id="section-3-42"><strong>Lossless last-round capacity cut.</strong>
 The final round's constants cancel from a capacity comparison,
 and each capacity row's spread is independently invertible.
 The ordered jump-15 leak mixes row 0 into row 15 before row 15
@@ -1948,16 +1981,16 @@ row-0 leak into row 15 applied.
 transfer this equivalence to the actual exact SAT query.
 The original pair generator is preserved; the cut generator
 uses the same earlier round circuits and one final linear-row
-update instead of the full last tail.<a href="#section-3-40" class="pilcrow">¶</a></p>
-<p id="section-3-41">For the two-round eight-bit pair query this removes 7936 variables
+update instead of the full last tail.<a href="#section-3-42" class="pilcrow">¶</a></p>
+<p id="section-3-43">For the two-round eight-bit pair query this removes 7936 variables
 and 31744 clauses (44032 to 36096, and 156657 to 124913).
 The one-round SAT pair and two-round eight-bit and 44-round
 cross-slice one-bit UNSAT regressions pass in both modes.
 The two-round whole-row-6 arbitrary-pair cut query still
 hits the 128 MiB proof cap and remains inconclusive.
 The reduction avoids an unnecessary circuit, but does not
-establish a bound for unexamined inputs.<a href="#section-3-41" class="pilcrow">¶</a></p>
-<p id="section-3-42"><strong>Constant-folded exact capacity queries.</strong>
+establish a bound for unexamined inputs.<a href="#section-3-43" class="pilcrow">¶</a></p>
+<p id="section-3-44"><strong>Constant-folded exact capacity queries.</strong>
 The generic <code>FoldedCircuit</code> compiler shares a false literal and
 its true negation. It folds constant inputs and equal/opposite
 signed-literal identities before allocating AND or XOR gates.
@@ -1970,8 +2003,8 @@ variables remain available for independent witness extraction;
 fixed input bits additionally share the false literal in the
 computation. <code>PH256FoldedPair.folded_formula_sat</code> and
 <code>folded_certificate</code> provide actual semantic coverage and
-checked-UNSAT transfer for the folded pair generator.<a href="#section-3-42" class="pilcrow">¶</a></p>
-<p id="section-3-43">For the two-round eight-bit arbitrary-pair query, folding
+checked-UNSAT transfer for the folded pair generator.<a href="#section-3-44" class="pilcrow">¶</a></p>
+<p id="section-3-45">For the two-round eight-bit arbitrary-pair query, folding
 reduces the cut encoding from 36096 variables and 124913 clauses
 to 4391 and 11808. Its checked LRAT proof occupies 79600 bytes.
 For the 44-round one-bit cross-slice query, the reduced
@@ -1980,8 +2013,8 @@ proof occupies 64688 bytes. Original and cut CNFs are unchanged.
 One-round SAT witnesses are independently validated, while both
 the whole 64-bit row-6 pair query at two rounds and the eight-bit
 arbitrary-pair query at 44 rounds remain inconclusive at the
-128 MiB proof cap.<a href="#section-3-43" class="pilcrow">¶</a></p>
-<p id="section-3-44"><strong>Shared-base single-bit capacity differentials.</strong>
+128 MiB proof cap.<a href="#section-3-45" class="pilcrow">¶</a></p>
+<p id="section-3-46"><strong>Shared-base single-bit capacity differentials.</strong>
         <code>PH256FoldedDiff</code> evaluates an arbitrary base on a specified
 rate slice and its companion with a specified bit flipped.
 The two states share every input literal except for the
@@ -1999,8 +2032,8 @@ A full 44-round certificate also excludes the bit-384 direction
 on the two-bit slice consisting of bits 384 and 385.
 These are exact restricted capacity differential exclusions,
 not a bound on arbitrary endpoint differences or on the
-full-round hash security.<a href="#section-3-44" class="pilcrow">¶</a></p>
-<p id="section-3-45"><strong>Aggregate capacity-fiber packing.</strong>
+full-round hash security.<a href="#section-3-46" class="pilcrow">¶</a></p>
+<p id="section-3-47"><strong>Aggregate capacity-fiber packing.</strong>
 The shared-base encoder also accepts a finite mask of physical
 bit indices. <code>Mask.diff_formula_sat</code> transfers every semantic
 collision to the exact CNF; <code>Mask.formula_perm</code> proves that
@@ -2027,8 +2060,8 @@ row-6 plane, not an adversarial work factor. The certificate
 premises are checked by regenerating the exact queries
 and independently verifying their LRAT proofs.
 Neither the packing argument nor the restricted checks
-establishes a security bound for the actual 44-round sponge.<a href="#section-3-45" class="pilcrow">¶</a></p>
-<p id="section-3-46"><strong>Lossless projection-query reductions.</strong> The five witness labels
+establishes a security bound for the actual 44-round sponge.<a href="#section-3-47" class="pilcrow">¶</a></p>
+<p id="section-3-48"><strong>Lossless projection-query reductions.</strong> The five witness labels
 may be permuted without changing their shared nonzero difference,
 projection or endpoint. For states with the same retained bits,
 the unsigned rank of the 258 omitted bits distinguishes every
@@ -2039,8 +2072,8 @@ ordered generator replaces ten full-state pairwise distinctness
 checks with four adjacent exact Boolean comparisons, proved
 using the rank recurrence. It retains all projection and
 endpoint constraints. <code>ordered_formula_sat</code> transports every
-actual witness to this reduced formula.<a href="#section-3-46" class="pilcrow">¶</a></p>
-<p id="section-3-47">The compact generator additionally allocates one copy of the
+actual witness to this reduced formula.<a href="#section-3-48" class="pilcrow">¶</a></p>
+<p id="section-3-49">The compact generator additionally allocates one copy of the
 common 766 retained bits, five copies of the 258 omitted bits,
 and the shared 1024-bit difference, for 3080 input variables
 instead of 6144. The proof <code>compactBlock_witness</code> verifies the
@@ -2051,8 +2084,8 @@ aliasing, including the boundary coordinates, and
 UNSAT certificate of either reduced formula to the same
 2^-256 actual endpoint differential bound; the premises at
 full rounds remain unproved. These theorems do not introduce
-an assumption about independence or round constants.<a href="#section-3-47" class="pilcrow">¶</a></p>
-<p id="section-3-48">For an unpinned one-round query the compact generator reduces
+an assumption about independence or round constants.<a href="#section-3-49" class="pilcrow">¶</a></p>
+<p id="section-3-50">For an unpinned one-round query the compact generator reduces
 the formula from 129024 to 119852 variables and from 470011
 to 442477 clauses. Both variants pass the original pinned SAT
 and checked two-round LRAT regressions. The ordered and compact
@@ -2063,8 +2096,8 @@ experiments on both variants remained inconclusive at the
 128 MiB proof-file limit. A separate 55-second non-certifying
 compact two-round search with the shared difference fixed to bit
 zero was also inconclusive. These reductions make the next
-certificate search smaller; they do not prove exclusion.<a href="#section-3-48" class="pilcrow">¶</a></p>
-<p id="section-3-49"><strong>PH-256 exact signed composition.</strong> Walsh orthogonality for the real
+certificate search smaller; they do not prove exclusion.<a href="#section-3-50" class="pilcrow">¶</a></p>
+<p id="section-3-51"><strong>PH-256 exact signed composition.</strong> Walsh orthogonality for the real
 1024-bit state and mask enumeration is verified in
 <code>Security/PH256Composition.lean</code>. The actual coefficient of a
 composition is the sum of products of signed component coefficients
@@ -2075,8 +2108,8 @@ coefficients after the bijective seen and aligned coordinate changes
 gate 1 through the input mask on row 15, and all other gate outputs
 through the output masks on their prey rows, including both writes to
 row 12. This is a whole-layer endpoint coefficient, not the product
-of eight gate correlations.<a href="#section-3-49" class="pilcrow">¶</a></p>
-<p id="section-3-50">The aligned Hunt input graph has a five-edge path (gates 0, 3, 6, 4,
+of eight gate correlations.<a href="#section-3-51" class="pilcrow">¶</a></p>
+<p id="section-3-52">The aligned Hunt input graph has a five-edge path (gates 0, 3, 6, 4,
 1), a two-edge path (2, 7), and a singleton (5). The signed cell
 coefficient factors into the eleven read bits and five unused bits.
 A certified packed Walsh-Hadamard transform checks all 256 edge
@@ -2093,11 +2126,11 @@ spectrum, and multi-round aggregate bounds, are separate questions.
 For one grouped React/Hunt term of the signed expansion, the
 absolute normalized contribution is at most <code>2^(-k-Q)</code>
 (<code>grouped_contribution_bound</code>). That is not the bound on the sum
-of all such terms.<a href="#section-3-50" class="pilcrow">¶</a></p>
-<p id="section-3-51">None of these PH-256 results establishes strong conditional round
+of all such terms.<a href="#section-3-52" class="pilcrow">¶</a></p>
+<p id="section-3-53">None of these PH-256 results establishes strong conditional round
 probabilities, multi-round differential or linear hull bounds, the
-solver encoding, or the 256-bit security target.<a href="#section-3-51" class="pilcrow">¶</a></p>
-<p id="section-3-52">The parameters specified by this document are:<a href="#section-3-52" class="pilcrow">¶</a></p>
+solver encoding, or the 256-bit security target.<a href="#section-3-53" class="pilcrow">¶</a></p>
+<p id="section-3-54">The parameters specified by this document are:<a href="#section-3-54" class="pilcrow">¶</a></p>
 <span id="name-the-instance-defined-by-thi"></span><div id="tab-instance">
 <table class="center" id="table-1">
         <caption>
@@ -2148,19 +2181,19 @@ solver encoding, or the 256-bit security target.<a href="#section-3-51" class="p
         </tbody>
       </table>
 </div>
-<p id="section-3-54">Two rules keep instances apart:<a href="#section-3-54" class="pilcrow">¶</a></p>
-<ol start="1" type="1" class="normal type-1" id="section-3-55">
-<li id="section-3-55.1">
-          <p id="section-3-55.1.1">Results in this document concern PH-32 unless explicitly marked
-as results about PH-256.<a href="#section-3-55.1.1" class="pilcrow">¶</a></p>
+<p id="section-3-56">Two rules keep instances apart:<a href="#section-3-56" class="pilcrow">¶</a></p>
+<ol start="1" type="1" class="normal type-1" id="section-3-57">
+<li id="section-3-57.1">
+          <p id="section-3-57.1.1">Results in this document concern PH-32 unless explicitly marked
+as results about PH-256.<a href="#section-3-57.1.1" class="pilcrow">¶</a></p>
 </li>
-        <li id="section-3-55.2">
-          <p id="section-3-55.2.1">A result about one instance does not establish the corresponding
-result for another. Each has its own parameters and evidence.<a href="#section-3-55.2.1" class="pilcrow">¶</a></p>
+        <li id="section-3-57.2">
+          <p id="section-3-57.2.1">A result about one instance does not establish the corresponding
+result for another. Each has its own parameters and evidence.<a href="#section-3-57.2.1" class="pilcrow">¶</a></p>
 </li>
       </ol>
-<p id="section-3-56">In the rest of this document, "the permutation" and "the hash" mean those
-of PH-32.<a href="#section-3-56" class="pilcrow">¶</a></p>
+<p id="section-3-58">In the rest of this document, "the permutation" and "the hash" mean those
+of PH-32.<a href="#section-3-58" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="state">
