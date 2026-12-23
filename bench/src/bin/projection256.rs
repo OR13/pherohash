@@ -141,6 +141,12 @@ mod tests {
     }
 
     #[test]
+    fn compact_solver_extracted_witness_matches_actual_round() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../designs/ph-256-projection-compact-witness.txt");
+        assert!(verify_file(0, 1, path));
+    }
+
+    #[test]
     fn one_round_probe_finds_five_distinct_states() {
         let xs = probe(1, 0, 0).expect("reduced-round witness");
         assert_eq!(xs.len(), 5);

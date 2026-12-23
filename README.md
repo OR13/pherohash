@@ -117,7 +117,12 @@ with a checked LRAT certificate. Reproduce with
 `sh lean/check_projection256.sh`. The complete unpinned query coverage theorem now composes all
 constraints with the exact actual derivative circuits. A checked
 unpinned UNSAT certificate would establish the conditional endpoint
-probability target; no full-round exclusion certificate exists.
+probability target; no full-round exclusion certificate exists. The lossless ordered and
+compact variants canonically sort omitted bits, use adjacent
+comparators and share the common retained bits. The compact
+one-round query reduces 129024 variables to 119852 and 470011
+clauses to 442477 while preserving the verified certificate
+implication. The unpinned two-round search remains inconclusive.
 No hash security level follows from these conditional theorems.
 
 The trail solver now matches the implementation's four-phase drift

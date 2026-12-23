@@ -365,6 +365,19 @@ What is left is not trusted code but assumptions, harder to prove:
       non-certifying 60-second follow-up inconclusive. All 33153
       omitted two-bit input combinations at each phase found no
       witness for the fixed bit-zero input difference. Non-exhaustive.
+- [x] Sound symmetry breaking and input aliasing for the exact
+      projection query (`Security/PH256ProjectionOrder.lean`). Sort
+      omitted ranks of all five witnesses, constrain adjacent ranks
+      strictly, and replace pairwise distinctness with those four
+      comparisons. Reuse one shared 766-bit projection instead of
+      five allocations. Ordered and compact variants have full
+      unpinned coverage and checked-UNSAT-to-endpoint theorems.
+      Compact one-round variables 129024 -> 119852 and clauses
+      470011 -> 442477; all modes pass pinned SAT/LRAT regression.
+      Unpinned one-round compact witness independently verified;
+      two-round proof-producing searches still inconclusive. A separate
+      bounded search with shared difference fixed to bit zero also
+      did not establish SAT or UNSAT.
 - [ ] Find a tractable unpinned projection exclusion certificate
       or a different, sound probability-bounding method, starting
       with reduced rounds and justified abstractions.
