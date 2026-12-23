@@ -257,9 +257,21 @@ What is left is not trusted code but assumptions, harder to prove:
       and a certified Walsh spectrum for all 256 edge selections and
       2048 masks (`hunt_spectrum`). Cost is selected-edge matching on
       three actual paths, not differential subtraction of ties.
-- [ ] Check PH-256's trail encodings, certificates, multi-round
-      differential and linear hull bounds and security assumptions
-      independently.
+- [x] PH-256 semantic trace coverage, including exact normalization and
+      cost convention, elementary Boolean CNF gadgets and a constructive
+      sequential counter assignment (`Security/PH256Model.lean`).
+      Twelve normalized concrete traces cover all four drift phases;
+      Rust clause witnesses checked including exact propagated input
+      bits, charges and sparse exact-weight counter cases. Production
+      CNFs unchanged in 24 byte comparisons.
+- [x] PH-256 exact full-fiber partition and sum-of-minimum-local-population
+      aggregate bound for arbitrary round count (`Security/PH256Fibers.lean`).
+      The realized labels are defined symbolically. No independence
+      or practicable enumeration is asserted.
+- [ ] Prove universal Rust/CNF allocation and serialization equivalence
+      to the verified semantic model, including checked UNSAT certificates.
+- [ ] Find a tractable strong aggregate multi-round differential and
+      linear hull bound; independently review the security assumptions.
 
 - [x] **Size-independent proofs** (`lean/PheroHash/General/`, library
   `General`; CI builds the PH-256 model): for any torus side `n`, any number of chemicals

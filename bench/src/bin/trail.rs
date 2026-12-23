@@ -110,21 +110,58 @@ fn neg(a: &Mv) -> Mv {
 struct Cnf {
     vars: u32,
     clauses: Vec<Vec<i32>>,
+    // Test-only witness instrumentation. Production clause generation
+    // and variable allocation remain byte-for-byte unchanged.
+    #[cfg(test)]
+    witness: Option<Witness>,
+}
+
+#[cfg(test)]
+#[derive(Default)]
+struct Witness {
+    free: std::collections::VecDeque<bool>,
+    values: Vec<bool>,
+    weight: usize,
+    inputs: Vec<Vec<bool>>,
 }
 
 impl Cnf {
     fn var(&mut self) -> i32 {
         self.vars += 1;
+        #[cfg(test)]
+        if let Some(w) = &mut self.witness { w.values.push(false); }
         self.vars as i32
     }
     fn vars(&mut self, n: usize) -> Vec<i32> {
         (0..n).map(|_| self.var()).collect()
+    }
+    fn free_vars(&mut self, n: usize) -> Vec<i32> {
+        let xs = self.vars(n);
+        #[cfg(test)]
+        for &x in &xs { self.set_free(x); }
+        xs
+    }
+    #[cfg(test)]
+    fn set_free(&mut self, x: i32) {
+        if let Some(w) = &mut self.witness {
+            w.values[x as usize - 1] = w.free.pop_front().expect("missing witness bit");
+        }
+    }
+    #[cfg(test)]
+    fn eval(&self, x: i32) -> bool {
+        self.witness.as_ref().unwrap().values[x.unsigned_abs() as usize - 1] ^ (x < 0)
+    }
+    #[cfg(test)]
+    fn set_value(&mut self, x: i32, value: bool) {
+        self.witness.as_mut().unwrap().values[x as usize - 1] = value;
     }
     fn add(&mut self, c: Vec<i32>) {
         self.clauses.push(c);
     }
     fn or(&mut self, xs: &[i32]) -> i32 {
         let y = self.var();
+        #[cfg(test)]
+        if self.witness.is_some() { self.set_value(y, xs.iter().any(|&x| self.eval(x))); }
         for &x in xs {
             self.add(vec![-x, y]);
         }
@@ -137,6 +174,8 @@ impl Cnf {
         let mut acc = xs[0];
         for &x in &xs[1..] {
             let t = self.var();
+            #[cfg(test)]
+            if self.witness.is_some() { self.set_value(t, self.eval(acc) ^ self.eval(x)); }
             self.add(vec![-t, acc, x]);
             self.add(vec![-t, -acc, -x]);
             self.add(vec![t, -acc, x]);
@@ -147,6 +186,8 @@ impl Cnf {
     }
     fn maybe(&mut self, xs: &[i32]) -> i32 {
         let z = self.var();
+        #[cfg(test)]
+        self.set_free(z);
         let mut c = vec![-z];
         c.extend_from_slice(xs);
         self.add(c);
@@ -154,6 +195,11 @@ impl Cnf {
     }
     fn at_most(&mut self, xs: &[i32], k: usize) {
         let n = xs.len();
+        #[cfg(test)]
+        if self.witness.is_some() {
+            let weight = xs.iter().filter(|&&x| self.eval(x)).count();
+            self.witness.as_mut().unwrap().weight = weight;
+        }
         if k >= n {
             return;
         }
@@ -164,6 +210,14 @@ impl Cnf {
             return;
         }
         let s: Vec<Vec<i32>> = (0..n).map(|_| self.vars(k)).collect();
+        #[cfg(test)]
+        if self.witness.is_some() {
+            let mut count = 0;
+            for i in 0..n {
+                count += usize::from(self.eval(xs[i]));
+                for j in 0..k { self.set_value(s[i][j], count > j); }
+            }
+        }
         self.add(vec![-xs[0], s[0][0]]);
         for j in 1..k {
             self.add(vec![-s[0][j]]);
@@ -254,14 +308,22 @@ impl Design {
 
     /// `eco::Design::model(n, start, k, Differential)`.
     fn model(&self, n: usize, start: usize, k: usize) -> Cnf {
+        self.model_into(n, start, k, Cnf::default())
+    }
+
+    fn model_into(&self, n: usize, start: usize, k: usize, mut f: Cnf) -> Cnf {
         let (nc, rows) = (self.cells(), self.rows);
-        let mut f = Cnf::default();
         let cell_or = |f: &mut Cnf, s: &Sym| -> Vec<i32> {
             (0..nc).map(|c| f.or(&(0..rows).map(|i| s[i * nc + c]).collect::<Vec<_>>())).collect()
         };
-        let mut a: Vec<Sym> = vec![f.vars(rows * nc)];
+        let mut a: Vec<Sym> = vec![f.free_vars(rows * nc)];
         let mut units = Vec::new();
         for t in 0..n {
+            #[cfg(test)]
+            if f.witness.is_some() {
+                let values = a[t].iter().map(|&v| f.eval(v)).collect();
+                f.witness.as_mut().unwrap().inputs.push(values);
+            }
             let act = cell_or(&mut f, &a[t]);
             if t == 0 {
                 f.add(vec![act[0]]);
@@ -271,7 +333,7 @@ impl Design {
             if t + 1 == n {
                 break;
             }
-            let e = f.vars(rows * nc);
+            let e = f.free_vars(rows * nc);
             let next = self.sym_forward(&mut f, e.clone(), start + t, &mut units);
             let out = cell_or(&mut f, &e);
             for c in 0..nc {
@@ -296,6 +358,7 @@ fn main() {
             print!("{}", d.model(n, start, w - 1).dimacs());
         }
         _ => eprintln!("usage: trail cnf DESIGN ROUNDS W"),
+
     }
 }
 
@@ -325,4 +388,170 @@ mod tests {
         assert_eq!(d.dims, [4, 4]);
         assert_eq!(d.model(3, 3, 16).dimacs(), d.model(3, 7, 16).dimacs());
     }
+    // A slow bit-index reference, intentionally independent of the CNF's
+    // coordinate lookup, and a translation of the observed differences
+    // (not of the concrete state trajectory).
+    fn move_word(x: u64, m: Mv) -> u64 {
+        let mut out = 0;
+        for y in 0..8i32 {
+            for c in 0..8i32 {
+                let dst = (c + m[0]).rem_euclid(8) + 8 * (y + m[1]).rem_euclid(8);
+                out |= ((x >> (c + 8*y)) & 1) << dst;
+            }
+        }
+        out
+    }
+
+    fn ref_react(s: &mut [u64; 16]) {
+        let x = *s;
+        for i in 0..16 {
+            s[i] = x[i] ^ (!x[(i+1)%16] & x[(i+2)%16]) ^
+                (!x[(i+1)%16] & !x[(i+3)%16] & x[(i+4)%16]);
+        }
+    }
+
+    fn ref_tail(d: &Design, s: &mut [u64;16], r: usize, rc: &[u64;16]) {
+        for i in 0..16 {
+            let src = s[i];
+            for m in &d.leak[i] {
+                let v = [m[0]+d.ldrift[i][0]*(r%4) as i32, m[1]+d.ldrift[i][1]*(r%4) as i32];
+                s[(i+d.jump)%16] ^= move_word(src, v);
+            }
+        }
+        for i in 0..16 {
+            let src = s[i];
+            for m in &d.spread[i] {
+                let v = [m[0]+d.sdrift[i][0]*(r%4) as i32, m[1]+d.sdrift[i][1]*(r%4) as i32];
+                s[i] ^= move_word(src, v);
+            }
+            s[i] ^= rc[i];
+        }
+    }
+
+    fn ref_constants() -> [[u64;16];44] {
+        let mut s = 0x6A09_E667_F3BC_C908u64;
+        core::array::from_fn(|_| core::array::from_fn(|_| {
+            for _ in 0..64 { s = (s << 1) ^ if s >> 63 != 0 { 0x1B } else { 0 }; }
+            s
+        }))
+    }
+
+    fn xor_states(x: &[u64;16], y: &[u64;16]) -> [u64;16] {
+        core::array::from_fn(|i| x[i]^y[i])
+    }
+
+    fn push_bits(q: &mut std::collections::VecDeque<bool>, x: u64, trans: Mv) {
+        let x = move_word(x, trans);
+        q.extend((0..64).map(|i| (x >> i) & 1 != 0));
+    }
+
+    fn push_state(q: &mut std::collections::VecDeque<bool>, x: &[u64;16], trans: Mv) {
+        for &row in x { push_bits(q, row, trans); }
+    }
+
+    // Explicit five tie flags in the independently Lean-checked aligned
+    // coordinates. The row-15 difference is supplied after gate 1.
+    fn ref_hunt_cost(seen: &[u64;16]) -> usize {
+        let align = [[6,4],[0,0],[0,0],[6,3],[2,0],[4,7],[0,0],[2,5],
+                     [3,0],[0,0],[5,5],[0,0],[0,0],[0,0],[3,0],[0,0]];
+        let x: [u64;16] = core::array::from_fn(|i| move_word(seen[i], neg(&align[i])));
+        let gates = [(14,9),(8,3),(10,15),(5,14),(0,3),(4,1),(5,0),(7,10)];
+        let active: usize = gates.iter().map(|&(a,b)| (x[a]|x[b]).count_ones() as usize).sum();
+        let ties = [!x[14]&x[9]&x[5], !x[3]&x[8]&x[0], !x[10]&x[15]&x[7],
+                    !x[5]&x[14]&x[0], !x[0]&x[3]&x[5]];
+        active - ties.iter().map(|t| t.count_ones() as usize).sum::<usize>()
+    }
+
+    fn actual_witness(d: &Design, start: usize, n: usize, mut x: [u64;16], delta: [u64;16])
+        -> (std::collections::VecDeque<bool>, usize, Vec<Vec<bool>>)
+    {
+        let mut y = xor_states(&x, &delta);
+        let first = delta.iter().fold(0, |a,b| a|b).trailing_zeros() as i32;
+        assert!(first < 64);
+        let trans = [-(first%8), -(first/8)];
+        let mut free = std::collections::VecDeque::new();
+        push_state(&mut free, &delta, trans);
+        let rc = ref_constants();
+        let mut cost = 0;
+        let mut inputs = Vec::new();
+        for t in 0..n {
+            let a = xor_states(&x, &y);
+            let mut bits = std::collections::VecDeque::new();
+            push_state(&mut bits, &a, trans);
+            inputs.push(bits.into_iter().collect());
+            cost += 2*a.iter().fold(0u64, |a,b| a|b).count_ones() as usize;
+            if t+1 == n { break; }
+            ref_react(&mut x);
+            ref_react(&mut y);
+            let b = xor_states(&x, &y);
+            push_state(&mut free, &b, trans);
+            let mut seen = b;
+            for (j,h) in d.hunts.iter().enumerate() {
+                let gx = move_word(x[h.pred],h.pm) & !move_word(x[h.other],h.om);
+                let gy = move_word(y[h.pred],h.pm) & !move_word(y[h.other],h.om);
+                let z = gx^gy;
+                push_bits(&mut free,z,trans);
+                x[h.prey] ^= gx;
+                y[h.prey] ^= gy;
+                if j == 1 { seen[15] ^= z; }
+            }
+            cost += ref_hunt_cost(&seen);
+            ref_tail(d,&mut x,start+t,&rc[start+t]);
+            ref_tail(d,&mut y,start+t,&rc[start+t]);
+        }
+        (free,cost,inputs)
+    }
+
+    #[test]
+    fn ph256_actual_traces_satisfy_emitted_clauses() {
+        let d = Design::decode(include_str!("../../../designs/ph-256.txt"));
+        let mut seed = 0x123456789abcdef0u64;
+        let mut rng = || {seed ^= seed<<13; seed ^= seed>>7; seed ^= seed<<17; seed};
+        // All drift starts, a 3→0 boundary, and different first active cells.
+        for start in 0..4 {
+            let x = core::array::from_fn(|_| rng());
+            let mut delta = [0u64;16];
+            delta[(start*5+3)%16] = 1u64 << (start*11+7);
+            delta[(start*5+4)%16] = 1u64 << (start*11+7);
+            let n = if start == 3 { 3 } else { 2 };
+            let (bits,cost,inputs) = actual_witness(&d,start,n,x,delta);
+            let cnf = d.model_into(n,start,cost,Cnf {
+                witness: Some(Witness { free: bits.clone(), ..Default::default() }),
+                ..Default::default()
+            });
+            let w = cnf.witness.as_ref().unwrap();
+            assert!(w.free.is_empty());
+            assert_eq!(w.weight,cost,"phase {start}");
+            assert_eq!(w.inputs,inputs,"phase {start}: exact round inputs");
+            assert_eq!(w.values.len(),cnf.vars as usize);
+            assert!(cnf.clauses.iter().all(|c| c.iter().any(|&l| cnf.eval(l))),"phase {start}");
+            drop(cnf);
+            // The very same trace must violate the lower weight threshold.
+            let lower = d.model_into(n,start,cost-1,Cnf {
+                witness: Some(Witness { free: bits, ..Default::default() }),
+                ..Default::default()
+            });
+            assert!(lower.clauses.iter().any(|c| !c.iter().any(|&l| lower.eval(l))));
+        }
+        // Dense differences give substantial coverage of repeated-read
+        // ties without allocating an enormous cardinality counter.
+        for start in 0..4 {
+            for _ in 0..2 {
+                let x = core::array::from_fn(|_| rng());
+                let delta = core::array::from_fn(|_| rng());
+                let (bits,cost,inputs) = actual_witness(&d,start,4,x,delta);
+                let cnf = d.model_into(4,start,usize::MAX,Cnf {
+                    witness: Some(Witness { free: bits, ..Default::default() }),
+                    ..Default::default()
+                });
+                let w = cnf.witness.as_ref().unwrap();
+                assert!(w.free.is_empty());
+                assert_eq!(w.weight,cost);
+                assert_eq!(w.inputs,inputs);
+                assert!(cnf.clauses.iter().all(|c| c.iter().any(|&l| cnf.eval(l))));
+            }
+        }
+
+    }
+
 }

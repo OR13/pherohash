@@ -89,8 +89,15 @@ rounds. PH-256 also has actual full-trace bounds by each local
 population, an unconditional one-round endpoint differential bound
 `(3/4)^k`, exact signed Walsh composition and exact whole-Hunt signed
 factorization and magnitudes: zero or `2^-Q` for the selected-edge
-forest matching cost Q. Multi-round aggregate hull security remains
-open.
+forest matching cost Q. PH-256 now has a semantic coverage theorem
+for every nonzero real differential trace window, including the
+initial-cell normalization and exact local charge convention.
+Twelve concrete normalized trace witnesses satisfy the Rust CNF
+clauses; universal Rust-to-Lean/DIMACS equivalence remains open.
+The exact multi-round endpoint count is the sum of realized full-trace
+fibers, with an upper bound summing each fiber's minimum local
+population. This bound is not yet numerically useful for the full
+permutation; multi-round security remains open.
 
 The trail solver now matches the implementation's four-phase drift
 schedule. A bounded recheck found two-round trails of model weight at
