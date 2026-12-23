@@ -1891,7 +1891,7 @@ checked (<a href="#method" class="auto internal xref">Section 8.2</a>).<a href="
             </tr>
             <tr>
               <td class="text-left" rowspan="1" colspan="1">P4</td>
-              <td class="text-left" rowspan="1" colspan="1">One step at a time, the model does not undercount a differential trail: a React step with a difference in a cell is followed by fewer than a quarter of that cell's values, and a Hunt step by exactly the states with as many bits fixed as the model charges.</td>
+              <td class="text-left" rowspan="1" colspan="1">One step at a time, the model does not undercount a differential trail: for a uniform 128-bit base state, React has the product of its 16 exact cell counts, and a valid Hunt step has exactly 2^(128 - huntWeight) base states.</td>
             </tr>
             <tr>
               <td class="text-left" rowspan="1" colspan="1">P5</td>
@@ -1929,6 +1929,18 @@ checked (<a href="#method" class="auto internal xref">Section 8.2</a>).<a href="
               <td class="text-left" rowspan="1" colspan="1">P13</td>
               <td class="text-left" rowspan="1" colspan="1">The XOF always produces exactly the requested number of bytes, and shorter outputs are prefixes of longer ones. A collision at a given output length is a collision at every shorter length.</td>
             </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">P14</td>
+              <td class="text-left" rowspan="1" colspan="1">A realized differential trail has at most the uniform-state count of each of its React and Hunt steps, over any number of rounds. This bounds the trail by the minimum of these local bounds, not their product.</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">P15</td>
+              <td class="text-left" rowspan="1" colspan="1">Actual signed Walsh numerators of React and of the complete ordered Hunt factor into 16 signed local numerators. For any basic-admissible linear trail, their absolute normalized correlations are at most 2^(-reactWeight/2) and 2^(-huntWeight/2), respectively. The whole Hunt coefficient is zero if the tied-mask clause fails.</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">P16</td>
+              <td class="text-left" rowspan="1" colspan="1">An actual one-round endpoint differential, summed over all intermediate differences, has probability at most (144/256)^k for k active input-difference cells and a uniformly chosen base state.</td>
+            </tr>
           </tbody>
         </table>
 </div>
@@ -1958,17 +1970,17 @@ must be met before making such claims.<a href="#section-7.2-1" class="pilcrow">�
             <tr>
               <td class="text-left" rowspan="1" colspan="1">A1</td>
               <td class="text-left" rowspan="1" colspan="1">Bound the actual conditional counts of differential steps and rounds, rather than multiplying unconditional local probabilities.</td>
-              <td class="text-left" rowspan="1" colspan="1">The literal full-trail probability interpretation of the model weight is false (P10). Conditional count inequalities can be composed, but they are not established for PH-32.</td>
+              <td class="text-left" rowspan="1" colspan="1">The literal full-trail probability interpretation of the model weight is false (P10). Exact local counts and a minimum-local-count upper bound for actual multi-round trails are proven (P4, P14). Stronger conditional inequalities remain open.</td>
             </tr>
             <tr>
               <td class="text-left" rowspan="1" colspan="1">A2</td>
               <td class="text-left" rowspan="1" colspan="1">Bound signed linear trail contributions, including tied-gate groups, using the real Walsh coefficients.</td>
-              <td class="text-left" rowspan="1" colspan="1">Exact composition and basic-invalid zero contribution are proven (P12); the individual and grouped magnitude bounds are open.</td>
+              <td class="text-left" rowspan="1" colspan="1">Exact composition and basic-invalid zero contribution are proven (P12). React and whole-Hunt grouped coefficient bounds, including tied-mask cancellation, are proven (P15). A bound on the aggregate multi-round hull remains open (A3).</td>
             </tr>
             <tr>
               <td class="text-left" rowspan="1" colspan="1">A3</td>
               <td class="text-left" rowspan="1" colspan="1">Bound aggregate differentials and linear hulls across intermediate trails.</td>
-              <td class="text-left" rowspan="1" colspan="1">Exact summation identities are proven (P11, P12); useful upper bounds on the sums are not.</td>
+              <td class="text-left" rowspan="1" colspan="1">Exact summation identities are proven (P11, P12); a one-round differential hull upper bound is proven (P16). Strong multi-round aggregate bounds remain open.</td>
             </tr>
             <tr>
               <td class="text-left" rowspan="1" colspan="1">A4</td>
@@ -2420,10 +2432,14 @@ For differences the rule is now a Lean theorem (<code>follows_iff</code>,
 the states in which a set of bits has given values, and the number
 of those bits is the number of gates with a difference on an input,
 less the tied pairs. So nothing else in the Hunt step is tied. The
-last step, from "that many bits are fixed" to the fraction of
-states, is counting and is not written in Lean. For masks the rule
-is not proven: it was derived by hand and agreed with sampled
-correlations.<a href="#section-8.4-1.1.3" class="pilcrow">¶</a></p>
+count is now a Lean theorem (<code>hunt_exact_power</code>): the coordinate
+change is bijective, and each unfixed bit contributes a factor of
+two, giving exactly <code>2^(128 - huntWeight)</code> states, or normalized
+probability <code>2^-huntWeight</code> for this step alone. For masks, a
+separate signed-sum proof (<code>hunt_model_tied_cancel</code>) establishes that
+the whole-Hunt coefficient is zero when a basic-admissible trail
+violates the tied-mask clause. This is cancellation of the grouped
+coefficient, not a claim that each internal-mask term vanishes.<a href="#section-8.4-1.1.3" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-8.4-1.2">
             <p id="section-8.4-1.2.1"><strong>Conditional differential counts.</strong> The actual distribution after
@@ -2444,10 +2460,18 @@ one. React: a state follows
 exactly when each cell does, and a cell with a difference allows at
 most 56 of its 256 values, fewer than a quarter
 (<code>react_follows_iff</code>, <code>cell_count</code>). Hunt: exactly as many bits are
-fixed as the model charges (<code>follows_iff</code>, <code>fixed_count</code>). Not in
-Lean: the counting from these local structural results to whole-step
-uniform-input fractions, and useful bounds conditioned on earlier
-trail steps.<a href="#section-8.4-1.3.1" class="pilcrow">¶</a></p>
+fixed as the model charges (<code>follows_iff</code>, <code>fixed_count</code>). Lean now
+proves the exact whole-step product count and a bound: for a React input difference
+with k active cells it is at most <code>56^k * 256^(16-k)</code>
+(<code>react_cell_count_exact</code>, <code>react_power_bound</code>), and for a valid
+Hunt step it is exactly <code>2^(128-huntWeight)</code> (<code>hunt_exact_power</code>).
+Divide each count by <code>2^128</code> for the corresponding probability with
+a uniform state at that step. For any actual realized trail, a
+bijective prefix preserves the uniform population, so its count
+cannot exceed any of these individual local counts
+(<code>realized_trail_local_bounds</code>). This is an upper bound without a
+round-independence assumption, but it does not justify multiplying
+the local probabilities or bound the conditional probabilities.<a href="#section-8.4-1.3.1" class="pilcrow">¶</a></p>
 <p id="section-8.4-1.3.2">
 For masks, every linear trail through the 44 rounds that the model
 allows weighs at least 418 bits (<code>lin_permutation_bound4</code>), and a
@@ -2459,8 +2483,19 @@ N = 2^128, then N times W of the composition is the sum of products
 of the two component numerators over all intermediate masks. The
 contribution of a path rejected by the basic mask rules is zero
 (<code>ph32_refused_basic_zero</code>), without assuming a tied-gate rule.
-Bounds on the absolute contributions and on their signed sums
-remain open.<a href="#section-8.4-1.3.2" class="pilcrow">¶</a></p>
+For React alone, the actual integer Walsh numerator is exactly the
+product of sixteen signed cell numerators (<code>react_exact</code>); for k
+active input-mask cells its absolute normalized correlation is at
+most <code>2^-k</code> (<code>react_abs_bound</code>). For the whole ordered Hunt layer,
+a bijective change of coordinates gives a product of sixteen local
+signed numerators (<code>hunt_exact</code>); the shared input of tied gates is
+accounted for once. For basic-admissible masks the normalized
+magnitude is at most <code>2^(-huntWeight/2)</code> (<code>hunt_model_bound</code>), and
+the tied-mask failure gives a zero whole-Hunt coefficient. These
+results also yield the product bound <code>2^(-weight/2)</code> for one
+grouped React/Hunt path contribution (<code>grouped_step_bound</code>). This
+is a contribution to the signed sum, not the correlation of the
+whole round or multi-round hull.<a href="#section-8.4-1.3.2" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-8.4-1.4">
             <p id="section-8.4-1.4.1"><strong>Many trails at once.</strong> kappa maps one input difference to between 12
@@ -2470,10 +2505,13 @@ Lean proves that actual endpoint differences partition into realized
 trail fibers and that their counts add exactly
 (<code>differential_is_sum_of_full_fibers</code>); the corresponding signed
 linear identity is <code>ph32_exact_walsh_comp</code>. These identities do not
-give a feasible enumeration or an upper bound on the sums. Over one round,
-the four rows Hunt never writes give a bound that covers all trails
-at once, but only 0.83 bits per active cell, against 2.19 for one
-trail; the linear version gives nothing. Over more rounds, the usual
+give a feasible enumeration or a multi-round upper bound on the sums.
+Over one round, Lean proves that the four rows Hunt never writes give
+a bound covering all trails at once (<code>one_round_any_hull_bound</code>). For
+k active input-difference cells, the count is at most
+<code>144^k * 256^(16-k)</code>, or probability <code>(144/256)^k</code>. This is about
+0.83 bits per active cell, against 2.19 for one trail. It is a bound
+for any endpoint, not a bound for the full 44-round permutation. Over more rounds, the usual
 proofs assume independent round keys, which a permutation without a
 key does not have. A3 remains an open obligation. The measured
 2-round and 3-round differentials matched their best trails
