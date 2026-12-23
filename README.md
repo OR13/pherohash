@@ -74,7 +74,13 @@ including padding and squeeze boundaries. Its React layer has a
 separate Lean proof of exact 64-cell differential count factorization
 and a uniform-state probability bound of `2^(-2k)` for k active
 cells, using a certified eight-bit projected table rather than
-extrapolating the PH-32 constants.
+extrapolating the PH-32 constants. The actual ordered Hunt layer
+has exact uniform-input gate-trace probabilities `2^-h` for realized
+traces, where h is active gates minus tied pairs; all five tie types
+are covered. Its signed React correlation factorizes across cells
+and has absolute magnitude at most `2^-k` for k active input masks.
+These new proofs establish local costs, not their product across
+rounds or aggregate hull security.
 
 The trail solver now matches the implementation's four-phase drift
 schedule. A bounded recheck found two-round trails of model weight at

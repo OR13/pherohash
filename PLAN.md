@@ -224,7 +224,19 @@ What is left is not trusted code but assumptions, harder to prove:
       into two 8-bit windows (`Security/PH256React.lean`). Applies to
       uniformly chosen React input, not conditional or full-round
       probabilities. The local 2-bit React model cost is justified.
-- [ ] Check PH-256's Hunt costs, signed local correlations, trail
+- [x] PH-256 exact ordered Hunt differential gate-trace counts:
+      verified seen-coordinate change, aligned three paths, reversible
+      shears, active-charge minus all five tie types, necessary tie
+      signs and endpoint determinism (`Security/PH256Hunt.lean`). A
+      realized trace has probability `2^-h` for uniform Hunt input;
+      impossible traces have count zero. The result does not sum
+      over all gate traces with one endpoint or prove the encoder.
+- [x] PH-256 exact signed React coefficient and magnitude: 64-cell
+      factorization, analytic four-point cancellation for masks with
+      a two-bit transition, three complete periodic-mask spectra via
+      checked fast Walsh transform, yielding `2^-k` for k active
+      input-mask cells (`Security/PH256Linear.lean`).
+- [ ] Check PH-256's whole-Hunt signed local correlations, trail
       encodings, certificates, multi-round differential and linear
       hull bounds and security assumptions independently.
 

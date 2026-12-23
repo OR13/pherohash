@@ -168,9 +168,9 @@ kappa on rings of 8 bits in PH-32 and 16 bits in PH-256.
 
 Trail bounds are established for specific designs using Lean theorems.
 This document specifies PH-32 ({{names}}), which has a 128-bit state.
-The larger PH-256 has a separate Lean structural model, a verified
-local React differential bound, and a benchmark, but not an established
-security level. The remainder of this document
+The larger PH-256 has a separate Lean structural model, verified
+local differential and signed React results, and a benchmark, but not
+an established security level. The remainder of this document
 concerns PH-32:
 
 * {{state}} to {{sponge}} specify it precisely enough that independent
@@ -249,7 +249,7 @@ vectors agree with the scalar and NEON implementations. These structural
 results are not a proof of hash security, and no result for PH-32
 establishes security for PH-256.
 
-**PH-256 local differential result.** The separate Lean module
+**PH-256 local differential results.** The separate Lean module
 `Security/PH256React.lean` proves that the actual 1024-bit React
 state count for a specified input and output difference is the
 product of the 64 exact 16-bit cell counts (`react_exact`). Any
@@ -262,9 +262,46 @@ The other eight input bits are proven free for this projection,
 so each matching window has 256 extensions. This yields an actual
 uniform-state React probability of at most `2^(-2k)` for k active
 cells (`react_quarter_normalized`). This verifies the local React
-cost used by the PH-256 differential model; it does not verify the
-Hunt cost, the trail encoder, conditional round probabilities, a
-multi-round hull bound, or the 256-bit security target.
+cost used by the PH-256 differential model.
+
+For the ordered Hunt layer, `Security/PH256Hunt.lean` specifies a
+trace by the eight individual gate-output differences at each cell,
+not merely the final layer output. Row 15 is accounted for after it
+is written and before it is read. Bijective shifts align the input
+graph as three paths; reversible shears turn active gates into
+fixed-coordinate equations. Lean proves exact count factorization
+across the 64 aligned cells (`hunt_trace_exact`). The number of fixed
+bits is the active-gate count less the five possible tied-pair types,
+by a certified check over the eleven relevant difference flags
+(`fixed_cost_exact`). Every realized full gate trace has exactly
+`2^(1024-h)` base states, where h is the sum of those local charges
+(`realized_hunt_cost`, `realized_hunt_probability`); an impossible
+trace has count zero. The five tied-pair sign relations are necessary
+for every real trace (`realized_tie_signs`). An exact gate trace
+determines the endpoint (`realized_hunt_endpoint`), but multiple
+traces may reach it, especially because row 12 is written twice.
+These results verify the local Hunt differential cost, not the Rust
+trail encoder or a bound on the sum of its traces.
+
+**PH-256 local linear result.** `Security/PH256Linear.lean` proves
+that the actual React signed Walsh numerator is the product of 64
+sixteen-chemical cell numerators (`react_exact`). Each nonzero input
+mask has absolute normalized cell correlation at most one half
+(`cell_half_active`). For nonperiodic nonzero output masks, a
+four-point parity pairing gives the bound; nonzero masks with no
+transition between positions two apart are exactly the three
+period-two masks. Their complete 65536-entry spectra are evaluated
+by a formally verified fast Walsh-Hadamard transform
+(`fastWalsh_correct`, `periodic_spectrum`), using compiled finite
+evaluation. The absolute normalized whole-React correlation is
+therefore at most `2^-k` for k active input-mask cells
+(`react_half_normalized`). This is the actual local coefficient, not
+a bound on a full-round or multi-round linear hull.
+
+None of these PH-256 local results establishes conditional
+round probabilities, multi-round differential or linear hull bounds,
+whole-Hunt signed linear magnitudes, the solver encoding, or the
+256-bit security target.
 
 The parameters specified by this document are:
 
