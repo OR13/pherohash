@@ -1655,7 +1655,59 @@ space size (<code>actual_hull_upper</code>). This bound does not require
 independent rounds, but there is no efficient enumeration or
 sufficient upper bound on the number of realized labels. It does
 not establish a full-round-count numerical security target.<a href="#section-3-16" class="pilcrow">¶</a></p>
-<p id="section-3-17"><strong>PH-256 exact signed composition.</strong> Walsh orthogonality for the real
+<p id="section-3-17"><strong>Cut-based endpoint population bounds.</strong> The actual endpoint
+population over a prefix and suffix partitions by the intermediate
+difference, not the full sequence of gate traces
+(<code>Security/PH256Cut.lean</code>, <code>cut_partition</code>). For each fixed intermediate
+difference the joint fiber is an intersection in a common middle
+state space (<code>joint_count_exact</code>). Prefix bijectivity allows the
+suffix marginal to be measured over the original uniform base
+states without assuming that an intermediate difference is
+independent of them. The cut fiber is bounded by the smaller of
+the two marginal populations (<code>cut_min_bound</code>); summing such
+bounds over any covering list of distinct intermediate differences
+bounds the actual endpoint population (<code>endpoint_cut_upper</code>).
+Partial sets of distinct cuts can also yield a certified deficit
+from the full state-space count: add independently justified prefix
+lower counts to the endpoint count, then bound the sum by 2^1024
+plus the corresponding suffix upper counts
+(<code>endpoint_partial_deficit</code>). This allows incremental enumeration
+without assuming coverage of every possible cut. No strong numerical
+full-round endpoint bound is yet established by these results.<a href="#section-3-17" class="pilcrow">¶</a></p>
+<p id="section-3-18"><strong>Projection-multiplicity proof target.</strong> An alternative exact
+counting criterion avoids enumerating all intermediate differences
+(<code>Security/PH256Projection.lean</code>). If every fiber of a k-bit
+projection of the base states satisfying a fixed endpoint
+differential has at most m distinct states, the actual endpoint
+count is at most m times 2^k (<code>endpoint_projection_upper</code>). Any
+violation of the multiplicity bound yields a list of m+1 distinct
+states with the same projection and endpoint (<code>large_fiber_witness</code>).
+In particular, to establish a 2^-256 endpoint differential
+probability bound, one sufficient condition is the infeasibility of
+five distinct base states, agreeing on a chosen 766-bit retained
+projection, with identical output differences for the same
+nonzero input difference (<code>endpoint_target256_if_no_five</code>).
+Then any endpoint has at most 4 times 2^766 = 2^768 of the
+2^1024 possible input states. This condition is unproved for
+the full permutation and is only sufficient; a five-state witness
+does not itself contradict the desired probability bound. It can
+be expressed as a concrete satisfiability query using ten exact
+permutation evaluations. The fixed-size witness formulation is
+checked in Lean; an actual Boolean encoder and its correspondence
+proof remain research tasks.<a href="#section-3-18" class="pilcrow">¶</a></p>
+<p id="section-3-19">A bounded scalar diagnostic (<code>bench/src/bin/projection256.rs</code>)
+fixes input difference bit zero and the first 766 row-major
+coordinates, probing the zero state and 258 single-bit changes
+only among omitted input coordinates. Five distinct states
+(the zero state and singleton bits 766 through 769) attain
+the same one-round endpoint at start zero; this is also checked
+in Lean (<code>Security/PH256ProjectionExample.lean</code>,
+<code>one_round_five_witness</code>). The scalar diagnostic finds the same
+witness at the other three one-round starts. It finds none at
+2, 3, 4, 8, 16, or 44 rounds in these bounded samples, which does
+not imply absence in the full state space. The condition is
+not an assertion of sponge collision or preimage security.<a href="#section-3-19" class="pilcrow">¶</a></p>
+<p id="section-3-20"><strong>PH-256 exact signed composition.</strong> Walsh orthogonality for the real
 1024-bit state and mask enumeration is verified in
 <code>Security/PH256Composition.lean</code>. The actual coefficient of a
 composition is the sum of products of signed component coefficients
@@ -1666,8 +1718,8 @@ coefficients after the bijective seen and aligned coordinate changes
 gate 1 through the input mask on row 15, and all other gate outputs
 through the output masks on their prey rows, including both writes to
 row 12. This is a whole-layer endpoint coefficient, not the product
-of eight gate correlations.<a href="#section-3-17" class="pilcrow">¶</a></p>
-<p id="section-3-18">The aligned Hunt input graph has a five-edge path (gates 0, 3, 6, 4,
+of eight gate correlations.<a href="#section-3-20" class="pilcrow">¶</a></p>
+<p id="section-3-21">The aligned Hunt input graph has a five-edge path (gates 0, 3, 6, 4,
 1), a two-edge path (2, 7), and a singleton (5). The signed cell
 coefficient factors into the eleven read bits and five unused bits.
 A certified packed Walsh-Hadamard transform checks all 256 edge
@@ -1684,11 +1736,11 @@ spectrum, and multi-round aggregate bounds, are separate questions.
 For one grouped React/Hunt term of the signed expansion, the
 absolute normalized contribution is at most <code>2^(-k-Q)</code>
 (<code>grouped_contribution_bound</code>). That is not the bound on the sum
-of all such terms.<a href="#section-3-18" class="pilcrow">¶</a></p>
-<p id="section-3-19">None of these PH-256 results establishes strong conditional round
+of all such terms.<a href="#section-3-21" class="pilcrow">¶</a></p>
+<p id="section-3-22">None of these PH-256 results establishes strong conditional round
 probabilities, multi-round differential or linear hull bounds, the
-solver encoding, or the 256-bit security target.<a href="#section-3-19" class="pilcrow">¶</a></p>
-<p id="section-3-20">The parameters specified by this document are:<a href="#section-3-20" class="pilcrow">¶</a></p>
+solver encoding, or the 256-bit security target.<a href="#section-3-22" class="pilcrow">¶</a></p>
+<p id="section-3-23">The parameters specified by this document are:<a href="#section-3-23" class="pilcrow">¶</a></p>
 <span id="name-the-instance-defined-by-thi"></span><div id="tab-instance">
 <table class="center" id="table-1">
         <caption>
@@ -1739,19 +1791,19 @@ solver encoding, or the 256-bit security target.<a href="#section-3-19" class="p
         </tbody>
       </table>
 </div>
-<p id="section-3-22">Two rules keep instances apart:<a href="#section-3-22" class="pilcrow">¶</a></p>
-<ol start="1" type="1" class="normal type-1" id="section-3-23">
-<li id="section-3-23.1">
-          <p id="section-3-23.1.1">Results in this document concern PH-32 unless explicitly marked
-as results about PH-256.<a href="#section-3-23.1.1" class="pilcrow">¶</a></p>
+<p id="section-3-25">Two rules keep instances apart:<a href="#section-3-25" class="pilcrow">¶</a></p>
+<ol start="1" type="1" class="normal type-1" id="section-3-26">
+<li id="section-3-26.1">
+          <p id="section-3-26.1.1">Results in this document concern PH-32 unless explicitly marked
+as results about PH-256.<a href="#section-3-26.1.1" class="pilcrow">¶</a></p>
 </li>
-        <li id="section-3-23.2">
-          <p id="section-3-23.2.1">A result about one instance does not establish the corresponding
-result for another. Each has its own parameters and evidence.<a href="#section-3-23.2.1" class="pilcrow">¶</a></p>
+        <li id="section-3-26.2">
+          <p id="section-3-26.2.1">A result about one instance does not establish the corresponding
+result for another. Each has its own parameters and evidence.<a href="#section-3-26.2.1" class="pilcrow">¶</a></p>
 </li>
       </ol>
-<p id="section-3-24">In the rest of this document, "the permutation" and "the hash" mean those
-of PH-32.<a href="#section-3-24" class="pilcrow">¶</a></p>
+<p id="section-3-27">In the rest of this document, "the permutation" and "the hash" mean those
+of PH-32.<a href="#section-3-27" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="state">
