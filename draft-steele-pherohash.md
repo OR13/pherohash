@@ -1,5 +1,5 @@
 ---
-title: "PheroHash: A Small Hash Function from a Cellular Automaton and Pheromones"
+title: "PheroHash: Experimental Hash Functions from a Cellular Automaton and Pheromones"
 abbrev: "PheroHash"
 category: info
 submissiontype: independent
@@ -128,126 +128,522 @@ informative:
 
 --- abstract
 
-This document specifies PH-32, the smaller instance of the experimental
-PheroHash hash function family, and reports its machine-checked results. Its 128-bit permutation is built from
-two parts only: an invertible degree-3 cellular automaton rule (kappa) that
-reacts the 8 bits inside each of 16 cells, and a "pheromone" layer of moved
-copies, XORs and a few AND gates that carries bits between cells on a 4 by 4
-torus. The permutation is used in a sponge. The main results are Lean 4
-theorems: every differential trail allowed by the model over 4 rounds
-weighs at least 40 bits and every linear trail at least 38. Over 44
-rounds the model weights are at least 440 and 418 bits respectively.
-These are not proofs of overall security. The document identifies the
-assumptions and promising attack paths.
+This document specifies two experimental sponge hash functions,
+PH-32 and PH-256, collectively called PheroHash. Their permutations use
+an invertible degree-3 cellular automaton rule inside each cell and a
+layer of moved copies, XORs and AND gates that mixes cells on a torus.
+PH-32 uses a 128-bit state and PH-256 a 1024-bit state.
 
-PheroHash is designed from scratch as a target for cryptanalysis
-research that does not require attacking deployed cryptographic
-algorithms. The PH-32 collision-resistance target is 32 bits, not an
-established security level. Its small size makes machine-checked analysis
-practical. PheroHash MUST NOT be used to protect data.
+The document gives complete algorithms, parameter tables and test
+vectors for both instances. Machine-checked results establish
+structural correctness, differential and linear model bounds, and
+conditional security statements. The names express classical
+collision-resistance targets, not demonstrated security strengths.
+Neither instance is suitable for protecting data.
 
 --- middle
 
 # Introduction
 
-PheroHash explores one idea: a hash function whose mixing comes from a
-cellular automaton acting inside cells and from "pheromones" moving between
-cells, and from nothing else. It is a design for practising three things
-in the open: designing a hash function, proving its properties by machine,
-and attacking it. It takes no component from a deployed design, so it has
-to be understood on its own terms. Results about this construction do
-not, by themselves, establish weaknesses in deployed algorithms.
-Every statement about its strength
-is either proven or labelled as evidence.
+PheroHash is a research family for studying the design and formal
+analysis of cryptographic hash functions. It combines an invertible
+cellular automaton with ordered interactions between cells. The mixing
+layer is described using the terminology of pheromones: hunt, leak and
+spread.
 
-Cellular automata were largely abandoned as a basis for cryptographic
-primitives after Wolfram's Rule 30 generator was broken {{MS91}}. Daemen
-described a degree-3 rule, here called kappa, that is invertible on every
-ring whose size is not a multiple of 6 {{DAEMEN95}} {{KK25}}. PheroHash uses
-kappa on rings of 8 bits in PH-32 and 16 bits in PH-256.
+Cellular automata have been studied as cryptographic primitives
+{{MS91}}. The degree-3 rule used here, kappa, is due to Daemen
+{{DAEMEN95}} {{KK25}}. It is applied to rings of 8 or 16 bits,
+respectively. Both instances use the sponge construction {{SPONGE}}.
 
-Trail bounds are established for specific designs using Lean theorems.
-This document specifies PH-32 ({{names}}), which has a 128-bit state.
-The larger PH-256 has a separate Lean structural model, verified
-local differential and linear results, and a benchmark, but not an
-established security level. The remainder of this document
-concerns PH-32:
-
-* {{state}} to {{sponge}} specify it precisely enough that independent
-  implementations agree;
-* {{claims}} lists, on one page, what is proven, what is assumed and
-  what is only tested; and
-* {{analysis}} states what has been proven, how, and what has not; and
-* {{attack}} points an attacker at the routes most likely to work.
-
-> **Status.** PH-32 has had no outside cryptanalysis. With a
-> 64-bit capacity, the best possible collision resistance is 32 bits, and
-> even that is not confirmed. Do not use it to protect data.
+The complete shared construction and instance parameters follow.
+{{claims}} summarizes the evidence and its limitations.
+{{ph32-claims}} and {{ph256-results}} retain the mathematical and
+experimental results for each instance. A result for one instance
+does not establish the corresponding claim for the other.
 
 # Conventions and Definitions
 
 {::boilerplate bcp14-tagged}
 
-`x XOR y`, `x AND y`, `NOT x`:
-: Bitwise operations on 16-bit words.
+XOR, AND and NOT operate on words of exactly W bits; NOT complements
+only those W bits. Bit j has weight 2^j. Integers and indices are
+zero-based. All row indices are taken modulo C.
 
-Bit `j` of a word:
-: The bit of weight `2^j`.
-
-Cell:
-: One of 16 positions. Cell `(x, y)`, with `0 <= x, y < 4`, has index
-  `x + 4y`. The cells form a 4 by 4 torus: coordinates are taken modulo 4.
+Cell (x,y):
+: One of `N*N` cells, with `0 <= x,y < N`. Its index is `x + N*y`.
+  Coordinates are taken modulo N (a torus).
 
 Chemical:
-: Each cell holds 8 bits, one for each of the chemicals 0 to 7.
+: A bit in a cell, indexed from 0 to C-1.
 
 `S[i]`:
-: Row `i` of the state, a 16-bit word, for `0 <= i < 8`. Bit `x + 4y` of
-  `S[i]` is chemical `i` of cell `(x, y)`. Row indices are taken modulo 8.
+: Row i of the state, a W-bit word holding chemical i of every cell.
+  W = N*N.
 
-Move:
-: A pair `(a, b)` of integers. Moves are added coordinate-wise, and `r * m`
-  multiplies both coordinates of the move `m` by the integer `r`.
+Move (a,b):
+: A pair of integers. Addition and scalar multiplication are
+  coordinate-wise.
 
-`MOVE(w, (a, b))`:
-: For a row `w`, the row whose cell `((x + a) mod 4, (y + b) mod 4)` holds
-  the bit that `w` holds in cell `(x, y)`. Equivalently: rotate each of the
-  four 4-bit groups of `w` towards its most significant bit by `a mod 4`,
-  then rotate the whole word towards its most significant bit by
-  `4 (b mod 4)`.
-
-Active cell:
-: A cell whose 8-bit difference (or linear mask) at the input of kappa is
-  nonzero.
+MOVE(w,(a,b)):
+: The word whose bit at cell ((x+a) mod N,(y+b) mod N) equals
+  the bit of w at cell (x,y). Equivalently, rotate each N-bit
+  group of w left by a mod N, then rotate the entire W-bit
+  word left by N*(b mod N).
 
 Weight:
-: A nonnegative model score motivated by the negative base-2 logarithm
-  of local probabilities or squared correlations. A sum of such scores
-  is not, in general, the negative logarithm of an actual trail
-  probability for a fixed permutation.
+: A nonnegative model score motivated by the negative base-2
+  logarithm of local probabilities or squared correlations.
+  Summed model weights are not generally the corresponding
+  fixed-permutation probability exponents.
 
-# Names {#names}
+# Instances {#names}
 
-PheroHash is the name of the family. An instance, with all its
-parameters fixed, is named:
+There are exactly two instances. The name `PH-<strength>` denotes
+the target classical collision resistance in bits (half the capacity).
+It does not assert a work factor for the actual permutation.
+
+| Instance | N | C | W (bits) | R (bytes) | Capacity (bits) | Rounds | Drift period |
+|---|---|---|---|---|---|---|---|
+| PH-32 | 4 | 8 | 16 | 8 | 64 | 44 | 4 |
+| PH-256 | 8 | 16 | 64 | 64 | 512 | 44 | 4 |
+{: #tab-instance title="Instance parameters"}
+
+The state sizes are C*W bits: 128 and 1024 respectively.
+The rate occupies the first C/2 rows; the remaining C/2 rows
+are the capacity. The number of bytes in a row is B = W/8.
+The XOF takes a byte string M and a nonnegative integer L,
+the requested output length in bytes. Both instances use the
+same algorithm with their respective parameters.
+
+# State {#state}
+
+The state consists of C words `S[0]` through `S[C-1]`, initially all
+zero for hashing. The bit at index x + N*y of `S[i]` is chemical i
+in cell (x,y).
+
+# The Permutation {#permutation}
+
+The permutation applies 44 rounds, numbered r = 0 through 43.
+All rounds apply React, Hunt, Leak, Spread and Add Constant in
+that order. Set k = r mod 4 for the drift phase for **both**
+instances; it is not r mod N. Round constants use the full r.
+
+## React {#kappa}
+
+Apply kappa to the C chemical bits of each cell, with indices
+modulo C. All new rows are computed from the old state:
 
 ~~~
-PH-<strength>
+for i = 0 to C-1:
+    T[i] = S[i] XOR (NOT S[i+1] AND S[i+2])
+                XOR (NOT S[i+1] AND NOT S[i+3] AND S[i+4])
+S = T
 ~~~
 
-`<strength>`:
-: The collision-resistance target in bits, equal to half the sponge
-  capacity. The name is not a security claim.
+## Hunt
 
-There are two experimental instances. This document specifies PH-32.
-PH-256 is a larger research implementation with an 8 by 8 grid,
-16 chemicals per cell, a 1024-bit state, 512-bit rate, 512-bit capacity,
-and 44 rounds. Its current parameter set and benchmarks are in the
-repository {{REPO}}. Its own Lean model proves permutation injectivity,
-injective padding and the full-state collision condition; five shared
-vectors agree with the scalar and NEON implementations. These structural
-results are not a proof of hash security, and no result for PH-32
-establishes security for PH-256.
+Apply each tuple (p,q,m,o,n) in the instance's Hunt table, in
+the listed order, reading the current state for each tuple:
+
+~~~
+S[p] = S[p] XOR (MOVE(S[q],m) AND NOT MOVE(S[o],n))
+~~~
+
+## Leak
+
+For each source row i = 0 through C-1 in order, save the current
+row as src. The row updates are in place, so later sources may
+include updates from earlier rows:
+
+~~~
+src = S[i]
+S[(i+J) mod C] = S[(i+J) mod C]
+    XOR (XOR over m in LEAK[i] of MOVE(src,m+k*LD[i]))
+~~~
+
+## Spread
+
+For each row i = 0 through C-1, save the row as src; all moved
+copies for that row use the saved value:
+
+~~~
+src = S[i]
+S[i] = src XOR (XOR over m in SPREAD[i] of MOVE(src,m+k*SD[i]))
+~~~
+
+## Add Constant
+
+For each i, set `S[i] = S[i] XOR RC[r][i]`. The constants come from
+a 64-bit Galois linear feedback shift register. Start LFSR at
+0x6A09E667F3BCC908, the first 64 bits of the fractional part of
+the square root of 2.
+
+~~~
+CLOCK(x) = ((x << 1) mod 2^64)
+           XOR (0x1B if bit 63 of x is set, else 0)
+~~~
+
+Generate constants afresh for the chosen instance: for r = 0
+through 43, then i = 0 through C-1, clock the register 64 times
+and set `RC[r][i]` to its low W bits. Carry the 64-bit register
+state across all rows and rounds; do not reset it between rows.
+Each evaluation of the permutation uses the same constants.
+
+## Parameters {#parameters}
+
+Moves are written (a,b). J, LEAK, LD, SPREAD, SD and the ordered
+Hunt tuples are completely defined below.
+
+### PH-32
+
+<!-- BEGIN TABLES (generated by tools/gen.py from designs/ph-32.txt) -->
+The leak offset is `J = 6`.
+
+| i | LEAK\[i\] (into row (i+6) mod C) | LD\[i\] | SPREAD\[i\] | SD\[i\] |
+|---|---|---|---|---|
+| 0 | (-2,0) (1,0) | (0,0) | (1,1) (-2,-1) | (0,0) |
+| 1 | (1,-1) (-1,1) | (0,0) | (-1,-2) (1,-2) | (0,1) |
+| 2 | (-2,-2) (1,-1) | (0,0) | (1,-2) (0,-1) | (0,0) |
+| 3 | (-2,1) (0,0) | (0,0) | (-2,-2) (-1,1) | (0,0) |
+| 4 | (0,0) (-2,1) | (0,0) | (-2,0) (1,0) | (0,0) |
+| 5 | (1,1) (-1,0) | (0,0) | (-2,1) (-2,0) | (0,0) |
+| 6 | (0,1) (-2,-1) | (0,0) | (1,1) (0,-1) | (0,0) |
+| 7 | (-1,-1) (0,-2) | (0,1) | (0,-2) (-1,1) | (0,0) |
+{: #tab-params title="Leak, spread and drift moves"}
+
+| prey p | predator q | move m | other o | move n |
+|---|---|---|---|---|
+| 7 | 0 | (0,0) | 1 | (-2,-1) |
+| 1 | 2 | (0,-1) | 3 | (-1,-1) |
+| 5 | 6 | (0,-1) | 7 | (-1,0) |
+| 4 | 5 | (1,1) | 6 | (0,-2) |
+{: #tab-hunts title="Hunts, applied in this order"}
+<!-- END TABLES -->
+
+### PH-256
+
+<!-- BEGIN PH256_TABLES (generated by tools/gen.py from designs/ph-256.txt) -->
+The leak offset is `J = 15`.
+
+| i | LEAK\[i\] (into row (i+15) mod C) | LD\[i\] | SPREAD\[i\] | SD\[i\] |
+|---|---|---|---|---|
+| 0 | (4,1) (3,2) | (0,0) | (4,-3) (-2,3) | (0,0) |
+| 1 | (3,-3) (4,3) | (0,0) | (-3,2) (4,4) | (0,1) |
+| 2 | (0,-1) (-3,1) | (0,0) | (-3,-3) (3,0) | (0,0) |
+| 3 | (-2,3) (-2,1) | (0,0) | (3,0) (-3,1) | (0,0) |
+| 4 | (-1,1) (4,-3) | (0,0) | (0,-2) (2,-3) | (0,0) |
+| 5 | (-3,3) (1,-1) | (0,0) | (-1,-2) (1,1) | (0,0) |
+| 6 | (3,0) (-3,0) | (0,0) | (1,-3) (0,1) | (0,0) |
+| 7 | (-2,3) (1,-1) | (0,0) | (0,3) (-3,-1) | (0,0) |
+| 8 | (4,1) (4,-2) | (0,0) | (0,4) (0,3) | (0,0) |
+| 9 | (-1,1) (1,3) | (0,0) | (2,3) (3,3) | (0,0) |
+| 10 | (0,-2) (3,-3) | (0,0) | (-1,-2) (2,4) | (0,0) |
+| 11 | (-2,2) (-1,-1) | (0,0) | (-1,3) (3,4) | (0,0) |
+| 12 | (3,0) (-3,0) | (0,0) | (-2,3) (-2,4) | (0,0) |
+| 13 | (0,0) (-1,-3) | (0,0) | (4,2) (-2,0) | (0,0) |
+| 14 | (4,0) (2,3) | (0,0) | (-3,4) (1,-1) | (0,0) |
+| 15 | (-3,4) (-2,0) | (0,1) | (3,0) (0,4) | (0,0) |
+{: #tab-params256 title="PH-256 leak, spread and drift moves"}
+
+| prey p | predator q | move m | other o | move n |
+|---|---|---|---|---|
+| 2 | 14 | (-3,4) | 9 | (0,4) |
+| 15 | 8 | (-2,1) | 3 | (3,-2) |
+| 12 | 10 | (-1,-3) | 15 | (4,2) |
+| 12 | 5 | (-3,1) | 14 | (-2,0) |
+| 13 | 0 | (4,3) | 3 | (4,4) |
+| 3 | 4 | (-2,0) | 1 | (0,0) |
+| 11 | 5 | (3,-2) | 0 | (1,1) |
+| 9 | 7 | (0,-3) | 10 | (-3,-3) |
+{: #tab-hunts256 title="PH-256 hunts, applied in this order"}
+<!-- END PH256_TABLES -->
+
+## Invertibility
+
+The two permutations are bijections in their respective Lean
+reference models. Kappa is invertible on rings of 8 and 16
+bits {{KK25}}. Each Hunt and Leak alters a row using other rows,
+permitting inversion in reverse order. For Spread, in the group
+algebra of the torus over GF(2), a row is multiplied by one plus
+an even number of move terms. Its Nth power is the identity
+because N is a power of two and moves have order dividing N.
+Adding constants is self-inverse. These structural proofs are
+not hardness proofs.
+
+# Sponge Construction {#sponge}
+
+Byte p of the rate, for 0 <= p < R, is the byte of
+`S[floor(p/B)]` at bit offset 8*(p mod B), where B = W/8.
+This is little-endian serialization of the first C/2 rows.
+Capacity rows are never directly absorbed or squeezed.
+
+## Padding
+
+Use the byte-oriented SHAKE domain suffix D = 0x1F {{FIPS202}}.
+For a message M, q = R - (len(M) mod R), which is at least 1:
+
+~~~
+if q == 1:
+    padded = M || (D XOR 0x80)
+else:
+    padded = M || D || 0x00 * (q-2) || 0x80
+~~~
+
+The padded message is always a positive multiple of R bytes.
+Other domain bytes are reserved and are not specified here.
+
+## Absorbing and Squeezing
+
+~~~
+XOF(M,L):
+    S = 0
+    for each R-byte block of padded(M):
+        XOR block bytes into the rate of S
+        S = P(S)
+    Z = empty
+    while len(Z) < L:
+        Z = Z || rate bytes of S
+        if len(Z) < L:
+            S = P(S)
+    return first L bytes of Z
+~~~
+
+L = 0 returns the empty byte string. A shorter output is a
+prefix of a longer output for the same message and instance.
+The test vectors in {{test-vectors}} cover padding and
+squeeze boundaries.
+
+# Security Claims {#claims}
+
+## Generic conditional security
+
+Let d = 8*L be the requested output size in bits, c the capacity
+in bits, and Q the total number of permutation queries (including
+direct forward and inverse queries where permitted). The generic
+ideal-permutation sponge analysis {{SPONGE-INDIFF}} applies when
+the permutation is chosen uniformly at random; it bounds the
+departure from an ideal random oracle on the order of Q^2/2^c.
+The ideal random-oracle birthday and target-guessing terms also
+depend on d. Thus the conservative classical generic security
+targets, not lower bounds for the actual construction, are:
+
+| Property | Generic target (bits) | PH-32 at L=64 | PH-256 at L=64 |
+|---|---|---|---|
+| Collision resistance | min(d/2,c/2) | 32 | 256 |
+| Preimage resistance | min(d,c/2) | 32 | 256 |
+| Second-preimage resistance | min(d,c/2) | 32 | 256 |
+{: #tab-generic-targets title="Conservative ideal-model targets"}
+
+The target for a 32-byte output of PH-256 is at most 128 bits
+for collisions. Output length does not raise the capacity-derived
+target. The generic theorem alone does not justify a claim of
+64-bit preimage security for PH-32.
+
+For PH-256 with a 64-byte output, the checked ideal forward/inverse
+transcript model gives a conservative collision and covered
+second-preimage success bound
+
+~~~
+Q*(Q+1)*2^512 / (2^1024-Q+1)
+~~~
+
+and the covered fixed-target preimage success bound is
+
+~~~
+(Q*(Q+1)+Q)*2^512 / (2^1024-Q+1)
+~~~
+
+At Q <= 2^254 these bounds are at most 1/8. The real-to-ideal transfer additionally requires an assumed
+upper bound on the actual monitor distinguishing advantage; for
+advantage at most 1/8 the covered success is at most 1/4. That
+hypothesis has not been established for PH-256. These are query
+model statements, not verified concrete work factors.
+
+## Machine-checked results and evidence
+
+| Property | PH-32 | PH-256 |
+|---|---|---|
+| Permutation bijective, padding injective, sponge structure | Proven | Proven |
+| Four-round differential / linear model weight | >=40 / >=38 | Separate checked window certificates |
+| 44-round differential model weight | >=440 | >=220 |
+| 44-round linear model weight | >=418 | Local signed bounds and exact composition |
+| Arbitrary-round actual aggregate hull bound sufficient for target | Open | Open |
+| Scalar and optimized implementation conformance | Tested | Tested |
+| Actual cryptographic bit security | Not established | Not established |
+{: #tab-summary title="Scope of fixed-design results"}
+
+The PH-32 and PH-256 proofs include exact local differential
+counts and signed linear composition, not products of
+independent round probabilities. A realized PH-32 differential
+trace has probability at least 2^-128 for a uniform base state,
+even when the model weight exceeds 128. Consequently summing
+model weights does not prove a full-permutation probability or
+a bit-security claim. PH-256's structural word refinement
+is a Lean-to-Lean theorem; the independent Rust and NEON
+implementations are tested, not formally compiler verified.
+
+The principal fixed-design proof audit checked 74 named
+theorems using the standard Lean logical axiom allowlist.
+Other proofs and numerical experiments have their own
+stated scope and assumptions. For precise theorem statements,
+certificates, reproducibility and experimental limitations,
+see {{ph32-claims}} and {{ph256-results}}.
+
+## Performance
+
+On Apple M1 Max, one thread, 1 MiB input and 64-byte output,
+the measured PH-32 throughput was 9.5 MB/s and PH-256
+57.3 MB/s (ARM64 NEON) or 36.3 MB/s (scalar reference).
+Portable Rust SHAKE256 and OpenSSL SHAKE256 reached
+607.9 and 893.1 MB/s respectively on the same benchmark.
+PH-256's internal state is 128 bytes, versus SHAKE256's
+200 bytes; that is not a proportional reduction in process
+memory. The repository {{REPO}} contains methodology and
+reproducible measurements. Performance is not security evidence.
+
+# Security Considerations
+
+Neither PH-32 nor PH-256 has an established security strength.
+They MUST NOT be used to protect data, sign software, derive
+secrets or replace standardized hash functions. PH-32's small
+capacity is intentional for educational analysis.
+
+The capacity, output size and ideal-permutation model define
+generic targets, not properties of the actual fixed permutations.
+Model trail bounds, structural correctness and the absence of
+a collision in a tested subset do not establish resistance
+against arbitrary feasible attackers. The covered uniform-target
+candidate-range result also does not cover arbitrary computation.
+Independent cryptanalysis, implementation review and justified
+concrete-security assumptions remain necessary. Quantum
+security is not claimed.
+
+# IANA Considerations
+
+This document has no IANA actions.
+
+--- back
+
+# Test Vectors {#test-vectors}
+
+Byte strings are written in hexadecimal, first byte first.
+A message of bytes 00..NN contains all consecutive byte values
+from 00 through NN inclusive. Quoted "abc" denotes the three
+ASCII bytes 61 62 63. Output lengths are in bytes.
+
+## PH-32
+
+Rows in the permutation vector are 16-bit words written as four
+hexadecimal digits, in increasing row order.
+
+<!-- BEGIN VECTORS (generated by tools/gen.py from designs/ph-32-vectors.txt) -->
+The permutation applied to the all-zero state, rows `S[0]` to `S[7]`:
+
+~~~
+08ba b83c 4ca9 7596 566e e74a fe90 76e3
+~~~
+
+Hash outputs (message, output length in bytes, output):
+
+~~~
+empty message, 32:
+  9958e9dd247a918b0c62149c791936036d81aff07915586605a8d8c4c7e0a951
+"abc", 16:
+  4442821a6c9efc809c8d5ef6dddf59d2
+bytes 00..06, 16:
+  d4127b471d34e7c9a33e278bdfe522d0
+bytes 00..07, 16:
+  57a198fd41ab2740183b1492f715c48e
+bytes 00..3f, 16:
+  c2479ef3e6cb977feded1e412eca5674
+~~~
+<!-- END VECTORS -->
+
+## PH-256
+
+<!-- BEGIN PH256_VECTORS (generated by tools/gen.py from designs/ph-256-vectors.txt) -->
+Hash outputs (message, output length in bytes, output):
+
+~~~
+empty message, 32:
+  0996c6410e5614584840efb06e8bb731f35a79d62833516e30f7ed210db112ca
+"abc", 32:
+  57d52731058798f3b90973da25d7d69796e0cb86376245854aa8862f0c41d36c
+bytes 00..3e, 32:
+  9a965e837d76553164a58175b2912aafc95a61d75da8471af87e94d251f99217
+bytes 00..3f, 32:
+  f218174da01750dfae6bd2e5e0310e9bbf12861332f10c6757843f599b478013
+bytes 00..40, 80:
+  bea558f349698f5a093cb96c3c08ea0b41046de229ac9d1fb7cffe11b8c7d90b
+  911782ec27bf7bb797363d4bba7413318b28a5b6a4b8bf9cb4ac22227f0d3308
+  2a79519b63a0ff8653ce7d1322a2d362
+~~~
+<!-- END PH256_VECTORS -->
+
+The Rust and Lean reference implementations reproduce the named
+instance vectors. ARM64 NEON is checked against PH-256's scalar
+reference. The independent draft checker parses the parameter
+tables and validates the vector commitments against both designs.
+
+# The Design in Text Form {#text-form}
+
+The following are the machine-readable versions of the same
+parameter tables. Rounds, drift phase and state dimensions
+are as in {{names}} and {{permutation}}.
+
+## PH-32
+
+The tools read a design as one line. Moves are `a.b`; `;` separates the 8
+entries of a list and `,` the moves of one entry; a hunt is `p/q/m/o/n`;
+`jump` is `J`.
+
+~~~
+geo=4x4
+jump=6
+leak=-2.0,1.0;1.-1,-1.1;-2.-2,1.-1;-2.1,0.0;0.0,-2.1;1.1,-1.0;
+     0.1,-2.-1;-1.-1,0.-2
+ldrift=0.0;0.0;0.0;0.0;0.0;0.0;0.0;0.1
+spread=1.1,-2.-1;-1.-2,1.-2;1.-2,0.-1;-2.-2,-1.1;-2.0,1.0;
+       -2.1,-2.0;1.1,0.-1;0.-2,-1.1
+sdrift=0.0;0.1;0.0;0.0;0.0;0.0;0.0;0.0
+hunt=7/0/0.0/1/-2.-1;1/2/0.-1/3/-1.-1;5/6/0.-1/7/-1.0;
+     4/5/1.1/6/0.-2
+~~~
+
+Join fields with a single space. Concatenate indented continuations to the preceding field without whitespace (the file `designs/ph-32.txt` in {{REPO}}).
+
+## PH-256
+
+The 16-entry lists use the same syntax; `chem=16` identifies
+the number of chemicals. Join fields with a single space and concatenate indented continuations without whitespace to obtain the file `designs/ph-256.txt`.
+
+<!-- BEGIN PH256_TEXT (generated by tools/gen.py from designs/ph-256.txt) -->
+~~~
+geo=8x8
+chem=16
+jump=15
+leak=4.1,3.2;3.-3,4.3;0.-1,-3.1;-2.3,-2.1;-1.1,4.-3;-3.3,1.-1;
+  3.0,-3.0;-2.3,1.-1;4.1,4.-2;-1.1,1.3;0.-2,3.-3;-2.2,-1.-1;
+  3.0,-3.0;0.0,-1.-3;4.0,2.3;-3.4,-2.0
+ldrift=0.0;0.0;0.0;0.0;0.0;0.0;0.0;0.0;0.0;0.0;0.0;0.0;0.0;0.0;
+  0.0;0.1
+spread=4.-3,-2.3;-3.2,4.4;-3.-3,3.0;3.0,-3.1;0.-2,2.-3;-1.-2,1.1;
+  1.-3,0.1;0.3,-3.-1;0.4,0.3;2.3,3.3;-1.-2,2.4;-1.3,3.4;-2.3,-2.4;
+  4.2,-2.0;-3.4,1.-1;3.0,0.4
+sdrift=0.0;0.1;0.0;0.0;0.0;0.0;0.0;0.0;0.0;0.0;0.0;0.0;0.0;0.0;
+  0.0;0.0
+hunt=2/14/-3.4/9/0.4;15/8/-2.1/3/3.-2;12/10/-1.-3/15/4.2;
+  12/5/-3.1/14/-2.0;13/0/4.3/3/4.4;3/4/-2.0/1/0.0;11/5/3.-2/0/1.1;
+  9/7/0.-3/10/-3.-3
+~~~
+<!-- END PH256_TEXT -->
+
+# Detailed PH-256 Results {#ph256-results}
+
+The following proof record concerns PH-256 only. Its statements
+retain their specific assumptions and restricted domains; they
+do not establish the actual security target.
 
 **Kernel-checked React injectivity and word refinement.**
 The 16-chemical React rule now has a proof independent of
@@ -1080,219 +1476,15 @@ None of these PH-256 results establishes strong conditional round
 probabilities, multi-round differential or linear hull bounds, the
 solver encoding, or the 256-bit security target.
 
-The parameters specified by this document are:
+# Detailed PH-32 Results {#ph32-claims}
 
-| Parameter | PH-32 |
-|---|---|
-| Grid | 4 by 4 torus, 16 cells |
-| Chemicals per cell | 8 |
-| State | 128 bits |
-| Rounds | 44 |
-| Rate | 64 bits (8 bytes) |
-| Capacity | 64 bits |
-| Target strength | 32 bits, not confirmed |
-| Move tables | {{parameters}} |
-{: #tab-instance title="The instance defined by this document"}
-
-Two rules keep instances apart:
-
-1. Results in this document concern PH-32 unless explicitly marked
-   as results about PH-256.
-2. A result about one instance does not establish the corresponding
-   result for another. Each has its own parameters and evidence.
-
-In the rest of this document, "the permutation" and "the hash" mean those
-of PH-32.
-
-# State {#state}
-
-The state `S` is eight 16-bit words `S[0]` to `S[7]`, 128 bits in total:
-16 cells of 8 chemicals each.
-
-# The Permutation {#permutation}
-
-The permutation `P` applies 44 rounds, numbered `r = 0` to
-`43`. Round `r` applies five steps in order: react, hunt, leak, spread
-and add constant.
-
-## React {#kappa}
-
-Inside every cell, the 8 chemicals form a ring, and kappa is applied to it.
-For a ring of bits `x_0, ..., x_7` (indices modulo 8), kappa produces:
-
-~~~
-y_j = x_j XOR ((NOT x_{j+1}) AND x_{j+2})
-          XOR ((NOT x_{j+1}) AND (NOT x_{j+3}) AND x_{j+4})
-~~~
-
-Because row `i` holds chemical `i` of every cell, all 16 cells are
-processed at once. The new rows `S'` are computed from the old rows `S`
-(the update is not done in place):
-
-~~~
-for i = 0 to 7:
-    S'[i] = S[i] XOR (NOT S[i+1] AND S[i+2])
-                 XOR (NOT S[i+1] AND NOT S[i+3] AND S[i+4])
-~~~
-
-React is the only step that mixes the chemicals of a cell with degree 3.
-
-## Hunt
-
-For each hunt `(p, q, m, o, n)` of {{tab-hunts}}, in order:
-
-~~~
-S[p] = S[p] XOR (MOVE(S[q], m) AND NOT MOVE(S[o], n))
-~~~
-
-A "predator" chemical `q` reaches the "prey" chemical `p` of another cell
-unless a third chemical `o` is present.
-
-## Leak
-
-For `k = 0` to `7`, in order, with `src = S[k]` read at the start of step
-`k`:
-
-~~~
-S[(k + J) mod 8] = S[(k + J) mod 8]
-    XOR (XOR over m in LEAK[k] of MOVE(src, m + r * LD[k]))
-~~~
-
-Chemical `k` leaks into chemical `k + J` of other cells.
-
-## Spread
-
-For `i = 0` to `7`, with `x = S[i]` read at the start of step `i`:
-
-~~~
-S[i] = S[i] XOR (XOR over m in SPREAD[i] of MOVE(x, m + r * SD[i]))
-~~~
-
-Every chemical spreads to other cells along its own trails.
-
-The drifts `LD` and `SD` make the moves change from round to round. Since
-moves are taken modulo 4, the leak and spread of round `r` depend only on
-`r mod 4`.
-
-## Add Constant
-
-For each row `i`, `S[i] = S[i] XOR RC[r][i]`.
-
-The constants come from a 64-bit Galois linear feedback shift register with
-the primitive feedback polynomial `z^64 + z^4 + z^3 + z + 1`. Its state `L`
-starts at `0x6A09E667F3BCC908`, the first 64 bits of the fractional part of
-the square root of 2. One clock is:
-
-~~~
-CLOCK(L) = ((L << 1) mod 2^64) XOR (0x1B if bit 63 of L is set, else 0)
-~~~
-
-For `r = 0` to `43` and then `i = 0` to `7`, clock the register 64
-times and set `RC[r][i]` to the low 16 bits of `L`.
-
-## Parameters {#parameters}
-
-Moves are written `(a, b)`.
-
-<!-- BEGIN TABLES (generated by tools/gen.py from designs/ph-32.txt) -->
-The leak offset is `J = 6`.
-
-| k | LEAK\[k\] (into row k+6) | LD\[k\] | SPREAD\[k\] | SD\[k\] |
-|---|---|---|---|---|
-| 0 | (-2,0) (1,0) | (0,0) | (1,1) (-2,-1) | (0,0) |
-| 1 | (1,-1) (-1,1) | (0,0) | (-1,-2) (1,-2) | (0,1) |
-| 2 | (-2,-2) (1,-1) | (0,0) | (1,-2) (0,-1) | (0,0) |
-| 3 | (-2,1) (0,0) | (0,0) | (-2,-2) (-1,1) | (0,0) |
-| 4 | (0,0) (-2,1) | (0,0) | (-2,0) (1,0) | (0,0) |
-| 5 | (1,1) (-1,0) | (0,0) | (-2,1) (-2,0) | (0,0) |
-| 6 | (0,1) (-2,-1) | (0,0) | (1,1) (0,-1) | (0,0) |
-| 7 | (-1,-1) (0,-2) | (0,1) | (0,-2) (-1,1) | (0,0) |
-{: #tab-params title="Leak, spread and drift moves"}
-
-| prey p | predator q | move m | other o | move n |
-|---|---|---|---|---|
-| 7 | 0 | (0,0) | 1 | (-2,-1) |
-| 1 | 2 | (0,-1) | 3 | (-1,-1) |
-| 5 | 6 | (0,-1) | 7 | (-1,0) |
-| 4 | 5 | (1,1) | 6 | (0,-2) |
-{: #tab-hunts title="Hunts, applied in this order"}
-<!-- END TABLES -->
-
-{{text-form}} gives the same parameters in the one-line form that the tools
-read.
-
-## Invertibility
-
-Each step is invertible, so `P` is a permutation of the 128-bit state.
-This is proven in Lean for the reference model, with an explicit inverse
-`permuteInv`: `permuteInv(P(S)) = S` and `P(permuteInv(S)) = S` for every
-state. The reasons, step by step:
-
-* kappa is a bijection on a ring of 8 bits, because 8 is not a multiple of
-  6 {{KK25}}.
-* A hunt changes row `p` by a function of rows `q` and `o`, neither equal to
-  `p`.
-* A leak step changes one row by a function of a different row.
-* A spread multiplies a row, as an element of the group algebra of the
-  torus over GF(2), by `u = 1 + (sum of the moves)`. Every `SPREAD[i]` has
-  an even number of distinct nonzero moves in every round, so `u` has an
-  odd number of terms and `u^4 = 1`: applying the spread three more times
-  undoes it.
-
-# Sponge Construction {#sponge}
-
-PheroHash uses the sponge construction {{SPONGE}} with:
-
-* rate `R = 8` bytes, held in rows `S[0]` to `S[3]`;
-* capacity 64 bits, held in rows `S[4]` to `S[7]`.
-
-Byte `p` of the rate, for `0 <= p < 8`, is bits `8 (p mod 2)` to
-`8 (p mod 2) + 7` of row `S[floor(p / 2)]`, so bytes map onto rows in
-little-endian order.
-
-## Padding
-
-Given a message `M` of any length in bytes and a domain byte `D` with
-`0 < D < 0x80`, padding appends `D`, then zero bytes, then sets the most
-significant bit of the last byte, so that the padded length is the smallest
-positive multiple of `R` greater than `len(M)`:
-
-~~~
-q = R - (len(M) mod R)
-if q = 1:
-    pad(M) = M || (D XOR 0x80)
-else:
-    pad(M) = M || D || 0x00 * (q - 2) || 0x80
-~~~
-
-This is the multi-rate padding with a domain-separation suffix used by
-SHAKE {{FIPS202}}.
-
-## Absorbing and Squeezing
-
-~~~
-PheroHash(M, L):
-    S = 0 (all rows zero)
-    for each 8-byte block B of pad(M), with D = 0x1F:
-        XOR B into the rate of S
-        S = P(S)
-    Z = empty
-    loop:
-        Z = Z || the 8 rate bytes of S
-        if len(Z) >= L: return the first L bytes of Z
-        S = P(S)
-~~~
-
-The output for a shorter `L` is a prefix of the output for a longer one.
-Other domain bytes are reserved.
-
-# Security Claims {#claims}
+## Security Properties
 
 This section separates proven results, open obligations and experimental
 evidence. The results concern PH-32 and do not establish security for
 another instance.
 
-## Proven
+### Proven
 
 Each of these is a Lean theorem ({{lean}}), or a solver proof that Lean
 checked ({{method}}).
@@ -1317,7 +1509,7 @@ checked ({{method}}).
 | P16 | An actual one-round endpoint differential, summed over all intermediate differences, has probability at most (144/256)^k for k active input-difference cells and a uniformly chosen base state. |
 {: #tab-proven title="Proven for PH-32"}
 
-## Open Obligations and Assumptions
+### Open Obligations and Assumptions
 
 The model bounds do not imply attack complexity. The following obligations
 must be met before making such claims.
@@ -1327,11 +1519,11 @@ must be met before making such claims.
 | A1 | Bound the actual conditional counts of differential steps and rounds, rather than multiplying unconditional local probabilities. | The literal full-trail probability interpretation of the model weight is false (P10). Exact local counts and a minimum-local-count upper bound for actual multi-round trails are proven (P4, P14). Stronger conditional inequalities remain open. |
 | A2 | Bound signed linear trail contributions, including tied-gate groups, using the real Walsh coefficients. | Exact composition and basic-invalid zero contribution are proven (P12). React and whole-Hunt grouped coefficient bounds, including tied-mask cancellation, are proven (P15). A bound on the aggregate multi-round hull remains open (A3). |
 | A3 | Bound aggregate differentials and linear hulls across intermediate trails. | Exact summation identities are proven (P11, P12); a one-round differential hull upper bound is proven (P16). Strong multi-round aggregate bounds remain open. |
-| A4 | The permutation behaves like one chosen at random, as far as the sponge is concerned. | The generic sponge bound {{SPONGE-INDIFF}}: about `2^32` work for a collision and `2^64` for a preimage. With P5, a collision of states needs an inner collision; that an inner collision costs `2^32` is this assumption. |
+| A4 | The permutation behaves like one chosen at random, as far as the sponge is concerned. | The generic ideal-permutation sponge guarantee {{SPONGE-INDIFF}} applies at the capacity/2 scale (32 bits), subject to output length. It does not establish a 64-bit preimage work factor, or a bound for this fixed permutation. |
 | A5 | The Lean kernel, Lean's compiler (used by `native_decide` and `bv_decide`), and the machine the proofs ran on are correct. | Every proven statement. |
 {: #tab-assumed title="Open obligations and assumptions"}
 
-## Only Tested
+### Only Tested
 
 These rest on experiments ({{evidence}}). An experiment that finds
 nothing shows only that it found nothing.
@@ -1344,7 +1536,7 @@ nothing shows only that it found nothing.
 | T4 | After 3 rounds, every output bit flips with rate close to 1/2 when one input bit flips. |
 {: #tab-tested title="Tested, not proven"}
 
-## Not Claimed
+### Not Claimed
 
 * That PH-32 achieves its collision or preimage resistance targets.
   The verified properties do not establish those targets.
@@ -1356,9 +1548,9 @@ nothing shows only that it found nothing.
   ones.
 * Anything about another instance of PheroHash.
 
-# What Has Been Proven {#analysis}
+## What Has Been Proven {#analysis}
 
-## The Argument {#argument}
+### The Argument {#argument}
 
 The strongest statement proven about PH-32 is:
 
@@ -1388,7 +1580,7 @@ it rules out an incorrect interpretation of the model.
 The 44 rounds are retained as a design parameter. Neither the weights
 nor the round-count margin establish the 32-bit security target.
 
-## How It Is Proven {#method}
+### How It Is Proven {#method}
 
 1. **A model.** The permutation is replaced by a simpler one in which
    every active part has a fixed cost:
@@ -1445,7 +1637,7 @@ the six can be raised: a model trail of exactly that weight exists.
 None of the six bounds rests on its certificate: each is also a Lean
 theorem stated directly about Lean's definition of a trail ({{lean}}).
 
-## Other Lean Theorems {#lean}
+### Other Lean Theorems {#lean}
 
 Twenty-eight more statements about PH-32 are Lean theorems:
 
@@ -1484,7 +1676,7 @@ Twenty-eight more statements about PH-32 are Lean theorems:
 Most of these use a SAT solver (`bv_decide`) or compiled evaluation
 (`native_decide`) inside Lean; the round-count arithmetic does not.
 
-## What Is Not Proven {#beyond}
+### What Is Not Proven {#beyond}
 
 * **Tied hunt gates.** Gates of one hunt read different state bits, so
   their costs add. The third and fourth hunts both read row 6, and two
@@ -1613,7 +1805,7 @@ Most of these use a SAT solver (`bv_decide`) or compiled evaluation
   start in the middle of the permutation are covered only by the margin
   in the round count ({{attack}}).
 
-# Evidence From Experiments {#evidence}
+## Evidence From Experiments {#evidence}
 
 Nothing in this section is proven. These are experiments on
 PH-32 with the rounds cut down to the first `n` of its 44,
@@ -1656,7 +1848,7 @@ What this adds to {{analysis}}:
 * **The generic attack is unchanged.** A collision costs about 2^32 calls
   at any number of rounds, because the capacity is 64 bits.
 
-# Paths of Attack {#attack}
+## Paths of Attack {#attack}
 
 This section is for anyone trying to break PH-32, and attacks
 are welcome. It is meant to provide a research target distinct from
@@ -1719,82 +1911,6 @@ Where to start, from the repository {{REPO}}:
 Any result that beats a row of {{tab-attack}} is worth reporting to the
 author, including results on reduced rounds.
 
-# Security Considerations
-
-PH-32 is a research object. It has had no outside
-cryptanalysis and MUST NOT be used to protect data. It was designed from
-scratch to permit cryptanalysis research without targeting deployed
-algorithms. An attack on this construction does not by itself establish
-a weakness in a deployed algorithm; general cryptanalytic techniques
-may nevertheless transfer.
-
-The 64-bit capacity limits collision resistance to 32 bits and preimage
-resistance to 64 bits even if the permutation were ideal; a collision can be
-found by brute force on a laptop. That is intended: the function is small so
-that its permutation can be tested exhaustively in places and proven
-thoroughly. The proven statements are those of {{claims}} and
-{{analysis}} and nothing more; {{evidence}} is evidence only. They concern
-single trails, are not a proof of security, and apply to this instance
-only. {{attack}} lists where an attack is most likely to succeed.
-
-# IANA Considerations
-
-This document has no IANA actions.
-
---- back
-
-# Test Vectors {#test-vectors}
-
-Rows are written as 4 hexadecimal digits; byte strings as hexadecimal,
-first byte first.
-
-<!-- BEGIN VECTORS (generated by tools/gen.py from designs/ph-32-vectors.txt) -->
-The permutation applied to the all-zero state, rows `S[0]` to `S[7]`:
-
-~~~
-08ba b83c 4ca9 7596 566e e74a fe90 76e3
-~~~
-
-Hash outputs (message, output length in bytes, output):
-
-~~~
-empty message, 32:
-  9958e9dd247a918b0c62149c791936036d81aff07915586605a8d8c4c7e0a951
-"abc", 16:
-  4442821a6c9efc809c8d5ef6dddf59d2
-bytes 00..06, 16:
-  d4127b471d34e7c9a33e278bdfe522d0
-bytes 00..07, 16:
-  57a198fd41ab2740183b1492f715c48e
-bytes 00..3f, 16:
-  c2479ef3e6cb977feded1e412eca5674
-~~~
-<!-- END VECTORS -->
-
-The Rust implementation and the Lean model both reproduce these vectors.
-
-# The Design in Text Form {#text-form}
-
-The tools read a design as one line. Moves are `a.b`; `;` separates the 8
-entries of a list and `,` the moves of one entry; a hunt is `p/q/m/o/n`;
-`jump` is `J`.
-
-~~~
-geo=4x4
-jump=6
-leak=-2.0,1.0;1.-1,-1.1;-2.-2,1.-1;-2.1,0.0;0.0,-2.1;1.1,-1.0;
-     0.1,-2.-1;-1.-1,0.-2
-ldrift=0.0;0.0;0.0;0.0;0.0;0.0;0.0;0.1
-spread=1.1,-2.-1;-1.-2,1.-2;1.-2,0.-1;-2.-2,-1.1;-2.0,1.0;
-       -2.1,-2.0;1.1,0.-1;0.-2,-1.1
-sdrift=0.0;0.1;0.0;0.0;0.0;0.0;0.0;0.0
-hunt=7/0/0.0/1/-2.-1;1/2/0.-1/3/-1.-1;5/6/0.-1/7/-1.0;
-     4/5/1.1/6/0.-2
-~~~
-
-The tools take it as a single line, with the line breaks and leading spaces
-removed (the file `designs/ph-32.txt` in {{REPO}}).
-
 # Reproducing the Results {#reproducing}
 
 From the repository {{REPO}}:
@@ -1818,6 +1934,22 @@ The experiments of {{evidence}} are run from the `rust` directory with
 `cargo run --release --example attack -- NAME`, where `NAME` is
 `avalanche`, `trail 2`, `trail 3`, `zerosum`, `preimage` or `collision`.
 `trail 3` takes about an hour; the others take minutes.
+
+The shared conformance checks and fixed theorem audit for both
+instances run as follows from the repository root:
+
+~~~
+python3 tools/gen.py --check
+python3 tools/check_draft.py
+(cd rust && cargo test --release)
+(cd lean && lake build PheroHash.Security.TranscriptAudit)
+(cd bench && cargo run --release --bin vectors256)
+python3 tools/check_ph256_vectors.py
+~~~
+
+The hosted CI also checks the PH-256 encoded formulas, restricted
+certificates and Rust/Lean conformance test suites. See the repository
+for toolchain versions, memory costs and commands.
 
 # Acknowledgments
 {:numbered="false"}

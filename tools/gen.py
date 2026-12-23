@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
 """Regenerate the design tables in the Rust, Lean and draft sources from
-designs/ph-32.txt, so the three always describe the same algorithm.
+designs/ph-32.txt and designs/ph-256.txt, so the sources describe
+the same two algorithms.
 
     python3 tools/gen.py            # rewrite the blocks between the markers
     python3 tools/gen.py --check    # exit 1 if any block is out of date
 
 Inputs: designs/ph-32.txt (the design), designs/ph-32-rounds.txt (the round
-count) and designs/ph-32-vectors.txt (written by the Rust `vectors` example).
+count), designs/ph-32-vectors.txt (written by the Rust `vectors` example),
+and designs/ph-256.txt and designs/ph-256-vectors.txt for the draft.
 Blocks are delimited by lines containing "BEGIN TABLES" / "END TABLES" and
-"BEGIN VECTORS" / "END VECTORS".
+"BEGIN VECTORS" / "END VECTORS"; PH256_TABLES, PH256_VECTORS and
+PH256_TEXT identify the analogous PH-256 draft blocks.
 """
 import re, sys, pathlib
 
@@ -54,20 +57,49 @@ def lean(d):
            "def hunts : List Hunt :=\n  [" + ",\n   ".join(f"⟨{p}, {q}, {m(a)}, {o}, {m(b)}⟩" for p, q, a, o, b in d["hunts"]) + "]"]
     return "\n".join(out)
 
-def draft(d):
+def draft(d, instance="PH-32"):
     m = lambda t: f"({t[0]},{t[1]})"
     ms = lambda l: " ".join(m(t) for t in l)
     j = d["jump"]
     out = [f"The leak offset is `J = {j}`.", "",
-           f"| k | LEAK\\[k\\] (into row k+{j}) | LD\\[k\\] | SPREAD\\[k\\] | SD\\[k\\] |", "|---|---|---|---|---|"]
-    for k in range(8):
+           f"| i | LEAK\\[i\\] (into row (i+{j}) mod C) | LD\\[i\\] | SPREAD\\[i\\] | SD\\[i\\] |", "|---|---|---|---|---|"]
+    for k in range(len(d["leak"])):
         out.append(f"| {k} | {ms(d['leak'][k])} | {m(d['ld'][k])} | {ms(d['spread'][k])} | {m(d['sd'][k])} |")
     out += ['{: #tab-params title="Leak, spread and drift moves"}', "",
             "| prey p | predator q | move m | other o | move n |", "|---|---|---|---|---|"]
     for p, q, a, o, b in d["hunts"]:
         out.append(f"| {p} | {q} | {m(a)} | {o} | {m(b)} |")
     out.append('{: #tab-hunts title="Hunts, applied in this order"}')
-    return "\n".join(out)
+    result = "\n".join(out)
+    if instance == "PH-256":
+        result = result.replace("#tab-params", "#tab-params256").replace("#tab-hunts", "#tab-hunts256")
+        result = result.replace('title="Leak, spread and drift moves"', 'title="PH-256 leak, spread and drift moves"')
+        result = result.replace('title="Hunts, applied in this order"', 'title="PH-256 hunts, applied in this order"')
+    return result
+
+def draft_vectors256(lines):
+    labels = ["empty message", '"abc"', "bytes 00..3e", "bytes 00..3f", "bytes 00..40"]
+    out = ["Hash outputs (message, output length in bytes, output):", "", "~~~"]
+    for label, line in zip(labels, lines, strict=True):
+        msg, length, hexout = line.split()
+        out += [f"{label}, {length}:", *("  "+hexout[i:i+64] for i in range(0,len(hexout),64))]
+    return "\n".join(out + ["~~~"])
+
+def draft_text256(text):
+    out = ["~~~"]
+    for field in text.split():
+        # Wrap only at complete list elements; remove continuation indentation
+        # and line breaks to recover the exact field.
+        pieces = field.split(";")
+        line = pieces[0]
+        for part in pieces[1:]:
+            if len(line)+len(part)+1 > 65:
+                out.append(line+";")
+                line = "  "+part
+            else:
+                line += ";"+part
+        out.append(line)
+    return "\n".join(out+["~~~"])
 
 def lean_vectors(v):
     q = lambda h: '"' + h + '"'
@@ -113,4 +145,9 @@ if __name__ == "__main__":
     if "--no-draft" not in sys.argv:
         bad += patch("draft-steele-pherohash.md", draft(d), check) \
             + patch("draft-steele-pherohash.md", draft_vectors(v), check, "VECTORS")
+        spec256 = (ROOT / "designs/ph-256.txt").read_text().strip()
+        vectors256 = (ROOT / "designs/ph-256-vectors.txt").read_text().splitlines()
+        bad += patch("draft-steele-pherohash.md", draft(parse(spec256), "PH-256"), check, "PH256_TABLES")
+        bad += patch("draft-steele-pherohash.md", draft_vectors256(vectors256), check, "PH256_VECTORS")
+        bad += patch("draft-steele-pherohash.md", draft_text256(spec256), check, "PH256_TEXT")
     sys.exit(bad)
