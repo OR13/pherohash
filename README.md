@@ -107,7 +107,13 @@ and checked against the Lean-generated formulas using the sound LRAT
 checker. Reproduce with `sh lean/check_encoder256.sh --certify`.
 The whole-window theorem transfers these certificates to the model
 weight of every nonzero realized two-round difference trace. This is
-not a 2^-8 differential probability bound. An earlier bounded
+not a 2^-8 differential probability bound. The verified additive
+composition (PH256WindowBounds.realized_full44_bound) uses the four
+start-phase certificates and nonzero preservation through bijective
+prefixes, proving an accumulated model weight of at least 176 over
+44 rounds (22 disjoint two-round windows). The cut Hunt charges
+are nonnegative and discarded by this lower bound. No independence
+assumption or full-hash security claim is made. An earlier bounded
 recheck found two-round trails of model weight at most 16 at all four
 phases; checks for weight at most 15 timed out.
 

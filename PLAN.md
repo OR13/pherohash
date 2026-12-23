@@ -309,9 +309,13 @@ What is left is not trusted code but assumptions, harder to prove:
       LRAT certificate to all nonzero realized differential traces.
       This is not a probability bound; universal Rust/Lean equivalence
       remains open.
-- [ ] Derive additive full-round model-weight bounds from independently
-      certified short-window bounds and nonzero preservation; improve
-      the certified short-window minima with bounded solver runs.
+- [x] Additive full-round model-weight bound from independently certified
+      two-round windows (`Security/PH256WindowBounds.lean`,
+      `realized_full44_bound`): rebasing, nonzero preservation, phase
+      periodicity and nonnegative omitted boundary Hunt charges yield
+      weight at least 176 over 44 rounds from the four checked
+      threshold-8 certificates. Not a probability exponent.
+- [ ] Improve certified short-window minima using bounded solver runs.
 - [ ] Find a tractable strong aggregate multi-round differential and
       linear hull bound; independently review the security assumptions.
 
