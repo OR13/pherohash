@@ -15,6 +15,7 @@ import PheroHash.Research.ParameterizedGames
 import PheroHash.Research.BalancedTree
 import PheroHash.Research.NTTFoundation
 import PheroHash.Research.PublicSampling
+import PheroHash.Research.ConcreteSecurity
 
 /-! Fail the build if any principal transcript theorem depends on
 an axiom other than the standard Lean logical axioms. In particular,
@@ -141,7 +142,13 @@ run_cmd do
     `PheroHash.Research.PublicSampling.accepted_uniform,
     `PheroHash.Research.PublicSampling.accepted_vector_count,
     `PheroHash.Research.PublicSampling.vectorOutcomes_length,
-    `PheroHash.Research.PublicSampling.rejection_bound]
+    `PheroHash.Research.PublicSampling.rejection_bound,
+    `PheroHash.Research.ConcreteSecurity.budgeted_ring_transfer,
+    `PheroHash.Research.ConcreteSecurity.work_success_transfer,
+    `PheroHash.Research.ConcreteSecurity.ring_256_conditional,
+    `PheroHash.Research.ConcreteSecurity.meter_result,
+    `PheroHash.Research.ConcreteSecurity.metered_bound,
+    `PheroHash.Research.ConcreteSecurity.balanced_meter_bound]
   for name in targets do
     unless (← getEnv).contains name do
       throwError "Missing transcript theorem {name}"

@@ -257,3 +257,51 @@ over the chosen modulus. The original SWIFFT authors describe this
 optimization in Section 2.1. A complete orthogonality/inverse proof
 would justify the new representation; the actual wire digest and
 internal node encoding would be a separate research profile.
+
+## Concrete 256-bit target and reduction overhead
+
+We narrow the research goal to concrete classical security before further
+performance work. Specify a public-key-family collision game: one
+adversary is chosen before a uniformly sampled public key; let T be its
+charged work budget, K the number of possible keys, and C its count of
+successful keys. The 256-bit work/success target is
+
+    2^256 * C <= T * K.
+
+For C>0, this is T / (C/K) >= 2^256. Independent random coins can be
+averaged with the same inequality. This definition follows the type of
+bit-security accounting in Alkadri et al.,
+[A Framework to Select Parameters for Lattice-Based Cryptography](https://eprint.iacr.org/2017/615),
+which explicitly considers loss from the reduction. We do not claim that
+this is a NIST security-category evaluation.
+
+`Research/ConcreteSecurity.lean` proves the resource-accounted
+same-key success implication for the balanced Ring-SIS reduction:
+if T is charged to the original adversary and E bounds the **entire**
+extra reduction cost, then its lifted relation finder uses the declared
+budget T+E and succeeds on at least C keys. Lean proves that a
+257-bit work/success bound on this exact Ring-SIS problem at T+E,
+together with E<=T, implies the 256-bit inequality above. The one-bit
+allowance is conservative; the exact overhead is T+E, not necessarily
+twice T. This is a conditional theorem at the stated budget, not a
+proof that any parameter has 257-bit Ring-SIS hardness or that E<=T in
+every computational model. The cost meter is an interface: a real
+bit-operation or circuit model must additionally justify the charged
+description, preparation, execution and output work.
+
+To make E less abstract, a metered version of the existing structural
+witness transformer is proved to return exactly the same result.
+The meter accounts for top-encoding node visits (including repeated
+root calculations) and block comparisons. With at most 2^d framed
+blocks per message its upper bound is (d+1)*6*2^d such units, including
+different message lengths. Per-unit compression/encoding work, framing,
+final preprocessing and relation output must still be charged.
+This avoids a vague assumption of zero-cost or unbounded extraction.
+
+**Open concrete-security obligation:** establish credible, separately
+reviewed estimates for the exact structured problem at the chosen
+dimension, modulus, rank, infinity-norm bound 1, and total work metric.
+An asymptotic worst-case hardness reduction provides no numerical
+257-bit estimate; a dense SIS estimate is not a structured estimate.
+Neither the sample profiles nor the current fixed PH-32/PH-256 have a
+verified 256-bit claim. No algorithm release is warranted.
