@@ -472,6 +472,61 @@ independent rounds, but there is no efficient enumeration or
 sufficient upper bound on the number of realized labels. It does
 not establish a full-round-count numerical security target.
 
+**Cut-based endpoint population bounds.** The actual endpoint
+population over a prefix and suffix partitions by the intermediate
+difference, not the full sequence of gate traces
+(`Security/PH256Cut.lean`, `cut_partition`). For each fixed intermediate
+difference the joint fiber is an intersection in a common middle
+state space (`joint_count_exact`). Prefix bijectivity allows the
+suffix marginal to be measured over the original uniform base
+states without assuming that an intermediate difference is
+independent of them. The cut fiber is bounded by the smaller of
+the two marginal populations (`cut_min_bound`); summing such
+bounds over any covering list of distinct intermediate differences
+bounds the actual endpoint population (`endpoint_cut_upper`).
+Partial sets of distinct cuts can also yield a certified deficit
+from the full state-space count: add independently justified prefix
+lower counts to the endpoint count, then bound the sum by 2^1024
+plus the corresponding suffix upper counts
+(`endpoint_partial_deficit`). This allows incremental enumeration
+without assuming coverage of every possible cut. No strong numerical
+full-round endpoint bound is yet established by these results.
+
+**Projection-multiplicity proof target.** An alternative exact
+counting criterion avoids enumerating all intermediate differences
+(`Security/PH256Projection.lean`). If every fiber of a k-bit
+projection of the base states satisfying a fixed endpoint
+differential has at most m distinct states, the actual endpoint
+count is at most m times 2^k (`endpoint_projection_upper`). Any
+violation of the multiplicity bound yields a list of m+1 distinct
+states with the same projection and endpoint (`large_fiber_witness`).
+In particular, to establish a 2^-256 endpoint differential
+probability bound, one sufficient condition is the infeasibility of
+five distinct base states, agreeing on a chosen 766-bit retained
+projection, with identical output differences for the same
+nonzero input difference (`endpoint_target256_if_no_five`).
+Then any endpoint has at most 4 times 2^766 = 2^768 of the
+2^1024 possible input states. This condition is unproved for
+the full permutation and is only sufficient; a five-state witness
+does not itself contradict the desired probability bound. It can
+be expressed as a concrete satisfiability query using ten exact
+permutation evaluations. The fixed-size witness formulation is
+checked in Lean; an actual Boolean encoder and its correspondence
+proof remain research tasks.
+
+A bounded scalar diagnostic (`bench/src/bin/projection256.rs`)
+fixes input difference bit zero and the first 766 row-major
+coordinates, probing the zero state and 258 single-bit changes
+only among omitted input coordinates. Five distinct states
+(the zero state and singleton bits 766 through 769) attain
+the same one-round endpoint at start zero; this is also checked
+in Lean (`Security/PH256ProjectionExample.lean`,
+`one_round_five_witness`). The scalar diagnostic finds the same
+witness at the other three one-round starts. It finds none at
+2, 3, 4, 8, 16, or 44 rounds in these bounded samples, which does
+not imply absence in the full state space. The condition is
+not an assertion of sponge collision or preimage security.
+
 **PH-256 exact signed composition.** Walsh orthogonality for the real
 1024-bit state and mask enumeration is verified in
 `Security/PH256Composition.lean`. The actual coefficient of a

@@ -326,6 +326,21 @@ What is left is not trusted code but assumptions, harder to prove:
       Conservative actual specified-trace probability upper bound
       1/16 (`certified_trace_sixteenth`), not an endpoint hull bound.
 - [ ] Improve stronger short-window minima with bounded solver runs.
+- [x] Actual intermediate-difference cut partition
+      (`Security/PH256Cut.lean`): sum minima of prefix/suffix marginals
+      without independence; partial certified cut deficits can reduce
+      an endpoint population bound without covering every cut.
+- [x] Sufficient explicit 256-bit endpoint differential target
+      (`Security/PH256Projection.lean`): if no five distinct base
+      states with identical 766-bit projection yield the same
+      differential for a nonzero input difference, the endpoint
+      population is at most 2^768 of 2^1024. The exclusion is unproved
+      at full rounds. A one-round five-state witness is Lean-checked
+      (`one_round_five_witness`); a 259-input scalar probe finds none
+      at sampled longer round windows, which is not proof.
+- [ ] Build an exact Boolean encoder for the five-state
+      projection-multiplicity exclusion, with checked correspondence
+      to actual rounds; attack the target on reduced rounds first.
 - [ ] Find a tractable strong aggregate multi-round differential and
       linear hull bound; independently review the security assumptions.
 

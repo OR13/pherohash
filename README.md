@@ -99,6 +99,18 @@ fibers, with an upper bound summing each fiber's minimum local
 population. This bound is not yet numerically useful for the full
 permutation; multi-round security remains open.
 
+The actual cut partition bounds a multi-round endpoint hull by a sum
+of minima of prefix and suffix marginal counts. Certified partial
+cuts can reduce an endpoint bound without enumerating every difference.
+The projection-multiplicity theorem gives a separate explicit
+sufficient target: absence of five distinct inputs sharing 766
+retained bits and producing the same endpoint difference implies
+actual endpoint probability at most 2^-256. The exclusion is not
+proved for full rounds. A one-round counterexample to the sufficient
+criterion is checked in Lean; run the bounded scalar diagnostic with
+`cd bench && cargo run --release --bin projection256`.
+No hash security level follows from these conditional theorems.
+
 The trail solver now matches the implementation's four-phase drift
 schedule. A concrete Lean PH-256 DIMACS encoder matches Rust byte for
 byte on 24 parameter combinations. Twelve two-round UNSAT certificates
