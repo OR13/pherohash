@@ -1,5 +1,7 @@
 name = "pherohash"
 version = "0.1.0"
+license = "MIT"
+licenseFiles = ["../LICENSE.md"]
 defaultTargets = ["PheroHash", "pherohash", "checkcert", "gencnf"]
 
 [[lean_lib]]

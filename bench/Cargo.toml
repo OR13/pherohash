@@ -2,6 +2,7 @@
 name = "pherohash-bench"
 version = "0.0.1"
 edition = "2024"
+license = "MIT"
 description = "Speed and memory of PH-256 against SHAKE256; experimental research"
 publish = false
 default-run = "pherohash-bench"

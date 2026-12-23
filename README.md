@@ -92,3 +92,12 @@ python3 tools/check_draft.py
 
 [Build and verification instructions](AGENTS.md) · [Research plan](PLAN.md) ·
 [SHAKE256 standard (FIPS 202)](https://csrc.nist.gov/pubs/fips/202/final)
+
+
+## License
+
+The original implementation, Lean proofs, benchmarks, and associated
+repository documentation are available under the [MIT License](LICENSE.md).
+The Internet-Draft retains its applicable IETF copyright and legal notices;
+third-party materials retain their own licensing terms. See
+[CONTRIBUTING.md](CONTRIBUTING.md).
