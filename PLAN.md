@@ -302,10 +302,16 @@ What is left is not trusted code but assumptions, harder to prove:
       and row 12's two writes. The actual post-React forward composition
       theorem joins witnesses for the generated Hunt and linear results
       (`symForward_witness`).
-- [ ] Compose the verified activity, post-React forward and counter
-      stages over a complete window into a full semantic-to-CNF
-      satisfaction theorem. Universal Rust/Lean
-      equivalence remains open.
+- [x] Complete semantic-to-CNF coverage for arbitrary windows
+      (`Security/PH256WindowWitness.lean`): initial anchor, exact accumulated
+      cost, next-state propagation, final round convention and counter.
+      `actual_weight_lower_bound` transfers a checked Lean-generated
+      LRAT certificate to all nonzero realized differential traces.
+      This is not a probability bound; universal Rust/Lean equivalence
+      remains open.
+- [ ] Derive additive full-round model-weight bounds from independently
+      certified short-window bounds and nonzero preservation; improve
+      the certified short-window minima with bounded solver runs.
 - [ ] Find a tractable strong aggregate multi-round differential and
       linear hull bound; independently review the security assumptions.
 

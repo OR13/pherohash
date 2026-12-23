@@ -287,4 +287,72 @@ theorem react_charge_weight (v : Assignment) (act : Array Lit) (d : S)
   rw [Array.toList_append,List.countP_append,activity_weight _ _ _ h]
   omega
 
+/-- The witness flags have exactly one literal for each physical cell. -/
+theorem activity_size (v : Assignment) (act : Array Lit) (d : S)
+    (h : act.toList.map (litValue v) =
+      (List.range 64).map fun c => active (cellView d (Fin.ofNat 64 c))) :
+    act.size = 64 := by
+  have e := congrArg List.length h
+  simpa using e
+
+theorem activity_at (v : Assignment) (act : Array Lit) (d : S)
+    (h : act.toList.map (litValue v) =
+      (List.range 64).map fun c => active (cellView d (Fin.ofNat 64 c)))
+    (i : Fin 64) : litValue v act[i.val]! = active (cellView d i) := by
+  rw [activity_flags] at h
+  have hi : i.val < act.size := by rw [activity_size v act d (h.trans (activity_flags d).symm)]; exact i.isLt
+  have e := List.getElem_of_eq h (i := i.val) (by simpa using hi)
+  simp only [List.getElem_map,Array.getElem_toList,List.getElem_ofFn] at e
+  rw [getElem!_pos act _ hi]
+  exact e
+
+theorem represents_agreeThrough (f : Cnf) (v w : Assignment) (s : Sym) (d : S)
+    (hb : symBounded f s) (h : represents v s d)
+    (he : agreeThrough f.vars v w) : represents w s d := by
+  refine ⟨h.1,?_⟩
+  intro j p
+  have hi := index_valid s h.1 j (cellIndex p)
+  have hv : validLit f.vars s[j.val*64+(cellIndex p).val]! := by
+    rw [getElem!_pos s _ hi]
+    exact hb _ (Array.getElem_mem_toList hi)
+  rw [lit_agreeThrough _ _ _ _ he hv]
+  exact h.2 j p
+
+theorem activity_agreeThrough (f : Cnf) (v w : Assignment) (act : Array Lit)
+    (hb : ∀ l ∈ act.toList, validLit f.vars l)
+    (he : agreeThrough f.vars v w) :
+    act.toList.map (litValue w) = act.toList.map (litValue v) := by
+  apply List.map_congr_left
+  intro l hl
+  exact lit_agreeThrough _ _ _ _ he (hb l hl)
+
+theorem weight_agreeThrough (f : Cnf) (v w : Assignment) (act : Array Lit)
+    (hb : ∀ l ∈ act.toList, validLit f.vars l)
+    (he : agreeThrough f.vars v w) :
+    act.toList.countP (litValue w) = act.toList.countP (litValue v) := by
+  apply List.countP_congr
+  intro l hl
+  rw [lit_agreeThrough _ _ _ _ he (hb l hl)]
+
+/-- The emitted initial anchor adds a satisfied unit clause without
+changing any variable or introducing an extra condition on later rounds. -/
+theorem anchor_witness (f : Cnf) (v : Assignment) (act : Array Lit) (d : S)
+    (hb : bounded f) (hs : satisfied f v)
+    (ha : ∀ l ∈ act.toList, validLit f.vars l)
+    (h : act.toList.map (litValue v) =
+      (List.range 64).map fun c => active (cellView d (Fin.ofNat 64 c)))
+    (ht : active (cellView d 0) = true) :
+    bounded ((add #[act[0]!]).run f).2 ∧
+      satisfied ((add #[act[0]!]).run f).2 v := by
+  have hi : 0 < act.size := by rw [activity_size v act d h]; decide
+  apply add_preserves f v _ hb hs
+  · intro l hl
+    change l ∈ [act[0]!] at hl
+    simp only [List.mem_singleton] at hl
+    subst l
+    rw [getElem!_pos act _ hi]
+    exact ha _ (Array.getElem_mem_toList hi)
+  · refine ⟨act[0]!,by simp,?_⟩
+    exact (activity_at v act d h 0).trans ht
+
 end PheroHash.Security.PH256CnfWitness

@@ -161,22 +161,33 @@ def activityClauses (act out : Array Lit) : List Clause :=
 def matchActivity (act out : Array Lit) : Build Unit :=
   modify fun f => { f with clauses := f.clauses ++ (activityClauses act out).toArray }
 
-def model (n start k : Nat) : Build (Array Lit) := do
-  let mut a ← freshN 1024
-  let mut units : Array Lit := #[]
-  for t in [0:n] do
-    let act ← cellOr a
-    if t = 0 then add #[act[0]!]
-    units := units ++ act ++ act
-    if t + 1 = n then break
-    let e ← freshN 1024
-    let (next, u) ← symForward e (start+t) units
-    let out ← cellOr e
-    matchActivity act out
-    a := next
-    units := u
-  let _ ← atMost units k
-  return units
+def nextStep (start : Nat) (act units : Array Lit) : Build (Sym × Array Lit) :=
+  fun f =>
+    let e := (freshN 1024).run f
+    let next := (symForward e.1 start units).run e.2
+    let out := (cellOr e.1).run next.2
+    (next.1,((matchActivity act out.1).run out.2).2)
+
+/-- Recursive round window, preserving the original allocation and clause order.
+Only the initial round anchors cell zero; the final round omits Hunt. -/
+def window (start : Nat) (first : Bool) (a : Sym) (units : Array Lit) :
+    Nat → Build (Array Lit)
+  | 0 => pure units
+  | n+1 => fun f =>
+    let act := (cellOr a).run f
+    let f' := if first then ((add #[act.1[0]!]).run act.2).2 else act.2
+    let u := units ++ act.1 ++ act.1
+    match n with
+    | 0 => (u,f')
+    | m+1 =>
+      let next := (nextStep start act.1 u).run f'
+      (window (start+1) false next.1.1 next.1.2 (m+1)).run next.2
+
+def model (n start k : Nat) : Build (Array Lit) := fun f =>
+  let a := (freshN 1024).run f
+  let w := (window start true a.1 #[] n).run a.2
+  let c := (atMost w.1 k).run w.2
+  (w.1,c.2)
 
 def build (n start w : Nat) : Cnf :=
   ((model n start (w-1)).run {}).2

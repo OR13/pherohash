@@ -105,8 +105,9 @@ byte on 24 parameter combinations. Four two-round UNSAT certificates
 for model weight below 8 (all four starts) were generated with CaDiCaL
 and checked against the Lean-generated formulas using the sound LRAT
 checker. Reproduce with `sh lean/check_encoder256.sh --certify`.
-This is a certified formula result, not a 2^-8 differential probability
-bound or a universal CNF-to-semantic-model proof. An earlier bounded
+The whole-window theorem transfers these certificates to the model
+weight of every nonzero realized two-round difference trace. This is
+not a 2^-8 differential probability bound. An earlier bounded
 recheck found two-round trails of model weight at most 16 at all four
 phases; checks for weight at most 15 timed out.
 
@@ -127,8 +128,14 @@ admitted gate trace. The static repeated-read schedule is checked
 against the aligned gate graph and exact charge; all eight gates and
 64 cells compose to the correct Hunt endpoint and total cost. The
 post-React composition theorem joins the generated Hunt and linear
-results. Whole-window model composition remains. The refactoring preserved all 24 PH-32 recorded
-CNFs and all checked PH-256 CNFs exactly.
+results. The full window construction now proves that every admitted
+semantic trace has a satisfying assignment to the actual Lean formula
+whenever its model weight is at or below the encoded cap. Consequently any checked
+LRAT certificate excludes realized traces below its threshold for any
+round window (PH256WindowWitness.actual_weight_lower_bound). This is
+a one-way coverage proof for the Lean generator, not an exhaustive
+Rust equivalence proof or a multi-round probability bound. The refactoring
+preserved all 24 PH-32 recorded CNFs and all checked PH-256 CNFs exactly.
 
 The earlier three-round result at start zero (weight at most 45) is
 historical model evidence, not a proven minimum. Neither structural
