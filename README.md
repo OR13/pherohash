@@ -233,3 +233,19 @@ nonzero first blocks) at 44 rounds, finding no zero-capacity-anchor match.
 These are restricted anchored checks, not exclusion of arbitrary
 capacity collisions. Run `sh lean/check_capacity256.sh --full-slices`
 to regenerate the certificates and repeat the exhaustive checks.
+
+The arbitrary-pair encoder no longer fixes either input to zero. A
+checked two-round UNSAT certificate covers all pairs on an eight-bit
+row-6 slice; 44-round certificates cover pairs on one-bit slices. A
+verified sorted-fingerprint checker also tests pairs across the union
+of all 32 disjoint 16-bit slices: 2,097,121 states, including zero once,
+have distinct values of physical capacity row 8 in both Lean's
+compiled evaluator and the independent scalar Rust implementation.
+This separates every pair in that restricted union without testing
+pairs one by one. Run `sh lean/check_capacity_pair256.sh --full-slices`
+to reproduce the full-union check.
+
+The optional `gencapacitypair256 --cut` mode eliminates the final
+linear tail except for the row-0 leak into row 15. Lean proves this
+is an exact equivalence for capacity equality, not a relaxation;
+the original pair CNF is unchanged.

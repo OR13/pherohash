@@ -46,3 +46,11 @@ root = "GenCapacity256"
 [[lean_exe]]
 name = "checkcapacitybatch"
 root = "CheckCapacityBatch"
+
+[[lean_exe]]
+name = "gencapacitypair256"
+root = "GenCapacityPair256"
+
+[[lean_exe]]
+name = "checkcapacityunion"
+root = "CheckCapacityUnion"

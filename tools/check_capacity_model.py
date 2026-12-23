@@ -6,9 +6,16 @@ from pathlib import Path
 
 
 def main():
-    lo, hi = map(int, sys.argv[1:3])
-    cnf, model, out = map(Path, sys.argv[3:])
-    assert 0 <= lo < hi <= 512
+    args = sys.argv[1:]
+    pair = args[0] == "--pair"
+    if pair:
+        a, b, c, d = map(int, args[1:5])
+        slices = [(a, b), (c, d)]
+        cnf, model, out = map(Path, args[5:])
+    else:
+        slices = [tuple(map(int, args[:2]))]
+        cnf, model, out = map(Path, args[2:])
+    assert all(0 <= lo < hi <= 512 for lo, hi in slices)
     assignment = {}
     for line in model.open():
         if line.startswith("v "):
@@ -28,11 +35,21 @@ def main():
             assert any(assignment[abs(x)] == (x > 0) for x in lits[:-1]), clauses
             clauses += 1
         assert clauses == c
-    active = [i for i in range(1024) if assignment[i + 1]]
-    assert active and all(lo <= i < hi for i in active)
-    words = [sum(int(assignment[j * 64 + b + 1]) << b for b in range(64)) for j in range(16)]
-    out.write_text(" ".join(f"{w:016x}" for w in words) + "\n")
-    print(f"Complete assignment satisfies all {c} clauses ({n} variables); input bits {active}.")
+    states = []
+    active_sets = []
+    for state, (lo, hi) in enumerate(slices):
+        offset = state * 1024
+        active = [i for i in range(1024) if assignment[offset+i+1]]
+        assert all(lo <= i < hi for i in active)
+        active_sets.append(active)
+        words = [sum(int(assignment[offset+j*64+b+1]) << b for b in range(64)) for j in range(16)]
+        states.append(" ".join(f"{w:016x}" for w in words))
+    if pair:
+        assert active_sets[0] != active_sets[1]
+    else:
+        assert active_sets[0]
+    out.write_text("\n".join(states) + "\n")
+    print(f"Complete assignment satisfies all {c} clauses ({n} variables); input bits {active_sets}.")
 
 
 if __name__ == "__main__":

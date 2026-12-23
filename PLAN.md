@@ -419,7 +419,7 @@ What is left is not trusted code but assumptions, harder to prove:
       identical padding. Thus a capacity-independent permutation
       is insufficient even if bijective. No actual full-round
       capacity collision is known from this theorem.
-- [x] CI axiom audit (`Security/TranscriptAudit.lean`) checks 24 principal
+- [x] CI axiom audit (`Security/TranscriptAudit.lean`) checks 31 principal
       transcript/completion/capacity theorems against only propext,
       Classical.choice and Quot.sound, with no native computation or
       unproved axiom. Replaced padding XOR native proof with cancellation.
@@ -449,10 +449,43 @@ What is left is not trusted code but assumptions, harder to prove:
       out (40 seconds); large checks use the verified compiled
       evaluator, not a closed kernel-only numeric theorem. All
       transfer theorems passed the standard axiom audit.
+- [x] Actual arbitrary-pair exact capacity query
+      (`Security/PH256CapacityPair.lean`): two independently
+      allocated inputs, distinctness, separately declared slices,
+      two exact round circuits and equality of output capacity.
+      One-round row-6 SAT pair independently checked and extended
+      to a padded collision. Two-round arbitrary-pair UNSAT
+      checked over an eight-bit row-6 slice; at 44 rounds checked
+      certificates for both same and different one-bit slices.
+      Two-round entire 64-bit row-6 arbitrary-pair proof hit the
+      128 MiB artifact cap; no result.
+- [x] Verified arbitrary-pair finite separation without quadratic
+      enumeration (`Security/PH256CapacityFingerprint.lean`).
+      A physical 64-bit capacity row is a sufficient fingerprint:
+      distinct rows imply distinct complete capacities. Lean
+      verifies the projection, sorted uniqueness check, full lane
+      coverage and cross-slice implication. Compiled verified
+      evaluator and scalar Rust independently found no repeated
+      fingerprint in the union of 32 disjoint 16-bit slices at
+      44 rounds, 2,097,121 states including zero once; all
+      2,198,957,195,760 distinct pairs in that union are separated
+      by capacity row 8. This is a finite restricted-domain
+      checker execution, not a proof for unrestricted inputs.
+- [x] Lossless last-tail simplification
+      (`Security/PH256CapacityTail.lean`): capacity equality after the
+      last constants, spread and ordered leak is equivalent to equality
+      of the post-Hunt capacity with only row 15 adjusted by the
+      row-0 leak. The exact cut encoder omits all other final tail gates.
+      At two rounds the same eight-bit pair query falls from 44,032
+      variables/156,657 clauses to 36,096/124,913. Original CNF bytes
+      unchanged. Checked one-round SAT witnesses, two-round eight-bit
+      and 44-round one-bit cross-slice UNSAT in both modes; the
+      entire 64-bit two-round row-6 pair cut query still hit the
+      128 MiB proof limit. No unrestricted certificate yet.
 - [ ] Generalize restricted capacity-map bounds to arbitrary inputs
-      and reachable transcripts, including pairs with nonzero
-      anchors. Develop scalable symbolic or decomposition bounds
-      without treating adversarially chosen inputs as uniform.
+      and reachable transcripts. Develop scalable symbolic or
+      decomposition bounds without treating adversarially chosen
+      inputs as uniform.
       A strong endpoint differential bound alone does not establish
       sponge security.
 - [ ] Find a tractable unpinned projection exclusion certificate
