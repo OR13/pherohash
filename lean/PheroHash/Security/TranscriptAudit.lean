@@ -9,6 +9,7 @@ import PheroHash.Security.PH256CapacityTail
 import PheroHash.Security.PH256FoldedDiff
 import PheroHash.Security.PH256CapacityPacking
 import PheroHash.Security.PH256WordModel
+import PheroHash.Security.PH256SecurityScope
 
 /-! Fail the build if any principal transcript theorem depends on
 an axiom other than the standard Lean logical axioms. In particular,
@@ -71,7 +72,18 @@ run_cmd do
     `PheroHash.Security.PH256WordModel.move_bit,
     `PheroHash.Security.PH256WordModel.unpack_permutation,
     `PheroHash.Security.PH256WordModel.unpack_absorbed,
-    `PheroHash.Security.PH256WordModel.xof_refinement]
+    `PheroHash.Security.PH256WordModel.xof_refinement,
+    `PheroHash.Security.PH256SecurityScope.finite_output_collision,
+    `PheroHash.Security.PH256SecurityScope.rational_transfer,
+    `PheroHash.Security.PH256SecurityScope.concrete_collision_quantitative,
+    `PheroHash.Security.PH256SecurityScope.concrete_preimage_quantitative,
+    `PheroHash.Security.PH256SecurityScope.constant_advice_wins,
+    `PheroHash.Security.PH256SecurityScope.concrete_collision_conditional,
+    `PheroHash.Security.PH256SecurityScope.concrete_second_preimage_conditional,
+    `PheroHash.Security.PH256SecurityScope.concrete_preimage_conditional,
+    `PheroHash.Security.PH256SecurityScope.seeded_concrete_collision_conditional,
+    `PheroHash.Security.PH256SecurityScope.seeded_concrete_second_preimage_conditional,
+    `PheroHash.Security.PH256SecurityScope.seeded_concrete_preimage_conditional]
   for name in targets do
     unless (← getEnv).contains name do
       throwError "Missing transcript theorem {name}"

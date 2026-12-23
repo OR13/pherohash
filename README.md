@@ -281,3 +281,14 @@ reference XOF for every message and output length; 1220 full-state
 and 104 XOF fixtures also match the generated scalar Rust code.
 This verifies mathematical refinement and cross-language conformance,
 not the Rust compiler, cryptographic security, or the NEON implementation.
+
+The concrete security scope is now explicit: an unrestricted
+non-uniform strategy could contain a hardwired collision for any
+fixed compressing digest (a counting theorem; no collision values
+computed). The conditional real-to-ideal bridge bounds a covered
+collision, second preimage, or fixed-target preimage by the ideal
+monitor bound plus an explicit, unproved computational advantage.
+At at most 2^254 fresh queries and monitor advantage <= 1/8, the
+covered success probability is <= 1/4. This is not a concrete 256-bit
+security proof; the adversary model must count all computation and
+precomputation, not just oracle queries.

@@ -874,6 +874,51 @@ These are exact restricted capacity differential exclusions,
 not a bound on arbitrary endpoint differences or on the
 full-round hash security.
 
+**Scope of a concrete computational security claim.**
+For any deterministic n-byte digest, more than n bytes of
+message input cannot map injectively into the n-byte
+digest space. `PH256SecurityScope.finite_output_collision`
+proves the counting statement for every n using exact
+finite enumerations. For PH-256's 64-byte digest, there
+exist two distinct 65-byte inputs with equal digests.
+No colliding values were computed by this argument.
+`constant_advice_wins` formalizes the resulting limitation:
+an unconstrained non-uniform strategy with arbitrary advice
+specific to this fixed hash can win by a constant output.
+This is a general limitation of fixed public hashes,
+not a cryptanalytic break of PH-256.
+
+The concrete-to-ideal security bridge now separates the
+unproved computational hypothesis from the arithmetic.
+Let q be the number of fresh queries in a fully covered
+transcript, D = 2^1024 - q + 1, and B = q*(q+1)*2^512
+for the collision monitor. If the real monitor's probability
+exceeds its ideal-game probability by at most epsilon,
+the actual covered-collision probability is at most
+B/D + epsilon (`concrete_collision_quantitative`).
+For a fixed-target preimage, the monitor additionally
+includes the target-rate event and B increases by q*2^512
+(`concrete_preimage_quantitative`).
+The general rational transfer is kernel-checked without
+rounding. Finite randomized strategies are represented by
+a uniform seed list: each seed has one consistent concrete
+run, while the ideal experiment has the same number of
+fresh-response paths per seed. The seeded conditional
+theorems separately cover collisions, second preimages,
+and fixed-target preimages. At q <= 2^254, an assumed
+one-sided monitor advantage of at most 1/8 implies a
+covered win probability of at most 1/4.
+
+This advantage is not established. The definition of
+admissible adversaries must charge all computation and
+precomputation, not just oracle calls, because the fixed
+permutation is public. Merely bounding the number of calls
+or forbidding knowledge of a particular collision is not
+a general computational security proof. A 256-bit work-factor
+claim requires a specified computational model and a justified
+advantage bound or independent cryptanalysis. The conditional
+theorem identifies that missing hypothesis explicitly.
+
 **Aggregate capacity-fiber packing.**
 The shared-base encoder also accepts a finite mask of physical
 bit indices. `Mask.diff_formula_sat` transfers every semantic

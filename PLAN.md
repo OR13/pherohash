@@ -529,15 +529,18 @@ What is left is not trusted code but assumptions, harder to prove:
       the same count bounds ordered uniform-input collisions.
       All 2016 unordered two-bit LRAT premises checked locally
       (two bounded ranges, 1714 + 302); CI regenerates every proof.
-- [ ] Extend multi-bit certificates beyond reduced-round row 6.
-      Use symbolic decomposition and stronger analytic constraints to
-      avoid combinatorial direction enumeration at full state width.
-      First search for an exact affine recovery map from capacity
-      (or the equivalent final tail cut) to restricted rate bits.
-      Use GF(2) rank to propose candidates and per-bit exact SAT
-      counterexample queries to certify them; sampled recovery
-      alone is insufficient. If affine recovery fails, investigate
-      low-degree or structural block-local constraints.
+- [x] State the concrete computational security obligation exactly.
+      Prove the finite-output collision existence theorem and
+      nonuniform-advice obstruction (no collision values computed).
+      Prove rational game transfer and seeded real-to-ideal collision,
+      second-preimage and fixed-target preimage bounds, conditional on
+      a stated upper bound on monitor advantage.
+- [ ] Select an explicit adversary model charging computation and
+      precomputation. The security objective cannot be an unconditional
+      claim against all fixed-function nonuniform strategies. A general
+      computational proof of monitor advantage remains open.
+- [ ] Further constructive structural separation and aggregate
+      probability bounds, subject to the chosen adversary model.
       The radius-one packing bound is only 65-fold on the restricted
       uniform domain; it is not an adversarial work bound.
 - [ ] Generalize restricted capacity-map bounds to arbitrary inputs
