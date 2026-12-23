@@ -114,8 +114,10 @@ theorems for arbitrary round prefixes and the true endpoint
 difference. A concrete five-state query accepts the known pinned
 one-round witness and rejects those particular inputs at two rounds
 with a checked LRAT certificate. Reproduce with
-`sh lean/check_projection256.sh`. The universal top-level query
-coverage theorem and unpinned witness exclusion remain open.
+`sh lean/check_projection256.sh`. The complete unpinned query coverage theorem now composes all
+constraints with the exact actual derivative circuits. A checked
+unpinned UNSAT certificate would establish the conditional endpoint
+probability target; no full-round exclusion certificate exists.
 No hash security level follows from these conditional theorems.
 
 The trail solver now matches the implementation's four-phase drift

@@ -552,11 +552,41 @@ CaDiCaL returns a complete 129024-variable satisfying assignment,
 independently checked against all 476155 CNF clauses. Pinning those
 same inputs at two rounds gives an UNSAT result with a verified
 LRAT certificate for the generated formula. This rejects the
-particular pinned inputs only. The full top-level query
-semantic-to-CNF coverage theorem, including all emitted equality
-and distinctness clauses, remains open; no unpinned or full-round
-witness exclusion is claimed. The already verified exact
-state-value subcircuits are the foundation of that remaining proof.
+particular pinned inputs only. The full top-level unpinned query
+semantic-to-CNF coverage is now proved
+(`Security/PH256ProjectionWitness.lean`, `five_formula_sat`).
+The six input states are allocated in one contiguous block with
+the exact input values. Generic constraint witnesses prove nonzero
+difference, each pairwise distinctness clause via state XOR and
+a disjunction, equality of retained bits, and all emitted endpoint
+equality clauses. The ordered program preserves prior variable
+values as each actual derivative is evaluated. Thus every real
+five-state witness satisfies the exact unpinned generated CNF.
+The sound LRAT checking theorem consequently gives a precise
+conditional result (`endpoint_target256_certificate`): an unpinned
+UNSAT certificate for the actual five-state query proves the
+2^-256 endpoint differential probability bound, for every nonzero
+input difference and every output difference. No such full-round
+certificate is claimed, and the conditional endpoint bound does
+not establish hash collision, preimage, or second-preimage security.
+
+A bounded unpinned one-round SAT search also found a witness; all
+470011 clauses and all six model-extracted input states were checked
+independently against the scalar Rust permutation
+(`tools/check_projection_model.py` and `projection256 --verify`). The extracted inputs are in
+`designs/ph-256-projection-one-round-witness.txt` and a Rust
+test checks them.
+This is a counterexample to the sufficient projection criterion for
+one round, not a statement about 44 rounds. A two-round unpinned proof-producing
+search reached its 128 MiB proof-file cap without an accepted
+certificate; an additional non-certifying 60-second search was
+inconclusive, not an UNSAT result. A deterministic scalar search of
+all 33153 two-bit inputs among the omitted coordinates for each of
+the four two-round starts, using input difference bit zero, found
+no five-state witness. This finite negative experiment provides no
+exclusion proof. The next step is to exploit sound decompositions
+or other proof-producing strategies, not merely extend the solver
+timeout.
 
 **PH-256 exact signed composition.** Walsh orthogonality for the real
 1024-bit state and mask enumeration is verified in

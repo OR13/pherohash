@@ -348,11 +348,26 @@ What is left is not trusted code but assumptions, harder to prove:
       `sh lean/check_projection256.sh` validates the known pinned
       one-round SAT witness against every clause and checks an LRAT
       certificate rejecting those particular inputs at two rounds.
-- [ ] Compose top-level query allocation, nonzero, distinctness,
-      projection-equality and endpoint-equality clauses into a
-      universal semantic-to-CNF coverage theorem; only then use
-      unpinned UNSAT certificates to exclude five-state witnesses.
-      Explore tractable reduced and ultimately full-round queries.
+- [x] Complete unpinned five-state query semantic-to-CNF coverage
+      (`Security/PH256ProjectionWitness.lean`, `five_formula_sat`):
+      six actual state allocations, nonzero shared difference,
+      pairwise distinctness, equality of 766 projection bits and
+      all actual endpoint bits, with witnesses for every emitted
+      constraint. `endpoint_target256_certificate` turns a checked
+      unpinned UNSAT certificate into the 2^-256 actual endpoint
+      differential probability bound. No full-round certificate exists.
+- [x] One-round unpinned SAT model: all generated clauses and all
+      five actual witness inputs independently verified by the
+      scalar Rust permutation (`tools/check_projection_model.py`,
+      `projection256 --verify`). This rejects the sufficient
+      criterion for one round only.
+- [x] Bounded two-round diagnostic: 128 MiB LRAT artifact cap hit;
+      non-certifying 60-second follow-up inconclusive. All 33153
+      omitted two-bit input combinations at each phase found no
+      witness for the fixed bit-zero input difference. Non-exhaustive.
+- [ ] Find a tractable unpinned projection exclusion certificate
+      or a different, sound probability-bounding method, starting
+      with reduced rounds and justified abstractions.
 - [ ] Find a tractable strong aggregate multi-round differential and
       linear hull bound; independently review the security assumptions.
 

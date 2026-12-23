@@ -1,7 +1,7 @@
 #!/bin/sh
 # Exercise the exact full-state projection query on the known one-round
 # five-state witness and the same pinned inputs at two rounds.
-# This is a regression, not top-level semantic coverage or full-round proof.
+# This is a regression, not an unpinned full-round proof.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 tmp=$(mktemp -d)
@@ -14,32 +14,7 @@ cadical=${cadical:-cadical}
 rc=0
 "$cadical" -q -t "${TIME_LIMIT:-20}" "$tmp/one.cnf" > "$tmp/one.log" || rc=$?
 [ "$rc" = 10 ]
-python3 - "$tmp" <<'PY'
-from pathlib import Path
-import sys
-p = Path(sys.argv[1])
-assignment = {}
-for line in (p / 'one.log').open():
-    if line.startswith('v '):
-        for raw in line.split()[1:]:
-            lit = int(raw)
-            if lit:
-                assert abs(lit) not in assignment or assignment[abs(lit)] == (lit > 0)
-                assignment[abs(lit)] = lit > 0
-with (p / 'one.cnf').open() as f:
-    _, _, n, c = next(f).split()
-    n, c = int(n), int(c)
-    assert len(assignment) == n
-    assert set(assignment) == set(range(1, n + 1))
-    count = 0
-    for line in f:
-        lits = list(map(int, line.split()))
-        assert lits[-1] == 0
-        assert any(assignment[abs(x)] == (x > 0) for x in lits[:-1]), count
-        count += 1
-    assert count == c
-print(f"Known five-state witness: complete assignment satisfies all {c} clauses ({n} variables).")
-PY
+python3 "$here/../tools/check_projection_model.py" "$tmp/one.cnf" "$tmp/one.log" "$tmp/one.states"
 
 "$gen" --example 0 2 > "$tmp/two.cnf"
 rc=0

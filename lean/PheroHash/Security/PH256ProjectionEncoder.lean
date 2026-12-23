@@ -1,10 +1,10 @@
 import PheroHash.Security.PH256Exact
 import PheroHash.Security.PH256ProjectionExample
 
-/-! Experimental actual-state CNF for the five-state criterion. The
-round and state-XOR subcircuits have universal constructive witnesses.
-The top-level clause composition still requires a coverage theorem
-before an UNSAT result can be interpreted as a probability proof. -/
+/-! Actual-state CNF for the five-state criterion. Structural round and
+derivative witnesses are verified here; the top-level unpinned
+semantic-to-CNF coverage theorem is in PH256ProjectionWitness.lean.
+No unpinned full-round UNSAT certificate is established. -/
 namespace PheroHash.Security.PH256ProjectionEncoder
 open PheroHash.Encoder
 open PheroHash.Security.PH256Exact
@@ -19,13 +19,29 @@ def equalLit (a b : Lit) : Build Unit := do
   add #[-a,b]
   add #[a,-b]
 
-def equalPrefix (a b : Sym) (n : Nat) : Build Unit := do
-  for i in [0:n] do
-    equalLit a[i]! b[i]!
+def equalClauses (a b : Sym) (n : Nat) : List Clause :=
+  (List.range n).flatMap fun i => [#[-a[i]!,b[i]!],#[a[i]!,-b[i]!]]
 
-def distinctStates (a b : Sym) : Build Unit := do
-  let z ← exactXor a b
-  add z
+def equalPrefix (a b : Sym) (n : Nat) : Build Unit := fun f =>
+  ((), {f with clauses := f.clauses ++ (equalClauses a b n).toArray})
+
+def distinctStates (a b : Sym) : Build Unit := fun f =>
+  let z := (exactXor a b).run f
+  (add z.1).run z.2
+
+inductive Constraint where
+  | equal (a b : Sym) (n : Nat)
+  | distinct (a b : Sym)
+  | nonzero (a : Sym)
+
+def constraint : Constraint → Build Unit
+  | .equal a b n => equalPrefix a b n
+  | .distinct a b => distinctStates a b
+  | .nonzero a => add a
+
+def constraints : List Constraint → Build Unit
+  | [] => pure ()
+  | c::cs => fun f => (constraints cs).run ((constraint c).run f).2
 
 def endpoint (d s : Sym) (r n : Nat) : Build Sym := fun f =>
   let t := (exactXor s d).run f
@@ -80,29 +96,59 @@ def pin (s : Sym) (bits : Array Bool) : Build Unit := do
   for i in [0:1024] do
     add #[if bits[i]! then s[i]! else -s[i]!]
 
-/-- Five full base states, shared nonzero difference, pairwise distinct
-inputs, agreement on the first 766 row-major coordinates and equal
-actual endpoint differences. Optionally pin the known one-round
-witness to validate the generated circuit against a concrete trace. -/
-def query (r n : Nat) (examplePin : Bool := false) : Build Unit := do
-  let d ← freshN 1024
-  let mut xs : Array Sym := #[]
-  for _i in [0:5] do
-    let s ← freshN 1024
-    xs := xs.push s
-  add d
-  if examplePin then
-    pin d (stateBits (PH256ProjectionExample.bitState 0))
+/-- One contiguous input block, shared difference first, then
+the five 1024-bit base states in row-major state order. -/
+def subState (a : Sym) (i : Nat) : Sym :=
+  (Array.range 1024).map fun j => a[i*1024+j]!
+
+def baseStates (a : Sym) : List Sym :=
+  (List.range 5).map fun i => subState a (i+1)
+
+def inputConstraints (a : Sym) : List Constraint :=
+  (.nonzero (subState a 0)) ::
+    ((List.range 5).flatMap fun i =>
+      if i = 0 then [] else
+        (.equal (subState a 1) (subState a (i+1)) 766) ::
+          ((List.range i).map fun j => .distinct (subState a (j+1)) (subState a (i+1))))
+
+def endpointProgram (d : Sym) (r n : Nat) : List Sym → Build (List Sym)
+  | [] => pure []
+  | x::xs => fun f =>
+    let e := (endpoint d x r n).run f
+    let rest := (endpointProgram d r n xs).run e.2
+    (e.1::rest.1,rest.2)
+
+def outputConstraints : List Sym → List Constraint
+  | [] => []
+  | x::xs => xs.map (fun y => .equal x y 1024)
+
+def queryCore (inputs : List Constraint) (d : Sym) (bases : List Sym) (r n : Nat) : Build Unit := fun f =>
+  let p := (constraints inputs).run f
+  let e := (endpointProgram d r n bases).run p.2
+  (constraints (outputConstraints e.1)).run e.2
+
+def queryBody (a : Sym) (r n : Nat) : Build Unit :=
+  queryCore (inputConstraints a) (subState a 0) (baseStates a) r n
+
+def allocateQuery (n : Nat) (body : Sym → Build Unit) : Build Unit := fun f =>
+  let block := (freshN n).run f
+  (body block.1).run block.2
+
+def queryUnpinned (r n : Nat) : Build Unit :=
+  allocateQuery 6144 (fun a => queryBody a r n)
+
+def queryPinned (r n : Nat) : Build Unit :=
+  allocateQuery 6144 fun a => do
+    pin (subState a 0) (stateBits (PH256ProjectionExample.bitState 0))
     for i in [0:5] do
-      pin xs[i]! (stateBits (PH256ProjectionExample.sample (Fin.ofNat 5 i)))
-  for i in [1:5] do
-    equalPrefix xs[0]! xs[i]! 766
-    for j in [0:i] do
-      distinctStates xs[j]! xs[i]!
-  let out ← endpoint d xs[0]! r n
-  for i in [1:5] do
-    let other ← endpoint d xs[i]! r n
-    equalPrefix out other 1024
+      pin (subState a (i+1)) (stateBits (PH256ProjectionExample.sample (Fin.ofNat 5 i)))
+    queryBody a r n
+
+/-- Five actual base states, shared nonzero difference, pairwise
+distinctness, equal retained coordinates and equal actual endpoint
+differences. Optional pinning is for concrete regressions only. -/
+def query (r n : Nat) (examplePin : Bool := false) : Build Unit :=
+  if examplePin then queryPinned r n else queryUnpinned r n
 
 def build (r n : Nat) (examplePin : Bool := false) : Cnf :=
   ((query r n examplePin).run {}).2
