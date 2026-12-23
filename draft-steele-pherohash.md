@@ -919,6 +919,63 @@ claim requires a specified computational model and a justified
 advantage bound or independent cryptanalysis. The conditional
 theorem identifies that missing hypothesis explicitly.
 
+**Resource accounting and the quantifier for fixed hashes.**
+The `PH256WorkModel` interface separately accounts for
+description, preparation, execution and output costs.
+The problem with a universal lower bound for one fixed
+public compressing hash persists even if those costs are
+charged: the universally quantified program descriptions
+may already contain a precomputed collision. The theorem
+`fixed_instance_obstruction` is parameterized by a
+machine-specific literal-output overhead K. In a model
+allowing a constant program of cost at most K plus twice
+its literal bit length, there exists a winning description
+of cost at most K+2080 for the two 65-byte inputs.
+No such description or collision value is constructed.
+Consequently, if K+2080 < 2^256, the universal statement
+that every program below that budget fails is false
+(`fixed_256_universal_false`). Charging actual discovery
+work would require a distinct model of how descriptions
+are selected. This is not a practical collision algorithm.
+
+A public-parameter family instead samples a parameter
+after fixing the program. `familySecure` states this
+quantification explicitly. A singleton or dummy parameter
+that leaves the digest unchanged cannot fix the obstruction
+(`singleton_family_obstruction`, `constant_family_obstruction`).
+No randomized family is proposed by these definitions.
+Claims about the original deterministic PH-256 can state
+its exact structural theorems, conditional ideal-model
+result and empirical evidence, but not an unconditional
+universal computational lower bound.
+
+**Uniform target and precommitted candidate range.**
+For the actual 64-byte PH-256 digest, sample a target
+uniformly from all 2^512 byte strings. A strategy may
+choose any message in a precommitted candidate range,
+even depending on its sampled target.
+If that range has at most 2^256 messages, at most 2^256
+targets can be matched, so success is at most 2^-256
+(`actual_uniform_target_256`). This is unconditional
+for the fixed function and the stated restricted model.
+The same bound holds for a uniform independent seed
+that selects the candidate range before the target
+(`seeded_uniform_target_256`).
+A bound on a program's runtime does not imply such a
+target-independent range.
+
+For a uniform-message second-preimage challenge, the
+analogous bound requires an upper bound m on each
+candidate's digest-fiber cardinality. The winning
+population is at most q*m for q precommitted candidates
+(`actual_second_preimage_conditional`); m is not known
+for the actual 44-round hash. On the restricted two-round
+row-6 capacity map the prior Hamming-packing certificate
+gives a success bound of q/65 for capacity equality with
+a distinct input (`row6_second_range`). Neither
+restricted result establishes an adversarial work factor
+for the full hash.
+
 **Aggregate capacity-fiber packing.**
 The shared-base encoder also accepts a finite mask of physical
 bit indices. `Mask.diff_formula_sat` transfers every semantic

@@ -292,3 +292,13 @@ At at most 2^254 fresh queries and monitor advantage <= 1/8, the
 covered success probability is <= 1/4. This is not a concrete 256-bit
 security proof; the adversary model must count all computation and
 precomputation, not just oracle queries.
+
+PH-256's actual 512-bit digest has an unconditional uniform-target
+success bound of 2^-256 in the explicitly restricted game where the
+candidate range is committed before the target and contains at most
+2^256 messages. A general runtime bound does not imply this restriction.
+The new work-model theorem also proves why charging code and output
+cannot justify a universal lower bound for one fixed hash: an
+unrestricted constant program may already contain a collision.
+No such collision was computed. A genuine randomized public family
+can change the quantification, but is not a new PH-256 design or proof.

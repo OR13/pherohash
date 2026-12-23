@@ -535,10 +535,24 @@ What is left is not trusted code but assumptions, harder to prove:
       Prove rational game transfer and seeded real-to-ideal collision,
       second-preimage and fixed-target preimage bounds, conditional on
       a stated upper bound on monitor advantage.
-- [ ] Select an explicit adversary model charging computation and
-      precomputation. The security objective cannot be an unconditional
-      claim against all fixed-function nonuniform strategies. A general
-      computational proof of monitor advantage remains open.
+- [x] Specify the abstract work interface charging description,
+      preparation, execution and output. Prove the fixed-instance
+      obstruction for any such machine that permits literal-output
+      programs with bounded overhead. Formalize the public-parameter
+      family quantifier; singleton or dummy parameters do not help.
+- [x] Prove unconditional fixed-function uniform-target security
+      <=2^-256 for a precommitted range of at most 2^256 candidate
+      messages, including independent randomized seed selection.
+      Prove the uniform-challenge second-preimage range bound under
+      explicit fiber-size premises, and instantiate it for the
+      restricted two-round row-6 capacity packing theorem.
+- [ ] Decide whether the research goal is a conditional proof for
+      the existing deterministic PH-256 design, restricted
+      computational classes, or a genuine parameterized construction
+      with a specified hardness assumption. A universal fixed-instance
+      work bound is impossible in a literal-capable machine;
+      a concrete general computational advantage bound remains open.
+      Do not change the design just to satisfy the definition.
 - [ ] Further constructive structural separation and aggregate
       probability bounds, subject to the chosen adversary model.
       The radius-one packing bound is only 65-fold on the restricted
