@@ -13,9 +13,10 @@ batch="$here/.lake/build/bin/checkcapacityunion"
 reference="$here/../bench/target/release/capacity256"
 cadical=${CADICAL:-$(ls "$HOME"/.elan/toolchains/*/bin/cadical 2>/dev/null | head -1)}
 cadical=${cadical:-cadical}
-for mode in original cut; do
+for mode in original cut folded; do
   flag=
   if [ "$mode" = cut ]; then flag=--cut; fi
+  if [ "$mode" = folded ]; then flag=--folded; fi
   "$gen" $flag 384 448 384 448 1 > "$tmp/pair.cnf"
   rc=0
   "$cadical" -q -t 20 "$tmp/pair.cnf" > "$tmp/pair.log" || rc=$?

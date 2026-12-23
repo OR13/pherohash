@@ -54,3 +54,7 @@ root = "GenCapacityPair256"
 [[lean_exe]]
 name = "checkcapacityunion"
 root = "CheckCapacityUnion"
+
+[[lean_exe]]
+name = "gencapacitydiff256"
+root = "GenCapacityDiff256"

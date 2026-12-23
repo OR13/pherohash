@@ -249,3 +249,14 @@ The optional `gencapacitypair256 --cut` mode eliminates the final
 linear tail except for the row-0 leak into row 15. Lean proves this
 is an exact equivalence for capacity equality, not a relaxation;
 the original pair CNF is unchanged.
+
+The `--folded` exact pair generator propagates fixed bits, constants
+and signed-literal aliases before allocating gates. A shared-base
+differential query additionally uses the same variables for two
+single-bit neighbors. All 64 direction certificates exclude capacity
+collisions for every one-bit neighbor in the two-round row-6 plane
+(2^69 distinct unordered pairs); a restricted two-bit-domain,
+one-bit-direction certificate also passes through all 44 rounds.
+Run `sh lean/check_capacity_diff256.sh` to regenerate these proofs.
+These are reduced-round or restricted-domain results, not a
+full-round security proof.

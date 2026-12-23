@@ -1,4 +1,4 @@
-import PheroHash.Security.PH256CapacityTail
+import PheroHash.Security.PH256FoldedPair
 
 open PheroHash.Security.PH256CapacityPair
 open PheroHash.Security.PH256CapacityTail
@@ -10,8 +10,12 @@ def main (args : List String) : IO UInt32 := do
   let (cut,args) := match args with
     | "--cut" :: rest => (true,rest)
     | _ => (false,args)
-  let text := fun a b c d n => if cut then cutCnfText a b c d n else cnfText a b c d n
-  let form := fun a b c d n => if cut then cutFormula a b c d n else formula a b c d n
+  let (folded,args) := match args with
+    | "--folded" :: rest => (true,rest)
+    | _ => (false,args)
+  if cut && folded then return 2
+  let text := fun a b c d n => if folded then PheroHash.Security.PH256FoldedPair.cnfText a b c d n else if cut then cutCnfText a b c d n else cnfText a b c d n
+  let form := fun a b c d n => if folded then PheroHash.Security.PH256FoldedPair.formula a b c d n else if cut then cutFormula a b c d n else formula a b c d n
   match args with
   | [a,b,c,d,n] | [a,b,c,d,n,_] =>
     match a.toNat?,b.toNat?,c.toNat?,d.toNat?,n.toNat? with
@@ -37,5 +41,5 @@ def main (args : List String) : IO UInt32 := do
         return 0
     | _,_,_,_,_ => return 2
   | _ =>
-    IO.eprintln "usage: gencapacitypair256 [--check] [--cut] LO1 HI1 LO2 HI2 ROUNDS [STEM]"
+    IO.eprintln "usage: gencapacitypair256 [--check] [--cut|--folded] LO1 HI1 LO2 HI2 ROUNDS [STEM]"
     return 2

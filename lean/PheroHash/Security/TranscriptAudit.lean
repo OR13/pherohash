@@ -6,6 +6,7 @@ import PheroHash.Security.PH256Batched
 import PheroHash.Security.PH256CapacityPair
 import PheroHash.Security.PH256CapacityFingerprint
 import PheroHash.Security.PH256CapacityTail
+import PheroHash.Security.PH256FoldedDiff
 
 /-! Fail the build if any principal transcript theorem depends on
 an axiom other than the standard Lean logical axioms. In particular,
@@ -45,7 +46,15 @@ run_cmd do
     `PheroHash.Security.PH256CapacityFingerprint.actual_union_certificate,
     `PheroHash.Security.PH256CapacityTail.capacity_tail_iff,
     `PheroHash.Security.PH256CapacityTail.cutPrefix_witness,
-    `PheroHash.Security.PH256CapacityTail.cut_certificate]
+    `PheroHash.Security.PH256CapacityTail.cut_certificate,
+    `PheroHash.Security.FoldedCircuit.compile_witness,
+    `PheroHash.Security.PH256Folded.foldedRound_witness,
+    `PheroHash.Security.PH256Folded.foldedCut_witness,
+    `PheroHash.Security.PH256FoldedPair.folded_formula_sat,
+    `PheroHash.Security.PH256FoldedPair.folded_certificate,
+    `PheroHash.Security.PH256FoldedDiff.diff_formula_sat,
+    `PheroHash.Security.PH256FoldedDiff.row6_onebit_certificates,
+    `PheroHash.Security.PH256FoldedDiff.actual_diff_certificate]
   for name in targets do
     unless (← getEnv).contains name do
       throwError "Missing transcript theorem {name}"

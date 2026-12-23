@@ -8,7 +8,13 @@ from pathlib import Path
 def main():
     args = sys.argv[1:]
     pair = args[0] == "--pair"
-    if pair:
+    flip = args[0] == "--flip"
+    if flip:
+        a, b, bit = map(int, args[1:4])
+        assert a <= bit < b
+        slices = [(a, b)]
+        cnf, model, out = map(Path, args[4:])
+    elif pair:
         a, b, c, d = map(int, args[1:5])
         slices = [(a, b), (c, d)]
         cnf, model, out = map(Path, args[5:])
@@ -46,6 +52,11 @@ def main():
         states.append(" ".join(f"{w:016x}" for w in words))
     if pair:
         assert active_sets[0] != active_sets[1]
+    elif flip:
+        words = [int(w,16) for w in states[0].split()]
+        words[bit//64] ^= 1 << (bit%64)
+        states.append(" ".join(f"{w:016x}" for w in words))
+        active_sets.append(sorted(set(active_sets[0]) ^ {bit}))
     else:
         assert active_sets[0]
     out.write_text("\n".join(states) + "\n")

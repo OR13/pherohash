@@ -419,7 +419,7 @@ What is left is not trusted code but assumptions, harder to prove:
       identical padding. Thus a capacity-independent permutation
       is insufficient even if bijective. No actual full-round
       capacity collision is known from this theorem.
-- [x] CI axiom audit (`Security/TranscriptAudit.lean`) checks 31 principal
+- [x] CI axiom audit (`Security/TranscriptAudit.lean`) checks 39 principal
       transcript/completion/capacity theorems against only propext,
       Classical.choice and Quot.sound, with no native computation or
       unproved axiom. Replaced padding XOR native proof with cancellation.
@@ -482,6 +482,39 @@ What is left is not trusted code but assumptions, harder to prove:
       and 44-round one-bit cross-slice UNSAT in both modes; the
       entire 64-bit two-round row-6 pair cut query still hit the
       128 MiB proof limit. No unrestricted certificate yet.
+- [x] Exact constant-folded Boolean compiler
+      (`Security/FoldedCircuit.lean`, `Security/PH256Folded.lean`):
+      known false/true signed aliases and equal/opposite-literal
+      identities simplify AND/XOR without new variables, preserving
+      satisfying witnesses. Full React/Hunt/leak/spread/constants
+      semantics, prefix and final cut coverage proved. Alias all
+      fixed slice bits to one false literal while retaining the
+      original model-input allocation for independent checking.
+- [x] Folded arbitrary-pair query (`PH256FoldedPair.lean`):
+      the two-round eight-bit pair query falls to 4,391 variables
+      and 11,808 clauses; the 44-round one-bit cross-slice query
+      to 3,073 variables and 7,168 clauses. Original and cut
+      generators match historical query bytes. One-round SAT
+      witness independently verified; both restricted UNSAT
+      regressions pass. Two-round whole-row-6 arbitrary-pair
+      and full-round eight-bit arbitrary-pair folded searches
+      still hit the 128 MiB proof cap.
+- [x] Shared-base single-bit capacity differential query
+      (`PH256FoldedDiff.lean`): arbitrary base over a slice and
+      companion sharing all variable literals except a signed
+      alias at one specified bit. One-round SAT witness independently
+      verified. All 64 direction-specific two-round row-6
+      certificates independently checked (largest 183,314 bytes):
+      every one-bit neighbor anywhere in the 64-dimensional row-6
+      plane has a different capacity, covering 2^69 unordered
+      pairs (not arbitrary pairs). Full 44-round certificate also
+      checked for the bit-384 direction on the two-bit slice
+      384..385. No unrestricted differential bound follows.
+- [ ] Turn direction-specific proofs into aggregate capacity-fiber
+      multiplicity bounds via disjoint Hamming neighborhoods
+      (minimum-distance codes). Extend the shared-base query to
+      specified multi-bit directions and certify bounded families
+      rather than merely enlarging the zero-anchor sample.
 - [ ] Generalize restricted capacity-map bounds to arbitrary inputs
       and reachable transcripts. Develop scalable symbolic or
       decomposition bounds without treating adversarially chosen
