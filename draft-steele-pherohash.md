@@ -164,12 +164,13 @@ Cellular automata were largely abandoned as a basis for cryptographic
 primitives after Wolfram's Rule 30 generator was broken {{MS91}}. Daemen
 described a degree-3 rule, here called kappa, that is invertible on every
 ring whose size is not a multiple of 6 {{DAEMEN95}} {{KK25}}. PheroHash uses
-kappa on rings of 8 bits.
+kappa on rings of 8 bits in PH-32 and 16 bits in PH-256.
 
 Trail bounds are established for specific designs using Lean theorems.
 This document specifies PH-32 ({{names}}), which has a 128-bit state.
-The larger PH-256 has a separate structural Lean model and benchmark,
-not an established security level. The remainder of this document
+The larger PH-256 has a separate Lean structural model, a verified
+local React differential bound, and a benchmark, but not an established
+security level. The remainder of this document
 concerns PH-32:
 
 * {{state}} to {{sponge}} specify it precisely enough that independent
@@ -248,6 +249,23 @@ vectors agree with the scalar and NEON implementations. These structural
 results are not a proof of hash security, and no result for PH-32
 establishes security for PH-256.
 
+**PH-256 local differential result.** The separate Lean module
+`Security/PH256React.lean` proves that the actual 1024-bit React
+state count for a specified input and output difference is the
+product of the 64 exact 16-bit cell counts (`react_exact`). Any
+nonzero cell difference has at most 16384 matching base values out
+of 65536 (`cell_quarter_bound`). The proof selects an eight-bit
+window with an active difference at offset two; its first four
+output difference bits constrain the window. A machine-checked
+projected table bounds the matching window values by 64 of 256.
+The other eight input bits are proven free for this projection,
+so each matching window has 256 extensions. This yields an actual
+uniform-state React probability of at most `2^(-2k)` for k active
+cells (`react_quarter_normalized`). This verifies the local React
+cost used by the PH-256 differential model; it does not verify the
+Hunt cost, the trail encoder, conditional round probabilities, a
+multi-round hull bound, or the 256-bit security target.
+
 The parameters specified by this document are:
 
 | Parameter | PH-32 |
@@ -264,8 +282,8 @@ The parameters specified by this document are:
 
 Two rules keep instances apart:
 
-1. Every result in this document is a result about PH-32, and
-   says so.
+1. Results in this document concern PH-32 unless explicitly marked
+   as results about PH-256.
 2. A result about one instance does not establish the corresponding
    result for another. Each has its own parameters and evidence.
 

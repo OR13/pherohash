@@ -218,11 +218,15 @@ What is left is not trusted code but assumptions, harder to prove:
       and NEON Rust implementations. This is test-based cross-language
       agreement, not a universal equivalence theorem.
 - [ ] Prove cross-language implementation equivalence for both instances.
-- [ ] Check PH-256's trail encodings, certificates and security assumptions
-      separately from PH-32. Port the independent-coordinate count and
-      signed-sum theorems to its 64 cells. Derive 16-bit local bounds
-      using the local Boolean rule or certified counting, rather than
-      extrapolating the PH-32 constants or enumerating the 1024-bit state.
+- [x] PH-256 exact local React differential counts: product over all
+      64 cells, nonzero 16-bit cell difference probability at most 1/4
+      using a certified 8-bit projected table and a bijective split
+      into two 8-bit windows (`Security/PH256React.lean`). Applies to
+      uniformly chosen React input, not conditional or full-round
+      probabilities. The local 2-bit React model cost is justified.
+- [ ] Check PH-256's Hunt costs, signed local correlations, trail
+      encodings, certificates, multi-round differential and linear
+      hull bounds and security assumptions independently.
 
 - [x] **Size-independent proofs** (`lean/PheroHash/General/`, library
   `General`; CI builds the PH-256 model): for any torus side `n`, any number of chemicals
