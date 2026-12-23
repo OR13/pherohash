@@ -1555,10 +1555,10 @@ four starts were independently generated, compared against Rust
 and proven UNSAT by checked CaDiCaL LRAT certificates. Full CNF
 hashes are recorded in <code>designs/ph-256-certs.tsv</code> and the bounded
 regeneration script is <code>lean/check_encoder256.sh --certify</code>.
-Thus these formulas exclude relaxed model weights below 8. This
-is not a literal two-round differential exponent, and the
-universal semantic-to-CNF construction proof remains open.
-Higher thresholds are not established by these certificates.<a href="#section-3-12" class="pilcrow">¶</a></p>
+Thus these formulas exclude model weights below 8 for every nonzero
+realized two-round difference trace through the universal semantic-to-CNF
+construction below. This is not a literal two-round differential
+exponent. Higher thresholds are not established by these certificates.<a href="#section-3-12" class="pilcrow">¶</a></p>
 <p id="section-3-13"><strong>Constructive encoder witnesses.</strong> The actual common Lean CNF
 builders have universal satisfying-extension constructions for
 one or many fresh variables, added satisfied clauses, arbitrary
@@ -1597,9 +1597,21 @@ compose through all eight gates and yield the exact Hunt endpoint
 and charge count (<code>symHunt_count</code>), without assuming actual
 uniformity along a trail. The actual post-React forward composition
 theorem joins witnesses for the generated Hunt and linear results
-(<code>symForward_witness</code>). The next remaining encoder step is
-composition of the verified activity, forward and counter stages
-over a whole window into a full semantic-to-formula proof. The refactored builders
+(<code>symForward_witness</code>). The whole-window construction
+(<code>Security/PH256WindowWitness.lean</code>, <code>window_witness</code>) now composes
+all generated stages for arbitrary round windows, including the first
+cell anchor and omission of the final Hunt charge. The recursive cost
+is proven equal to the semantic window cost (<code>traceCost_exact</code>).
+The exact sequential counter then yields a satisfying assignment to
+the generated Lean formula for every admitted trace at or below its
+weight cap (<code>admitted_formula_sat</code>). For every nonzero realized trace,
+translation normalization supplies such an admitted trace of equal
+weight (<code>actual_formula_sat</code>). Thus a successfully verified LRAT
+certificate at positive threshold w proves that the model weight of
+every such realized trace is at least w (<code>actual_weight_lower_bound</code>).
+This is a one-way semantic coverage theorem for the Lean generator,
+not universal Rust encoder equivalence or a bound on the probability
+of an individual trace or the sum of a differential hull. The refactored builders
 preserve all 24 recorded PH-32 DIMACS hashes and all checked
 PH-256 DIMACS bytes, including the regenerated certificates.<a href="#section-3-13" class="pilcrow">¶</a></p>
 <p id="section-3-14"><strong>PH-256 multi-round endpoint fibers.</strong> For any input difference,
