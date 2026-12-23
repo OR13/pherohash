@@ -134,3 +134,80 @@ No parameter has been standardized. Continue by banking the current
 proof checks, improving tree evaluation and proof of reduction cost,
 and evaluating concrete parameter sizes against the user's requirement
 of a competitive, defensible 256-bit target.
+
+## Structured alternative: Ring-SIS and a balanced tree (2026-12-23)
+
+The public parameter may instead consist of r independently uniform
+polynomials of degree <n in (Z/qZ)[X]/(X^n+1), with m = r*n = 1024*k.
+The linear compression is the sum of polynomial products with binary
+input polynomials. The structured matrix expansion in
+`Research/ParameterizedRing.lean` is proved coefficient-by-coefficient
+equivalent to negacyclic multiplication, including the wraparound sign.
+The same-key uniform-parameter reduction now concludes a ternary
+Ring-SIS relation. This is **not** a reduction to independent dense SIS:
+only q^(r*n) key choices are sampled, not q^(n*m).
+
+This is related to Lyubashevsky, Micciancio, Peikert and Rosen,
+[SWIFFT: A Modest Proposal for FFT Hashing](https://people.csail.mit.edu/cpeikert/pubs/swifft.pdf),
+which uses polynomial multiplication and an NTT for efficient evaluation.
+Its [authors' SWIFFTX submission](https://people.csail.mit.edu/cpeikert/pubs/swifftx.pdf)
+explicitly cautions that an asymptotic reduction and roughly 512 output
+bits did not confer 256-bit collision strength on the original SWIFFT
+parameters. The historical estimate of about 106 collision bits is for
+that published construction, not for the candidate here.
+
+A canonical half-split balanced tree is now proved injective via its
+ordered leaf list. For L >= 1 framed blocks it requires precisely 2L-1
+compression evaluations and has height <= d when L <= 2^d.
+The constructive witness transformer and full byte-message same-key
+Ring-SIS probability reduction remain valid on this separate balanced
+extension. The random-message preimage and second-preimage bounds also
+transfer to the same ring relation, with the original-guess probability
+term q^n / 256^L for preimage of a uniform L-byte input. Cached evaluation refines the mathematical construction.
+The older right-spine research fixtures remain unchanged.
+
+### Arithmetic and prototype performance
+
+A Fermat-form modulus (q = t+1, t=2^b) permits a single-fold modular
+product calculation. Lean proves its correctness on canonical operands
+for arbitrary positive t, with the concrete Rust bit shift/mask
+optimization used for t = 256 and 65536.
+The radix-two modular decimation identity and recursive value-level
+specification are also kernel-checked; the public root conditions for
+all three benchmark examples have been checked.
+The optimized iterative Rust NTT is **not yet fully refined in Lean**:
+independent direct negacyclic convolution and the verified Lean
+expanded-matrix reference agree with it for eight toy balanced-tree
+fixtures (degree 8, modulus 257, k=1; 0–513-byte synthetic messages).
+The modular multiply additionally passes every operand pair modulo
+257 and 100,000 deterministic pairs modulo 65537 plus boundary cases.
+
+Illustrative, unapproved dimensions: a 128 KiB synthetic input, five
+repetitions of the single-threaded Rust balanced-tree prototype per row,
+pretransformed public key, full coefficient digest. One run on the M1 Max;
+times are throughput in MiB/s, not independent security estimates.
+
+| ring degree n | k | q | compact public coefficient bits | digest bits | baseline PH off/on | optimized PH off/on |
+|--:|--:|--:|--:|--:|--:|--:|
+| 64 | 2 | 257 | 18432 (2.25 KiB) | 576 | 3.645 / 2.997 | 4.422 / 3.497 |
+| 256 | 9 | 65537 | 156672 (19.125 KiB) | 4352 | 2.863 / 2.361 | 3.542 / 2.821 |
+| 512 | 18 | 65537 | 313344 (38.25 KiB) | 8704 | 2.554 / 2.145 | 3.190 / 2.559 |
+
+The structured parameter size is a factor n smaller than storing a
+dense n-by-m matrix with the same coefficient width; the pretransformed
+working representation is not included in the packed wire size.
+These results do not benchmark a standardized profile. Compared to the
+prior PH-256 and SHAKE256 measurements, this baseline remains much
+slower and has wider digests at the larger dimensions. The PH permutation
+works as an optional injective preprocessor but reduces throughput and
+does not strengthen the stated Ring-SIS reduction.
+
+Next concrete-security assessment should pin a computational cost
+convention and the exact tuple (n,r,q,infinity-norm bound 1).
+The public [Lattice Estimator documentation](https://lattice-estimator.readthedocs.io/en/latest/_apidoc/estimator.sis/estimator.sis.Estimate/estimator.sis.Estimate.rough.html)
+distinguishes rough Core-SVP assumptions from default cost models.
+Those heuristics are not lower-bound proofs and a dense SIS estimate
+does not automatically include structured attacks. Sage is not installed
+on the current machine; no estimator outputs for our candidates are
+claimed. Use independently reviewed structured estimates before selecting
+parameters, and do not treat a 512-bit output as evidence of 256-bit work.

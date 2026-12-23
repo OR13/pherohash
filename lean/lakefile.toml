@@ -66,3 +66,7 @@ root = "WordModel256"
 [[lean_exe]]
 name = "sisfixture"
 root = "SISFixture"
+
+[[lean_exe]]
+name = "ringfixture"
+root = "RingFixture"

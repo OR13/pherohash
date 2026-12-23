@@ -12,6 +12,8 @@ import PheroHash.Security.PH256WordModel
 import PheroHash.Security.PH256SecurityScope
 import PheroHash.Security.PH256WorkModel
 import PheroHash.Research.ParameterizedGames
+import PheroHash.Research.BalancedTree
+import PheroHash.Research.NTTFoundation
 
 /-! Fail the build if any principal transcript theorem depends on
 an axiom other than the standard Lean logical axioms. In particular,
@@ -112,7 +114,23 @@ run_cmd do
     `PheroHash.Research.ParameterizedGames.bytes_uniform_reduction,
     `PheroHash.Research.ParameterizedGames.bytes_seeded_reduction,
     `PheroHash.Research.ParameterizedGames.random_message_preimage_average,
-    `PheroHash.Research.ParameterizedGames.random_message_second_preimage]
+    `PheroHash.Research.ParameterizedGames.random_message_second_preimage,
+    `PheroHash.Research.ParameterizedRing.expand_dot,
+    `PheroHash.Research.ParameterizedRing.expansion_relation,
+    `PheroHash.Research.ParameterizedRing.ring_compression_reduction,
+    `PheroHash.Research.ParameterizedRing.keys_length,
+    `PheroHash.Research.ParameterizedRing.keys_nd,
+    `PheroHash.Research.ParameterizedRing.ring_bytes_uniform_reduction,
+    `PheroHash.Research.BalancedTree.leaves_balanced,
+    `PheroHash.Research.BalancedTree.balanced_count,
+    `PheroHash.Research.BalancedTree.balanced_height,
+    `PheroHash.Research.BalancedTree.cachedBalanced_eq,
+    `PheroHash.Research.BalancedTree.balanced_ring_uniform_reduction,
+    `PheroHash.Research.BalancedTree.balanced_ring_random_preimage,
+    `PheroHash.Research.BalancedTree.balanced_ring_random_second,
+    `PheroHash.Research.FermatReduction.mul_correct,
+    `PheroHash.Research.NTTFoundation.radixValue_correct,
+    `PheroHash.Research.NTTFoundation.benchmark_roots]
   for name in targets do
     unless (← getEnv).contains name do
       throwError "Missing transcript theorem {name}"

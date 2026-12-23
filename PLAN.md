@@ -626,3 +626,21 @@ Keep deterministic PH-32/PH-256 untouched. See
       choice solely on output bit length; no truncation without new proof.
 - [ ] Decide whether retaining PH-256 as an injective preprocessor is worth
       the extra cost (it preserves the reduction but does not strengthen it).
+
+### Structured alternative and balanced-tree progress
+
+- [x] Prove negacyclic matrix expansion and its Ring-SIS relation
+      reduction for arbitrary-byte messages over uniform public polynomials.
+      Distinct assumption from dense SIS, with smaller parameter storage.
+- [x] Prove balanced canonical tree injection, exact node count, logarithmic
+      dependency height, cached evaluator and same-key balanced Ring-SIS
+      reduction, including uniform-message preimage and second-preimage.
+- [x] Conformance: eight synthetic balanced byte-message fixtures agree
+      across Lean expansion, Rust direct convolution and Rust NTT;
+      Fermat-form modular multiplication, radix-two value-level identity
+      and illustrative root conditions checked in Lean.
+- [ ] Complete the NTT inverse/orthogonality and stage-order refinement;
+      the optimized Rust transform is not yet machine-refined.
+- [ ] Pin independent Ring-SIS parameter estimates, no security claim from
+      modulus or digest width. Benchmark larger realistic dimensions from
+      such an assessment. Distinguish structured versus dense assumptions.
