@@ -419,15 +419,42 @@ What is left is not trusted code but assumptions, harder to prove:
       identical padding. Thus a capacity-independent permutation
       is insufficient even if bijective. No actual full-round
       capacity collision is known from this theorem.
-- [x] CI axiom audit (`Security/TranscriptAudit.lean`) checks 15 principal
+- [x] CI axiom audit (`Security/TranscriptAudit.lean`) checks 24 principal
       transcript/completion/capacity theorems against only propext,
       Classical.choice and Quot.sound, with no native computation or
       unproved axiom. Replaced padding XOR native proof with cancellation.
-- [ ] Analyze the actual capacity map on the initial rate-block
-      subspace and general reachable transcripts; seek structural
-      attacks and useful bounds without treating chosen inputs as
-      uniform. A strong endpoint differential bound alone does not
-      establish sponge security.
+- [x] Actual restricted capacity-map analysis
+      (`Security/PH256CapacitySupport.lean`): the one-round capacity is
+      constant on the entire 64-bit row-6 plane; any distinct inputs
+      in that plane yield a padded collision of the one-round hash.
+      Two rounds leave capacity rows 8 and 9 constant on that plane
+      (128 bits); the conservative dependency mask saturates at three
+      rounds, giving no full-round security bound.
+- [x] Exact zero-anchored capacity SAT query with arbitrary contiguous
+      rate slice (`Security/PH256CapacityEncoder.lean`). Semantic-to-CNF
+      coverage and checked-UNSAT transfer, using a verified cached
+      prefix evaluator. One-round full row-6 SAT model independently
+      validated, including the explicit padded collision. Checked
+      two-round UNSAT over all 64 bits in row 6 (zero anchor only);
+      checked full 44-round UNSAT for one free rate bit (bit 384).
+      A full-round eight-bit query hit the 128 MiB artifact cap;
+      inconclusive, not evidence of collision absence.
+- [x] Verified bit-sliced finite checker (`Security/PH256Batched.lean`):
+      lane-by-lane actual permutation semantics, every state in a
+      declared slice encoded, a mask of 1 proves no nonzero lane
+      shares the zero anchor's capacity. Executed checked evaluator
+      and independent scalar Rust over 32 disjoint 16-bit slices,
+      2,097,120 distinct nonzero inputs, all 44 rounds: no matches.
+      Kernel reduction of the concrete 8-bit checker result timed
+      out (40 seconds); large checks use the verified compiled
+      evaluator, not a closed kernel-only numeric theorem. All
+      transfer theorems passed the standard axiom audit.
+- [ ] Generalize restricted capacity-map bounds to arbitrary inputs
+      and reachable transcripts, including pairs with nonzero
+      anchors. Develop scalable symbolic or decomposition bounds
+      without treating adversarially chosen inputs as uniform.
+      A strong endpoint differential bound alone does not establish
+      sponge security.
 - [ ] Find a tractable unpinned projection exclusion certificate
       or a different, sound probability-bounding method, starting
       with reduced rounds and justified abstractions.

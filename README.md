@@ -219,3 +219,17 @@ reduction: equal capacities after two distinct first rate blocks
 can be merged with a compensating second block and identical padding
 to yield a full-state collision. It does not exhibit such a collision
 for the actual full-round permutation.
+
+### Restricted actual capacity analysis
+
+Lean proves that the one-round capacity map is constant on the full
+64-bit row-6 input plane; after two rounds its rows 8 and 9 remain
+constant. The exact anchored SAT encoder excludes all nonzero row-6
+inputs from the zero anchor's capacity fiber after two rounds, with a
+checked UNSAT certificate; a one-bit slice also has a checked
+full-44-round certificate. A verified batched evaluator and independent
+scalar Rust check all 32 disjoint 16-bit input slices (2,097,120 distinct
+nonzero first blocks) at 44 rounds, finding no zero-capacity-anchor match.
+These are restricted anchored checks, not exclusion of arbitrary
+capacity collisions. Run `sh lean/check_capacity256.sh --full-slices`
+to regenerate the certificates and repeat the exhaustive checks.

@@ -674,6 +674,58 @@ insufficient even if bijective (`capacity_independent_collision`).
 The theorem identifies an actual attack surface, not an exhibited
 collision of the full-round PH-256 capacity map.
 
+**Actual restricted capacity-map analysis.**
+The module `PH256CapacitySupport` proves a reduced-round weakness
+without assuming ideal behavior. For the 64-dimensional first-block
+plane with only chemical row 6 variable and all other rows zero,
+the entire output capacity is constant after one round.
+By the constructive collision reduction, any distinct first blocks
+from this plane can be extended to a padded collision of the
+single-round sponge. After two rounds the 128 capacity bits in rows
+8 and 9 remain constant on this plane. The conservative row mask
+saturates at three rounds; it gives no full-round exclusion.
+
+The exact anchored capacity query in `PH256CapacityEncoder`
+allocates a nonzero input, pins all input bits outside a given contiguous
+rate-bit slice to zero, evaluates the actual round circuit, and
+requires its capacity to equal the zero input's output capacity.
+The zero target uses the proved cached evaluator
+(`PH256CachedPrefix.cachedPrefix_eq`). The theorem
+`capacity_formula_sat` maps any actual witness to a satisfying CNF
+assignment; `capacity_certificate` transfers checked UNSAT to an
+anchored capacity exclusion, and `actual_capacity_certificate`
+specializes it to all 44 rounds.
+
+For the full row-6 plane (physical bits 384 through 447) a one-round
+SAT model satisfies every emitted clause; the independent scalar
+implementation verifies the resulting padded collision.
+At two rounds a checked LRAT certificate shows that no nonzero
+input in that plane matches the zero input's capacity.
+At 44 rounds a checked certificate excludes the single-bit slice
+at bit 384. An eight-bit 44-round SAT run hit a 128 MiB proof
+artifact cap without establishing SAT or UNSAT.
+
+A separate verified bit-sliced evaluator (`PH256Batched`) represents
+each independent input in one lane of a bit vector. Its semantics
+are proved lane by lane for the actual round, and its encoder covers
+every state in a declared input slice. A resulting mask equal to 1
+excludes any nonzero input in that slice from the zero anchor's
+capacity fiber (`actual_batch_slice_certificate`).
+The compiled verified evaluator and an independent scalar Rust
+implementation agreed on all 32 disjoint 16-bit first-block slices,
+or 2,097,120 distinct nonzero inputs, at 44 rounds: only the zero
+lane matches in each slice. The kernel-only evaluation of the
+concrete eight-bit checker equality was attempted and timed out
+after 40 seconds; the larger results are reproducible executions
+of the verified evaluator with independent cross-checks, not closed
+kernel-only numerical theorems. The principal semantic and transfer
+theorems have only the standard Lean logical axioms.
+
+These are zero-anchored restricted-domain results. They do not
+exclude matches between two arbitrary nonzero first blocks, or
+collisions among arbitrary reachable capacities, and therefore
+do not establish a classical security level.
+
 **Lossless projection-query reductions.** The five witness labels
 may be permuted without changing their shared nonzero difference,
 projection or endpoint. For states with the same retained bits,

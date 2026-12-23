@@ -2,6 +2,7 @@ import Lean.Elab.Command
 import Lean.Util.CollectAxioms
 import PheroHash.Security.PH256Completions
 import PheroHash.Security.PH256CapacityBridge
+import PheroHash.Security.PH256Batched
 
 /-! Fail the build if any principal transcript theorem depends on
 an axiom other than the standard Lean logical axioms. In particular,
@@ -25,7 +26,16 @@ run_cmd do
     `PheroHash.Security.PH256Completions.branch_completions,
     `PheroHash.Security.PH256Completions.consistent_branch,
     `PheroHash.Security.PH256CapacityBridge.actual_capacity_collision,
-    `PheroHash.Security.PH256CapacityBridge.capacity_independent_collision]
+    `PheroHash.Security.PH256CapacityBridge.capacity_independent_collision,
+    `PheroHash.Security.PH256CapacitySupport.row6_capacity_constant,
+    `PheroHash.Security.PH256CapacitySupport.reduced_row6_hash_collision,
+    `PheroHash.Security.PH256CapacitySupport.row6_second_constant,
+    `PheroHash.Security.PH256CapacityEncoder.capacity_formula_sat,
+    `PheroHash.Security.PH256CapacityEncoder.row6_anchor_certificate,
+    `PheroHash.Security.PH256CapacityEncoder.actual_capacity_certificate,
+    `PheroHash.Security.PH256CachedPrefix.cachedPrefix_eq,
+    `PheroHash.Security.PH256Batched.lane_prefix,
+    `PheroHash.Security.PH256Batched.actual_batch_slice_certificate]
   for name in targets do
     unless (← getEnv).contains name do
       throwError "Missing transcript theorem {name}"

@@ -38,3 +38,11 @@ root = "GenCnf256"
 [[lean_exe]]
 name = "genprojection256"
 root = "GenProjection256"
+
+[[lean_exe]]
+name = "gencapacity256"
+root = "GenCapacity256"
+
+[[lean_exe]]
+name = "checkcapacitybatch"
+root = "CheckCapacityBatch"
