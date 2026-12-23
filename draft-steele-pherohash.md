@@ -169,8 +169,8 @@ kappa on rings of 8 bits in PH-32 and 16 bits in PH-256.
 Trail bounds are established for specific designs using Lean theorems.
 This document specifies PH-32 ({{names}}), which has a 128-bit state.
 The larger PH-256 has a separate Lean structural model, verified
-local differential and signed React results, and a benchmark, but not
-an established security level. The remainder of this document
+local differential and linear results, and a benchmark, but not an
+established security level. The remainder of this document
 concerns PH-32:
 
 * {{state}} to {{sponge}} specify it precisely enough that independent
@@ -298,10 +298,63 @@ therefore at most `2^-k` for k active input-mask cells
 (`react_half_normalized`). This is the actual local coefficient, not
 a bound on a full-round or multi-round linear hull.
 
-None of these PH-256 local results establishes conditional
-round probabilities, multi-round differential or linear hull bounds,
-whole-Hunt signed linear magnitudes, the solver encoding, or the
-256-bit security target.
+**PH-256 actual trace and hull bounds.** For any number of rounds, a
+realized trace records both the intermediate React difference and all
+Hunt gate-output differences. `Security/PH256Trace.lean` proves that
+a bijective round prefix preserves uniform states, so the actual
+population of a specified trace is bounded by each of its individual
+React and Hunt populations (`trace_local_probability_bounds`). The
+minimum of those bounds is valid without independence, not their
+product. Each realized trace has positive uniform probability, at
+least `2^-1024` (`no_uniform_weight_bound` rules out any literal weight
+exponent above 1024 for a realized trace).
+
+`Security/PH256Hull.lean` proves a genuine one-round endpoint bound
+summing over all intermediate traces. Nine chemical rows are never
+written by Hunt; each active input difference has at least one such
+output in the preceding four offsets of the local rule. A verified
+projected derivative table bounds the matching base values for that
+output bit by 192 of 256, and the independent cell count gives an
+actual probability at most `(3/4)^k` for k active input cells, for any
+full-round endpoint (`one_round_hull`). The affine tail transports
+output differences bijectively. This is a weak one-round result, not
+a bound over 44 rounds.
+
+**PH-256 exact signed composition.** Walsh orthogonality for the real
+1024-bit state and mask enumeration is verified in
+`Security/PH256Composition.lean`. The actual coefficient of a
+composition is the sum of products of signed component coefficients
+over all intermediate masks (`ph256_exact_walsh_comp`). The exact
+whole-Hunt signed numerator itself factors into 64 sixteen-chemical
+coefficients after the bijective seen and aligned coordinate changes
+(`Security/PH256HuntLinear.lean`, `hunt_exact`). The sign accounts for
+gate 1 through the input mask on row 15, and all other gate outputs
+through the output masks on their prey rows, including both writes to
+row 12. This is a whole-layer endpoint coefficient, not the product
+of eight gate correlations.
+
+The aligned Hunt input graph has a five-edge path (gates 0, 3, 6, 4,
+1), a two-edge path (2, 7), and a singleton (5). The signed cell
+coefficient factors into the eleven read bits and five unused bits.
+A certified packed Walsh-Hadamard transform checks all 256 edge
+selections and all 2048 projected masks (`forest_spectrum_certificate`).
+For each aligned cell the coefficient is zero or has absolute
+numerator `2^(16-q)`, where q counts a greedy matching of selected
+edges along the three paths (a run of L selected edges counts
+`ceil(L/2)`). The actual whole-Hunt coefficient is zero or has
+absolute normalized magnitude `2^-Q` for the sum Q of these cell
+costs (`hunt_spectrum`). This is not generally the differential
+active-gates-minus-ties rule: longer runs must use the signed forest
+cost. An exact zero/nonzero classification beyond the checked
+spectrum, and multi-round aggregate bounds, are separate questions.
+For one grouped React/Hunt term of the signed expansion, the
+absolute normalized contribution is at most `2^(-k-Q)`
+(`grouped_contribution_bound`). That is not the bound on the sum
+of all such terms.
+
+None of these PH-256 results establishes strong conditional round
+probabilities, multi-round differential or linear hull bounds, the
+solver encoding, or the 256-bit security target.
 
 The parameters specified by this document are:
 

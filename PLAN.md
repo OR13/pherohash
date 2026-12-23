@@ -236,9 +236,24 @@ What is left is not trusted code but assumptions, harder to prove:
       a two-bit transition, three complete periodic-mask spectra via
       checked fast Walsh transform, yielding `2^-k` for k active
       input-mask cells (`Security/PH256Linear.lean`).
-- [ ] Check PH-256's whole-Hunt signed local correlations, trail
-      encodings, certificates, multi-round differential and linear
-      hull bounds and security assumptions independently.
+- [x] PH-256 actual arbitrary-length trace count bounded by every
+      local event; realized traces cannot have literal exponents above
+      1024 (`Security/PH256Trace.lean`). No independent-round premise.
+- [x] PH-256 actual one-round endpoint hull bound `(3/4)^k`, covering
+      all intermediate traces, from nine untouched Hunt rows and a
+      projected κ derivative table (`Security/PH256Hull.lean`).
+- [x] PH-256 exact signed Walsh composition with orthogonality over
+      the safe symbolic 1024-bit enumeration, and whole-Hunt signed
+      cell factorization (`Security/PH256Composition.lean`,
+      `Security/PH256HuntLinear.lean`).
+- [x] PH-256 whole-Hunt signed spectrum: exact per-cell and whole-layer
+      absolute magnitude when nonzero, by 11-read/5-free-bit projection
+      and a certified Walsh spectrum for all 256 edge selections and
+      2048 masks (`hunt_spectrum`). Cost is selected-edge matching on
+      three actual paths, not differential subtraction of ties.
+- [ ] Check PH-256's trail encodings, certificates, multi-round
+      differential and linear hull bounds and security assumptions
+      independently.
 
 - [x] **Size-independent proofs** (`lean/PheroHash/General/`, library
   `General`; CI builds the PH-256 model): for any torus side `n`, any number of chemicals

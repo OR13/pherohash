@@ -80,7 +80,12 @@ traces, where h is active gates minus tied pairs; all five tie types
 are covered. Its signed React correlation factorizes across cells
 and has absolute magnitude at most `2^-k` for k active input masks.
 These new proofs establish local costs, not their product across
-rounds or aggregate hull security.
+rounds. PH-256 also has actual full-trace bounds by each local
+population, an unconditional one-round endpoint differential bound
+`(3/4)^k`, exact signed Walsh composition and exact whole-Hunt signed
+factorization and magnitudes: zero or `2^-Q` for the selected-edge
+forest matching cost Q. Multi-round aggregate hull security remains
+open.
 
 The trail solver now matches the implementation's four-phase drift
 schedule. A bounded recheck found two-round trails of model weight at
