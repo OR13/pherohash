@@ -1,9 +1,9 @@
 import PheroHash.Security.PH256FoldedPair
 
 /-! Exact capacity differential query with an arbitrary base on a
-declared rate slice and its companion obtained by flipping one
-specified physical state bit. Both computations reuse the same
-base variables; the companion's changed bit is a signed alias.
+declared rate slice and its companion obtained by flipping a
+specified set of physical state bits. Both computations reuse the same
+base variables; each changed bit is a signed alias.
 No independence or fixed anchor is assumed. -/
 namespace PheroHash.Security.PH256FoldedDiff
 open PheroHash.Encoder
@@ -22,23 +22,25 @@ open PheroHash.Security.PH256Folded
 open PheroHash.Security.PH256FoldedPair
 open PheroHash.General
 
-def flipState (b : Nat) (s : S) : S :=
-  fun j p => s j p ^^ (j.val*64+(cellIndex p).val == b)
+namespace Mask
 
-def flipSym (b : Nat) (s : Sym) : Sym :=
-  (Array.range 1024).map fun i => if i=b then -s[i]! else s[i]!
+def flipState (bits : List Nat) (s : S) : S :=
+  fun j p => s j p ^^ (bits.contains (j.val*64+(cellIndex p).val))
 
-theorem flipSym_get (b : Nat) (s : Sym) (i : Nat) (hi : i < 1024) :
-    (flipSym b s)[i]! = if i=b then -s[i]! else s[i]! := by
+def flipSym (bits : List Nat) (s : Sym) : Sym :=
+  (Array.range 1024).map fun i => if bits.contains i = true then -s[i]! else s[i]!
+
+theorem flipSym_get (bits : List Nat) (s : Sym) (i : Nat) (hi : i < 1024) :
+    (flipSym bits s)[i]! = if bits.contains i = true then -s[i]! else s[i]! := by
   rw [getElem!_pos _ _ (by simpa [flipSym] using hi)]
   simp [flipSym]
 
-theorem flipSym_valid (b : Nat) (f : Cnf) (s : Sym) (hs : s.size = 1024) (hv : symBounded f s) :
-    symBounded f (flipSym b s) := by
+theorem flipSym_valid (bits : List Nat) (f : Cnf) (s : Sym) (hs : s.size = 1024) (hv : symBounded f s) :
+    symBounded f (flipSym bits s) := by
   intro l hl
   obtain ⟨i,hmem,he⟩ := List.mem_iff_getElem.mp hl
   have hi : i < 1024 := by simpa [flipSym] using hmem
-  have e : (flipSym b s)[i]! = l := by
+  have e : (flipSym bits s)[i]! = l := by
     rw [getElem!_pos _ _ (by simpa [flipSym] using hi)]
     exact he
   rw [flipSym_get _ _ _ hi] at e
@@ -48,66 +50,68 @@ theorem flipSym_valid (b : Nat) (f : Cnf) (s : Sym) (hs : s.size = 1024) (hv : s
   · exact (valid_neg _ _).mpr h
   · exact h
 
-theorem flipSym_rep (b : Nat) (f : Cnf) (v : Assignment) (s : Sym) (x : S)
+theorem flipSym_rep (bits : List Nat) (f : Cnf) (v : Assignment) (s : Sym) (x : S)
     (hv : symBounded f s) (hr : represents v s x) :
-    represents v (flipSym b s) (flipState b x) := by
+    represents v (flipSym bits s) (flipState bits x) := by
   refine ⟨by simp [flipSym],?_⟩
   intro j p
   let i := j.val*64+(cellIndex p).val
   have hi : i < 1024 := by dsimp [i]; omega
-  change litValue v (flipSym b s)[i]! = (x j p ^^ (i == b))
+  change litValue v (flipSym bits s)[i]! = (x j p ^^ bits.contains i)
   rw [flipSym_get _ _ _ hi]
-  by_cases h : i=b
+  by_cases h : bits.contains i = true
   · rw [ite_eq_left h,lit_neg _ _ (valid_nonzero _ _ (array_valid_at f s hv i (by rw [hr.1]; exact hi))),
       hr.2 j p]
-    simp [h]
+    change (! (x j p)) = (x j p ^^ bits.contains i)
+    rw [h]
+    cases x j p <;> rfl
   · rw [ite_eq_right h]
-    change litValue v s[i]! = (x j p ^^ (i == b))
-    have he : (i == b) = false := by simp [h]
+    change litValue v s[i]! = (x j p ^^ bits.contains i)
+    have he : bits.contains i = false := by cases e : bits.contains i <;> simp_all
     rw [he,hr.2 j p]
     exact (Bool.xor_false _).symm
 
-def body (c : Lit) (a : Sym) (lo hi bit n : Nat) : Build Unit := fun f =>
+def body (c : Lit) (a : Sym) (lo hi : Nat) (bits : List Nat) (n : Nat) : Build Unit := fun f =>
   let p := (pinIndices a (fun _ => false) (fixedIndices lo hi)).run f
   let aa := aliasSlice c a lo hi
-  let bb := flipSym bit aa
+  let bb := flipSym bits aa
   let x := (foldedCut c n aa).run p.2
   let y := (foldedCut c n bb).run x.2
   (equalPrefix (capSym x.1) (capSym y.1) 512).run y.2
 
-def query (lo hi bit n : Nat) : Build Unit := fun f =>
+def query (lo hi : Nat) (bits : List Nat) (n : Nat) : Build Unit := fun f =>
   let a := (freshN 1024).run f
   let c := fresh.run a.2
   let p := (add #[-c.1]).run c.2
-  (body c.1 a.1 lo hi bit n).run p.2
+  (body c.1 a.1 lo hi bits n).run p.2
 
-theorem query_shape (lo hi bit n : Nat) (f : Cnf) :
-    (query lo hi bit n).run f =
+theorem query_shape (lo hi : Nat) (bits : List Nat) (n : Nat) (f : Cnf) :
+    (query lo hi bits n).run f =
       let a := (freshN 1024).run f
       let c := fresh.run a.2
       let p := (add #[-c.1]).run c.2
-      (body c.1 a.1 lo hi bit n).run p.2 := rfl
+      (body c.1 a.1 lo hi bits n).run p.2 := rfl
 
-def build (lo hi bit n : Nat) : Cnf := ((query lo hi bit n).run {}).2
-def formula (lo hi bit n : Nat) : Std.Sat.CNF Nat := toCNF (build lo hi bit n)
-def cnfText (lo hi bit n : Nat) : String := dimacs (build lo hi bit n)
+def build (lo hi : Nat) (bits : List Nat) (n : Nat) : Cnf := ((query lo hi bits n).run {}).2
+def formula (lo hi : Nat) (bits : List Nat) (n : Nat) : Std.Sat.CNF Nat := toCNF (build lo hi bits n)
+def cnfText (lo hi : Nat) (bits : List Nat) (n : Nat) : String := dimacs (build lo hi bits n)
 
 theorem body_witness (c : Lit) (f : Cnf) (v : Assignment) (a : Sym) (x : S)
-    (lo hi bit n : Nat)
+    (lo hi : Nat) (bits : List Nat) (n : Nat)
     (hb : bounded f) (hs : satisfied f v) (hc : validLit f.vars c) (hz : litValue v c = false)
     (hv : symBounded f a) (hr : represents v a x) (hx : slice lo hi x)
-    (he : PH256.capacity (lastCut n x) = PH256.capacity (lastCut n (flipState bit x))) :
-    Nonempty (UnitWitness f v ((body c a lo hi bit n).run f).2) := by
+    (he : PH256.capacity (lastCut n x) = PH256.capacity (lastCut n (flipState bits x))) :
+    Nonempty (UnitWitness f v ((body c a lo hi bits n).run f).2) := by
   obtain ⟨p⟩ := pinSlice f v a x lo hi hb hs hv hr hx
   let f1 := ((pinIndices a (fun _ => false) (fixedIndices lo hi)).run f).2
   obtain ⟨hv1,hr1⟩ := unitPreserves f f1 v p a x hv hr
   obtain ⟨hc1,hz1⟩ := unitConst f f1 v p c hc hz
   let aa := aliasSlice c a lo hi
-  let bb := flipSym bit aa
+  let bb := flipSym bits aa
   have hva := aliasSlice_valid c f1 a lo hi hc1 hr1.1 hv1
   have hra := aliasSlice_rep c p.w a x lo hi hz1 hr1 hx
-  have hvb := flipSym_valid bit f1 aa hra.1 hva
-  have hrb := flipSym_rep bit f1 p.w aa x hva hra
+  have hvb := flipSym_valid bits f1 aa hra.1 hva
+  have hrb := flipSym_rep bits f1 p.w aa x hva hra
   obtain ⟨ex⟩ := foldedCut_witness c n f1 p.w aa x p.bounds p.sat hc1 hz1 hva hra
   let o1 := (foldedCut c n aa).run f1
   have hvb' := symBounded_mono f1 o1.2 bb ex.monotone hvb
@@ -125,10 +129,10 @@ theorem body_witness (c : Lit) (f : Cnf) (v : Assignment) (a : Sym) (x : S)
     (unitJoin f1 o1.2 _ p.w ⟨ex.w,ex.monotone,ex.agreement,ex.bounds,ex.sat⟩
       (unitJoin o1.2 o2.2 _ ex.w ⟨ey.w,ey.monotone,ey.agreement,ey.bounds,ey.sat⟩ e))⟩
 
-theorem diff_formula_sat (lo hi bit n : Nat) (hn : n > 0) (x : S)
+theorem diff_formula_sat (lo hi : Nat) (bits : List Nat) (n : Nat) (hn : n > 0) (x : S)
     (hx : slice lo hi x)
-    (he : PH256.capacity (runPrefix 0 n x) = PH256.capacity (runPrefix 0 n (flipState bit x))) :
-    ∃ v, Std.Sat.CNF.Sat v (formula lo hi bit n) := by
+    (he : PH256.capacity (runPrefix 0 n x) = PH256.capacity (runPrefix 0 n (flipState bits x))) :
+    ∃ v, Std.Sat.CNF.Sat v (formula lo hi bits n) := by
   let f : Cnf := {}
   let v : Assignment := fun _ => false
   have hb : bounded f := by simp [bounded,f]
@@ -156,8 +160,8 @@ theorem diff_formula_sat (lo hi bit n : Nat) (hn : n > 0) (x : S)
   have hvx' := symBounded_mono a.2 z a.1 (by rw [← hm3]; exact hm2) hvx
   have hrx' := represents_agreeThrough a.2 vx w a.1 x hvx hrx ha2
   have hcv' : validLit z.vars c.1 := by rw [← hm3]; exact hcv2
-  obtain ⟨p⟩ := body_witness c.1 z w a.1 x lo hi bit n hp.1 hp.2 hcv' hcz2 hvx' hrx' hx
-    ((lastCut_equiv n hn x (flipState bit x)).mp he)
+  obtain ⟨p⟩ := body_witness c.1 z w a.1 x lo hi bits n hp.1 hp.2 hcv' hcz2 hvx' hrx' hx
+    ((lastCut_equiv n hn x (flipState bits x)).mp he)
   have result := witness_toCNF _ _ p.bounds p.sat
   refine ⟨satAssignment p.w,?_⟩
   unfold formula build
@@ -165,16 +169,54 @@ theorem diff_formula_sat (lo hi bit n : Nat) (hn : n > 0) (x : S)
   dsimp only
   exact result
 
+theorem diff_certificate (lo hi : Nat) (bits : List Nat) (n : Nat) (hn : n > 0) (cert : String)
+    (hc : Std.Tactic.BVDecide.Reflect.verifyCert (formula lo hi bits n) cert = true)
+    (x : S) (hx : slice lo hi x) :
+    PH256.capacity (runPrefix 0 n x) ≠ PH256.capacity (runPrefix 0 n (flipState bits x)) := by
+  intro he
+  obtain ⟨v,hv⟩ := diff_formula_sat lo hi bits n hn x hx he
+  have hu := Std.Tactic.BVDecide.Reflect.verifyCert_correct _ _ hc v
+  change Std.Sat.CNF.eval v (formula lo hi bits n) = true at hv
+  rw [hu] at hv
+  exact Bool.noConfusion hv
+
+
+/-- Reordering the specified bit indices leaves the exact CNF unchanged. -/
+theorem formula_perm (lo hi n : Nat) (a b : List Nat) (h : a.Perm b) :
+    formula lo hi a n = formula lo hi b n := by
+  have hf : flipSym a = flipSym b := by
+    funext s
+    unfold flipSym
+    congr 1
+    funext i
+    rw [h.contains_eq]
+  have hb : ∀ c s, body c s lo hi a n = body c s lo hi b n := by
+    intro c s
+    unfold body
+    rw [hf]
+  unfold formula build
+  rw [query_shape,query_shape]
+  dsimp only
+  rw [hb]
+
+end Mask
+
+-- Preserve the original single-bit interface using a singleton mask.
+def flipState (b : Nat) (s : S) : S := Mask.flipState [b] s
+def formula (lo hi bit n : Nat) := Mask.formula lo hi [bit] n
+def cnfText (lo hi bit n : Nat) := Mask.cnfText lo hi [bit] n
+
+theorem diff_formula_sat (lo hi bit n : Nat) (hn : n > 0) (x : S)
+    (hx : slice lo hi x)
+    (he : PH256.capacity (runPrefix 0 n x) = PH256.capacity (runPrefix 0 n (flipState bit x))) :
+    ∃ v, Std.Sat.CNF.Sat v (formula lo hi bit n) :=
+  Mask.diff_formula_sat lo hi [bit] n hn x hx he
+
 theorem diff_certificate (lo hi bit n : Nat) (hn : n > 0) (cert : String)
     (hc : Std.Tactic.BVDecide.Reflect.verifyCert (formula lo hi bit n) cert = true)
     (x : S) (hx : slice lo hi x) :
-    PH256.capacity (runPrefix 0 n x) ≠ PH256.capacity (runPrefix 0 n (flipState bit x)) := by
-  intro he
-  obtain ⟨v,hv⟩ := diff_formula_sat lo hi bit n hn x hx he
-  have hu := Std.Tactic.BVDecide.Reflect.verifyCert_correct _ _ hc v
-  change Std.Sat.CNF.eval v (formula lo hi bit n) = true at hv
-  rw [hu] at hv
-  exact Bool.noConfusion hv
+    PH256.capacity (runPrefix 0 n x) ≠ PH256.capacity (runPrefix 0 n (flipState bit x)) :=
+  Mask.diff_certificate lo hi [bit] n hn cert hc x hx
 
 /-- A complete set of direction-specific certificates transfers to
 every base of the 64-dimensional row-6 plane and every one-bit

@@ -10,8 +10,9 @@ def main():
     pair = args[0] == "--pair"
     flip = args[0] == "--flip"
     if flip:
-        a, b, bit = map(int, args[1:4])
-        assert a <= bit < b
+        a, b = map(int, args[1:3])
+        bits = tuple(map(int, args[3].split(",")))
+        assert bits and len(set(bits)) == len(bits) and all(a <= bit < b for bit in bits)
         slices = [(a, b)]
         cnf, model, out = map(Path, args[4:])
     elif pair:
@@ -54,9 +55,10 @@ def main():
         assert active_sets[0] != active_sets[1]
     elif flip:
         words = [int(w,16) for w in states[0].split()]
-        words[bit//64] ^= 1 << (bit%64)
+        for bit in bits:
+            words[bit//64] ^= 1 << (bit%64)
         states.append(" ".join(f"{w:016x}" for w in words))
-        active_sets.append(sorted(set(active_sets[0]) ^ {bit}))
+        active_sets.append(sorted(set(active_sets[0]) ^ set(bits)))
     else:
         assert active_sets[0]
     out.write_text("\n".join(states) + "\n")

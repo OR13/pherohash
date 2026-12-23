@@ -510,11 +510,24 @@ What is left is not trusted code but assumptions, harder to prove:
       pairs (not arbitrary pairs). Full 44-round certificate also
       checked for the bit-384 direction on the two-bit slice
       384..385. No unrestricted differential bound follows.
-- [ ] Turn direction-specific proofs into aggregate capacity-fiber
-      multiplicity bounds via disjoint Hamming neighborhoods
-      (minimum-distance codes). Extend the shared-base query to
-      specified multi-bit directions and certify bounded families
-      rather than merely enlarging the zero-anchor sample.
+- [x] Generalize the exact shared-base query to finite masks and
+      prove that mask order leaves the CNF unchanged. Prove in Lean
+      that disjoint radius-one Hamming neighborhoods turn one- and
+      two-bit exclusions into a bound on every row-6 capacity fiber;
+      the same count bounds ordered uniform-input collisions.
+      All 2016 unordered two-bit LRAT premises checked locally
+      (two bounded ranges, 1714 + 302); CI regenerates every proof.
+- [ ] Extend multi-bit certificates beyond reduced-round row 6.
+      Use symbolic decomposition and stronger analytic constraints to
+      avoid combinatorial direction enumeration at full state width.
+      First search for an exact affine recovery map from capacity
+      (or the equivalent final tail cut) to restricted rate bits.
+      Use GF(2) rank to propose candidates and per-bit exact SAT
+      counterexample queries to certify them; sampled recovery
+      alone is insufficient. If affine recovery fails, investigate
+      low-degree or structural block-local constraints.
+      The radius-one packing bound is only 65-fold on the restricted
+      uniform domain; it is not an adversarial work bound.
 - [ ] Generalize restricted capacity-map bounds to arbitrary inputs
       and reachable transcripts. Develop scalable symbolic or
       decomposition bounds without treating adversarially chosen

@@ -260,3 +260,13 @@ one-bit-direction certificate also passes through all 44 rounds.
 Run `sh lean/check_capacity_diff256.sh` to regenerate these proofs.
 These are reduced-round or restricted-domain results, not a
 full-round security proof.
+
+The generalized mask differential encoder also supports multi-bit
+directions. Lean proves disjoint-neighborhood packing: if every
+one- and two-bit direction is collision-free on the two-round
+row-6 plane, each capacity fiber contains at most
+floor(2^64 / 65) inputs. The ordered uniform-input pair bound
+is at most 1/65, not an adversarial security bound. All 2016 unordered two-bit premises were checked locally;
+reproduce the sweep with
+`python3 tools/check_capacity_packing.py` after building
+`gencapacitydiff256` and the Rust `capacity256` executable.
