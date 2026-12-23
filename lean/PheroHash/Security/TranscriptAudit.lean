@@ -11,6 +11,7 @@ import PheroHash.Security.PH256CapacityPacking
 import PheroHash.Security.PH256WordModel
 import PheroHash.Security.PH256SecurityScope
 import PheroHash.Security.PH256WorkModel
+import PheroHash.Research.ParameterizedGames
 
 /-! Fail the build if any principal transcript theorem depends on
 an axiom other than the standard Lean logical axioms. In particular,
@@ -93,7 +94,25 @@ run_cmd do
     `PheroHash.Security.PH256WorkModel.actual_uniform_target_256,
     `PheroHash.Security.PH256WorkModel.seeded_uniform_target_256,
     `PheroHash.Security.PH256WorkModel.actual_second_preimage_conditional,
-    `PheroHash.Security.PH256WorkModel.row6_second_range]
+    `PheroHash.Security.PH256WorkModel.row6_second_range,
+    `PheroHash.Research.ParameterizedSIS.collision_relation,
+    `PheroHash.Research.ParameterizedSIS.relation_norm,
+    `PheroHash.Research.ParameterizedSIS.preprocess_injective,
+    `PheroHash.Research.ParameterizedSIS.preprocessCached_eq,
+    `PheroHash.Research.ParameterizedSIS.ph_collision_relation,
+    `PheroHash.Research.ParameterizedSIS.matrices_nd,
+    `PheroHash.Research.ParameterizedSIS.matrices_complete,
+    `PheroHash.Research.ParameterizedSIS.matrices_length,
+    `PheroHash.Research.ParameterizedSIS.ph_uniform_key_reduction,
+    `PheroHash.Research.HashTree.extract_complete,
+    `PheroHash.Research.ParameterizedTree.digestBits_inj,
+    `PheroHash.Research.ParameterizedTree.frame_inj,
+    `PheroHash.Research.ParameterizedTree.hashBytesCached_eq,
+    `PheroHash.Research.ParameterizedTree.liftBytePair_complete,
+    `PheroHash.Research.ParameterizedGames.bytes_uniform_reduction,
+    `PheroHash.Research.ParameterizedGames.bytes_seeded_reduction,
+    `PheroHash.Research.ParameterizedGames.random_message_preimage_average,
+    `PheroHash.Research.ParameterizedGames.random_message_second_preimage]
   for name in targets do
     unless (← getEnv).contains name do
       throwError "Missing transcript theorem {name}"

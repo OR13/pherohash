@@ -62,3 +62,7 @@ root = "GenCapacityDiff256"
 [[lean_exe]]
 name = "wordmodel256"
 root = "WordModel256"
+
+[[lean_exe]]
+name = "sisfixture"
+root = "SISFixture"

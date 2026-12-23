@@ -302,3 +302,10 @@ cannot justify a universal lower bound for one fixed hash: an
 unrestricted constant program may already contain a collision.
 No such collision was computed. A genuine randomized public family
 can change the quantification, but is not a new PH-256 design or proof.
+
+A separate parameterized proof programme is documented in
+[parameterized SIS research](docs/parameterized-sis-research.md).
+It does not change the fixed designs. Lean proves a conditional same-key
+SIS reduction for arbitrary byte messages, with optional PH-256 bijective
+preprocessing, canonical framing, and full digest output. Parameter
+selection, computational security, and deployment remain open.

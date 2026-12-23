@@ -591,3 +591,29 @@ What is left is not trusted code but assumptions, harder to prove:
   of collision resistance. The small algorithm is a research object.
 - Results on the small algorithm are evidence about a larger one, not
   proofs of it.
+
+## Separate parameterized provable-security exploration (selected 2026-12-23)
+
+Keep deterministic PH-32/PH-256 untouched. See
+[parameterized SIS research](docs/parameterized-sis-research.md).
+- [x] Prove the same-key SIS reduction for binary compression including
+      optional injective PH-256 preprocessing; exact nonzero ternary relation
+      and squared Euclidean norm bound. Uniform matrices and seed counts
+      are machine-checked.
+- [x] Prove the arbitrary-length byte-message reduction via injective
+      framing, domain-separated tree encoding and a constructive
+      hypothetical-collision witness transformer.
+- [x] Prove separate same-matrix collision, uniform-message second-preimage
+      and random-message preimage success-count relations. Explicitly
+      exclude arbitrary uniform-target preimage claims absent a proof of
+      output distribution.
+- [x] Verify 8 toy independent Lean/Rust fixtures, including empty, leaf
+      padding and multichunk boundaries; prove cached word/digest/tree evaluator
+      refinement (uncached prototype timed out; cached fixtures passed).
+- [ ] Improve balanced/streaming framing and reduction resource accounting;
+      benchmark realistic dimensions separately.
+- [ ] Quantitatively assess dense SIS and structured alternatives, key/digest
+      size and runtime against a 256-bit classical target. No parameter
+      choice solely on output bit length; no truncation without new proof.
+- [ ] Decide whether retaining PH-256 as an injective preprocessor is worth
+      the extra cost (it preserves the reduction but does not strengthen it).

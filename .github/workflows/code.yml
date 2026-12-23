@@ -66,6 +66,11 @@ jobs:
           (cd lean && lake build wordmodel256)
           (cd bench && cargo build --release --quiet --bin wordmodel256)
           python3 tools/check_word_model256.py
+      - name: Check separate parameterized SIS toy conformance
+        run: |
+          (cd lean && lake build sisfixture)
+          (cd bench && cargo build --release --quiet --bin sisfixture)
+          python3 -c 'import subprocess; a=subprocess.check_output(["lean/.lake/build/bin/sisfixture"],timeout=120); b=subprocess.check_output(["bench/target/release/sisfixture"],timeout=10); assert a==b, (a,b); print(a.decode())'
       - name: Verify PH-256 structural model and vectors
         working-directory: lean
         run: lake build PheroHash.General.PH256 PheroHash.Security.PH256React PheroHash.Security.PH256Hunt PheroHash.Security.PH256Linear PheroHash.Security.PH256Trace PheroHash.Security.PH256Hull PheroHash.Security.PH256Composition PheroHash.Security.PH256HuntLinear PheroHash.Security.PH256Goals PheroHash.Security.PH256Model PheroHash.Security.PH256Fibers PheroHash.Security.PH256Encoder PheroHash.Security.CnfWitness PheroHash.Security.PH256CnfWitness PheroHash.Security.CounterWitness PheroHash.Security.PH256LinearWitness PheroHash.Security.PH256HuntWitness PheroHash.Security.PH256WindowWitness PheroHash.Security.PH256WindowBounds PheroHash.Security.PH256Cut PheroHash.Security.PH256Projection PheroHash.Security.PH256ProjectionExample PheroHash.Security.ExactCircuit PheroHash.Security.PH256Exact PheroHash.Security.PH256ProjectionEncoder PheroHash.Security.PH256ProjectionWitness PheroHash.Security.PH256ProjectionOrder PheroHash.Security.UniformSampler PheroHash.Security.PH256Transcript PheroHash.Security.AdaptiveSampler PheroHash.Security.PH256MixedTranscript PheroHash.Security.PH256Completions PheroHash.Security.PH256CapacityBridge PheroHash.Security.TranscriptAudit
