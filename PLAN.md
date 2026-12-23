@@ -392,9 +392,42 @@ What is left is not trusted code but assumptions, harder to prove:
       forward-output model, not bounds on the fixed PH-256 permutation.
       An identity-permutation sponge collision is a checked counterexample
       to inferring security from bijectivity alone.
-- [ ] Extend the model to adaptive forward/inverse oracle transcripts,
-      accounting for all challenge and candidate absorption calls,
-      and distinguish the ideal model from actual fixed-permutation security.
+- [x] Extend the ideal model to adaptive fresh forward/inverse
+      oracle transcripts (`Security/AdaptiveSampler.lean`,
+      `Security/PH256MixedTranscript.lean`). Track only sampled
+      endpoints, not chosen endpoints, in the projection monitor.
+      A reachable sponge prefix cannot use an inverse-created edge
+      before a sampled capacity hit. Covered collision/second-preimage
+      events retain the same q(q+1)2^512/(2^1024-q+1) bound; the
+      conservative fixed-target preimage bound adds q2^512 to the
+      numerator. Both collision and preimage bounds are at most 1/8
+      for q <= 2^254. Policies choose fresh queries; reuse of a
+      cached entry does not count as a new sample.
+- [x] Finite lazy-permutation completion justification
+      (`Security/PH256Completions.lean`): valid partial bijections
+      admit exactly falling(N-k,N-k) distinct completion codes,
+      each encoding a unique bijection extending the transcript;
+      every compatible total permutation belongs to exactly one
+      next branch, and every fresh response branch has identical
+      completion cardinality. The mixed bounds are for this
+      ideal query model, not arbitrary attacks on the public fixed
+      PH-256 permutation.
+- [x] Constructive bridge to actual hash collisions
+      (`Security/PH256CapacityBridge.lean`): a collision of capacities
+      after two distinct first 64-byte blocks gives a full-state
+      collision by adding one explicit compensating rate block, then
+      identical padding. Thus a capacity-independent permutation
+      is insufficient even if bijective. No actual full-round
+      capacity collision is known from this theorem.
+- [x] CI axiom audit (`Security/TranscriptAudit.lean`) checks 15 principal
+      transcript/completion/capacity theorems against only propext,
+      Classical.choice and Quot.sound, with no native computation or
+      unproved axiom. Replaced padding XOR native proof with cancellation.
+- [ ] Analyze the actual capacity map on the initial rate-block
+      subspace and general reachable transcripts; seek structural
+      attacks and useful bounds without treating chosen inputs as
+      uniform. A strong endpoint differential bound alone does not
+      establish sponge security.
 - [ ] Find a tractable unpinned projection exclusion certificate
       or a different, sound probability-bounding method, starting
       with reduced rounds and justified abstractions.
@@ -417,8 +450,8 @@ What is left is not trusted code but assumptions, harder to prove:
 ## Caveats
 
 - Trail-model bounds alone are not a security proof. The transcript
-  probability bounds are conditional on uniform fresh forward outputs,
-  not bounds on the actual fixed permutation.
+  probability bounds are conditional on the ideal uniform fresh-response
+  model, not bounds on the actual fixed permutation.
 - A 128-bit state with a 64-bit capacity can never give more than 32 bits
   of collision resistance. The small algorithm is a research object.
 - Results on the small algorithm are evidence about a larger one, not

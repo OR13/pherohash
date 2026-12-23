@@ -204,4 +204,18 @@ collision and covered second-preimage probability is bounded by
 q(q+1)2^512/(2^1024-q+1); fixed-target preimage probability is bounded by
 q2^512/(2^1024-q+1). The collision bound is at most 1/8 for q ≤ 2^254.
 These are generic ideal-model counting results, not a proof of security
-of the actual PH-256 permutation; chosen inverse queries are not modeled.
+of the actual PH-256 permutation.
+
+`PH256MixedTranscript` extends the argument to adaptive fresh forward
+and inverse queries. `PH256Completions` verifies the equal completion
+counts and unique consistent branch of lazy ideal permutation sampling.
+The collision and covered second-preimage bound remains the same; the
+fixed-target preimage bound adds q2^512 to the numerator, giving at most
+1/8 for q ≤ 2^254. These are ideal-query-model results, not security
+bounds for the fixed public permutation.
+
+`PH256CapacityBridge` gives an explicit real-construction attack
+reduction: equal capacities after two distinct first rate blocks
+can be merged with a compensating second block and identical padding
+to yield a full-state collision. It does not exhibit such a collision
+for the actual full-round permutation.

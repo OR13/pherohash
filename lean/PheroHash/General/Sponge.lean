@@ -83,12 +83,10 @@ def unpad (p : List UInt8) : List UInt8 :=
     if last = 0x80 then ((rest.dropWhile fun b => b == 0).drop 1).reverse else rest.reverse
 
 theorem xor80_ne (d : UInt8) (hd : d ≠ 0) : d ^^^ 0x80 ≠ 0x80 := by
-  intro h; apply hd
-  have k : d.toBitVec ^^^ 0x80#8 = 0x80#8 := by
-    have := congrArg UInt8.toBitVec h; simpa using this
-  apply UInt8.toBitVec_inj.mp
-  have : d.toBitVec = 0#8 := by bv_decide
-  simpa using this
+  intro h
+  apply hd
+  have he := congrArg (fun b : UInt8 => b ^^^ 0x80) h
+  simpa [UInt8.xor_assoc, UInt8.xor_self, UInt8.xor_zero] using he
 
 theorem dropWhile_zeros (k : Nat) (d : UInt8) (hd : d ≠ 0) (l : List UInt8) :
     (List.replicate k 0 ++ d :: l).dropWhile (fun b => b == 0) = d :: l := by

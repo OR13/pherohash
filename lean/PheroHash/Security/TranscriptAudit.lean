@@ -1,0 +1,36 @@
+import Lean.Elab.Command
+import Lean.Util.CollectAxioms
+import PheroHash.Security.PH256Completions
+import PheroHash.Security.PH256CapacityBridge
+
+/-! Fail the build if any principal transcript theorem depends on
+an axiom other than the standard Lean logical axioms. In particular,
+neither a native computation axiom nor sorryAx is permitted here. -/
+open Lean
+
+run_cmd do
+  let allowed : List Name := [`propext, `Classical.choice, `Quot.sound]
+  let targets : List Name := [
+    `PheroHash.Security.UniformSampler.paths_prefix_count,
+    `PheroHash.Security.PH256Transcript.ideal_forward_collision_254,
+    `PheroHash.Security.PH256Transcript.ideal_forward_second_preimage,
+    `PheroHash.Security.PH256Transcript.ideal_forward_preimage_256,
+    `PheroHash.Security.AdaptiveSampler.union_bound,
+    `PheroHash.Security.PH256MixedTranscript.mixedPaths_valid,
+    `PheroHash.Security.PH256MixedTranscript.ideal_mixed_collision_254,
+    `PheroHash.Security.PH256MixedTranscript.ideal_mixed_second_preimage,
+    `PheroHash.Security.PH256MixedTranscript.ideal_mixed_preimage_254,
+    `PheroHash.Security.PH256Completions.complete_unique,
+    `PheroHash.Security.PH256Completions.state_injective_surjective,
+    `PheroHash.Security.PH256Completions.branch_completions,
+    `PheroHash.Security.PH256Completions.consistent_branch,
+    `PheroHash.Security.PH256CapacityBridge.actual_capacity_collision,
+    `PheroHash.Security.PH256CapacityBridge.capacity_independent_collision]
+  for name in targets do
+    unless (← getEnv).contains name do
+      throwError "Missing transcript theorem {name}"
+    let axioms ← collectAxioms name
+    for ax in axioms do
+      unless allowed.contains ax do
+        throwError "Unexpected axiom {ax} in {name}"
+  logInfo m!"Checked {targets.length} transcript theorems against the standard axiom allowlist"
