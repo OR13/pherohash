@@ -8,30 +8,24 @@ Intended status: Informational
 Expires: 26 June 2027
 
 
-     PheroHash: A Small Hash Function from a Cellular Automaton and
+  PheroHash: Experimental Hash Functions from a Cellular Automaton and
                                Pheromones
                      draft-steele-pherohash-latest
 
 Abstract
 
-   This document specifies PH-32, the smaller instance of the
-   experimental PheroHash hash function family, and reports its machine-
-   checked results.  Its 128-bit permutation is built from two parts
-   only: an invertible degree-3 cellular automaton rule (kappa) that
-   reacts the 8 bits inside each of 16 cells, and a "pheromone" layer of
-   moved copies, XORs and a few AND gates that carries bits between
-   cells on a 4 by 4 torus.  The permutation is used in a sponge.  The
-   main results are Lean 4 theorems: every differential trail allowed by
-   the model over 4 rounds weighs at least 40 bits and every linear
-   trail at least 38.  Over 44 rounds the model weights are at least 440
-   and 418 bits respectively.  These are not proofs of overall security.
-   The document identifies the assumptions and promising attack paths.
+   This document specifies two experimental sponge hash functions, PH-32
+   and PH-256, collectively called PheroHash.  Their permutations use an
+   invertible degree-3 cellular automaton rule inside each cell and a
+   layer of moved copies, XORs and AND gates that mixes cells on a
+   torus.  PH-32 uses a 128-bit state and PH-256 a 1024-bit state.
 
-   PheroHash is designed from scratch as a target for cryptanalysis
-   research that does not require attacking deployed cryptographic
-   algorithms.  The PH-32 collision-resistance target is 32 bits, not an
-   established security level.  Its small size makes machine-checked
-   analysis practical.  PheroHash MUST NOT be used to protect data.
+   The document gives complete algorithms, parameter tables and test
+   vectors for both instances.  Machine-checked results establish
+   structural correctness, differential and linear model bounds, and
+   conditional security statements.  The names express classical
+   collision-resistance targets, not demonstrated security strengths.
+   Neither instance is suitable for protecting data.
 
 About This Document
 
@@ -77,7 +71,7 @@ Table of Contents
 
    1.  Introduction
    2.  Conventions and Definitions
-   3.  Names
+   3.  Instances
    4.  State
    5.  The Permutation
      5.1.  React
@@ -86,72 +80,63 @@ Table of Contents
      5.4.  Spread
      5.5.  Add Constant
      5.6.  Parameters
+       5.6.1.  PH-32
+       5.6.2.  PH-256
      5.7.  Invertibility
    6.  Sponge Construction
      6.1.  Padding
      6.2.  Absorbing and Squeezing
    7.  Security Claims
-     7.1.  Proven
-     7.2.  Open Obligations and Assumptions
-     7.3.  Only Tested
-     7.4.  Not Claimed
-   8.  What Has Been Proven
-     8.1.  The Argument
-     8.2.  How It Is Proven
-     8.3.  Other Lean Theorems
-     8.4.  What Is Not Proven
-   9.  Evidence From Experiments
-   10. Paths of Attack
-   11. Security Considerations
-   12. IANA Considerations
-   13. References
-     13.1.  Normative References
-     13.2.  Informative References
+     7.1.  Generic conditional security
+     7.2.  Machine-checked results and evidence
+     7.3.  Performance
+   8.  Security Considerations
+   9.  IANA Considerations
+   10. References
+     10.1.  Normative References
+     10.2.  Informative References
    Appendix A.  Test Vectors
+     A.1.  PH-32
+     A.2.  PH-256
    Appendix B.  The Design in Text Form
-   Appendix C.  Reproducing the Results
+     B.1.  PH-32
+     B.2.  PH-256
+   Appendix C.  Detailed PH-256 Results
+   Appendix D.  Detailed PH-32 Results
+     D.1.  Security Properties
+       D.1.1.  Proven
+       D.1.2.  Open Obligations and Assumptions
+       D.1.3.  Only Tested
+       D.1.4.  Not Claimed
+     D.2.  What Has Been Proven
+       D.2.1.  The Argument
+       D.2.2.  How It Is Proven
+       D.2.3.  Other Lean Theorems
+       D.2.4.  What Is Not Proven
+     D.3.  Evidence From Experiments
+     D.4.  Paths of Attack
+   Appendix E.  Reproducing the Results
    Acknowledgments
    Author's Address
 
 1.  Introduction
 
-   PheroHash explores one idea: a hash function whose mixing comes from
-   a cellular automaton acting inside cells and from "pheromones" moving
-   between cells, and from nothing else.  It is a design for practising
-   three things in the open: designing a hash function, proving its
-   properties by machine, and attacking it.  It takes no component from
-   a deployed design, so it has to be understood on its own terms.
-   Results about this construction do not, by themselves, establish
-   weaknesses in deployed algorithms.  Every statement about its
-   strength is either proven or labelled as evidence.
+   PheroHash is a research family for studying the design and formal
+   analysis of cryptographic hash functions.  It combines an invertible
+   cellular automaton with ordered interactions between cells.  The
+   mixing layer is described using the terminology of pheromones: hunt,
+   leak and spread.
 
-   Cellular automata were largely abandoned as a basis for cryptographic
-   primitives after Wolfram's Rule 30 generator was broken [MS91].
-   Daemen described a degree-3 rule, here called kappa, that is
-   invertible on every ring whose size is not a multiple of 6 [DAEMEN95]
-   [KK25].  PheroHash uses kappa on rings of 8 bits in PH-32 and 16 bits
-   in PH-256.
+   Cellular automata have been studied as cryptographic primitives
+   [MS91].  The degree-3 rule used here, kappa, is due to Daemen
+   [DAEMEN95] [KK25].  It is applied to rings of 8 or 16 bits,
+   respectively.  Both instances use the sponge construction [SPONGE].
 
-   Trail bounds are established for specific designs using Lean
-   theorems.  This document specifies PH-32 (Section 3), which has a
-   128-bit state.  The larger PH-256 has a separate Lean structural
-   model, verified local differential and linear results, and a
-   benchmark, but not an established security level.  The remainder of
-   this document concerns PH-32:
-
-   *  Section 4 to Section 6 specify it precisely enough that
-      independent implementations agree;
-
-   *  Section 7 lists, on one page, what is proven, what is assumed and
-      what is only tested; and
-
-   *  Section 8 states what has been proven, how, and what has not; and
-
-   *  Section 10 points an attacker at the routes most likely to work.
-
-      *Status.* PH-32 has had no outside cryptanalysis.  With a 64-bit
-      capacity, the best possible collision resistance is 32 bits, and
-      even that is not confirmed.  Do not use it to protect data.
+   The complete shared construction and instance parameters follow.
+   Section 7 summarizes the evidence and its limitations.  Appendix D
+   and Appendix C retain the mathematical and experimental results for
+   each instance.  A result for one instance does not establish the
+   corresponding claim for the other.
 
 2.  Conventions and Definitions
 
@@ -161,58 +146,600 @@ Table of Contents
    BCP 14 [RFC2119] [RFC8174] when, and only when, they appear in all
    capitals, as shown here.
 
-   x XOR y, x AND y, NOT x:  Bitwise operations on 16-bit words.
+   XOR, AND and NOT operate on words of exactly W bits; NOT complements
+   only those W bits.  Bit j has weight 2^j.  Integers and indices are
+   zero-based.  All row indices are taken modulo C.
 
-   Bit j of a word:  The bit of weight 2^j.
+   Cell (x,y):  One of N*N cells, with 0 <= x,y < N.  Its index is x +
+      N*y.  Coordinates are taken modulo N (a torus).
 
-   Cell:  One of 16 positions.  Cell (x, y), with 0 <= x, y < 4, has
-      index x + 4y.  The cells form a 4 by 4 torus: coordinates are
-      taken modulo 4.
+   Chemical:  A bit in a cell, indexed from 0 to C-1.
 
-   Chemical:  Each cell holds 8 bits, one for each of the chemicals 0 to
-      7.
+   S[i]:  Row i of the state, a W-bit word holding chemical i of every
+      cell.  W = N*N.
 
-   S[i]:  Row i of the state, a 16-bit word, for 0 <= i < 8.  Bit x + 4y
-      of S[i] is chemical i of cell (x, y).  Row indices are taken
-      modulo 8.
+   Move (a,b):  A pair of integers.  Addition and scalar multiplication
+      are coordinate-wise.
 
-   Move:  A pair (a, b) of integers.  Moves are added coordinate-wise,
-      and r * m multiplies both coordinates of the move m by the integer
-      r.
-
-   MOVE(w, (a, b)):  For a row w, the row whose cell ((x + a) mod 4, (y
-      + b) mod 4) holds the bit that w holds in cell (x, y).
-      Equivalently: rotate each of the four 4-bit groups of w towards
-      its most significant bit by a mod 4, then rotate the whole word
-      towards its most significant bit by 4 (b mod 4).
-
-   Active cell:  A cell whose 8-bit difference (or linear mask) at the
-      input of kappa is nonzero.
+   MOVE(w,(a,b)):  The word whose bit at cell ((x+a) mod N,(y+b) mod N)
+      equals the bit of w at cell (x,y).  Equivalently, rotate each
+      N-bit group of w left by a mod N, then rotate the entire W-bit
+      word left by N*(b mod N).
 
    Weight:  A nonnegative model score motivated by the negative base-2
-      logarithm of local probabilities or squared correlations.  A sum
-      of such scores is not, in general, the negative logarithm of an
-      actual trail probability for a fixed permutation.
+      logarithm of local probabilities or squared correlations.  Summed
+      model weights are not generally the corresponding fixed-
+      permutation probability exponents.
 
-3.  Names
+3.  Instances
 
-   PheroHash is the name of the family.  An instance, with all its
-   parameters fixed, is named:
+   There are exactly two instances.  The name PH-<strength> denotes the
+   target classical collision resistance in bits (half the capacity).
+   It does not assert a work factor for the actual permutation.
 
-   PH-<strength>
+   +==========+=+====+==========+=========+==========+========+========+
+   | Instance |N| C  | W        | R       | Capacity | Rounds | Drift  |
+   |          | |    | (bits)   | (bytes) | (bits)   |        | period |
+   +==========+=+====+==========+=========+==========+========+========+
+   | PH-32    |4| 8  | 16       | 8       | 64       | 44     | 4      |
+   +----------+-+----+----------+---------+----------+--------+--------+
+   | PH-256   |8| 16 | 64       | 64      | 512      | 44     | 4      |
+   +----------+-+----+----------+---------+----------+--------+--------+
 
-   <strength>:  The collision-resistance target in bits, equal to half
-      the sponge capacity.  The name is not a security claim.
+                        Table 1: Instance parameters
 
-   There are two experimental instances.  This document specifies PH-32.
-   PH-256 is a larger research implementation with an 8 by 8 grid, 16
-   chemicals per cell, a 1024-bit state, 512-bit rate, 512-bit capacity,
-   and 44 rounds.  Its current parameter set and benchmarks are in the
-   repository [REPO].  Its own Lean model proves permutation
-   injectivity, injective padding and the full-state collision
-   condition; five shared vectors agree with the scalar and NEON
-   implementations.  These structural results are not a proof of hash
-   security, and no result for PH-32 establishes security for PH-256.
+   The state sizes are C*W bits: 128 and 1024 respectively.  The rate
+   occupies the first C/2 rows; the remaining C/2 rows are the capacity.
+   The number of bytes in a row is B = W/8.  The XOF takes a byte string
+   M and a nonnegative integer L, the requested output length in bytes.
+   Both instances use the same algorithm with their respective
+   parameters.
+
+4.  State
+
+   The state consists of C words S[0] through S[C-1], initially all zero
+   for hashing.  The bit at index x + N*y of S[i] is chemical i in cell
+   (x,y).
+
+5.  The Permutation
+
+   The permutation applies 44 rounds, numbered r = 0 through 43.  All
+   rounds apply React, Hunt, Leak, Spread and Add Constant in that
+   order.  Set k = r mod 4 for the drift phase for *both* instances; it
+   is not r mod N.  Round constants use the full r.
+
+5.1.  React
+
+   Apply kappa to the C chemical bits of each cell, with indices modulo
+   C.  All new rows are computed from the old state:
+
+   for i = 0 to C-1:
+       T[i] = S[i] XOR (NOT S[i+1] AND S[i+2])
+                   XOR (NOT S[i+1] AND NOT S[i+3] AND S[i+4])
+   S = T
+
+5.2.  Hunt
+
+   Apply each tuple (p,q,m,o,n) in the instance's Hunt table, in the
+   listed order, reading the current state for each tuple:
+
+   S[p] = S[p] XOR (MOVE(S[q],m) AND NOT MOVE(S[o],n))
+
+5.3.  Leak
+
+   For each source row i = 0 through C-1 in order, save the current row
+   as src.  The row updates are in place, so later sources may include
+   updates from earlier rows:
+
+   src = S[i]
+   S[(i+J) mod C] = S[(i+J) mod C]
+       XOR (XOR over m in LEAK[i] of MOVE(src,m+k*LD[i]))
+
+5.4.  Spread
+
+   For each row i = 0 through C-1, save the row as src; all moved copies
+   for that row use the saved value:
+
+   src = S[i]
+   S[i] = src XOR (XOR over m in SPREAD[i] of MOVE(src,m+k*SD[i]))
+
+5.5.  Add Constant
+
+   For each i, set S[i] = S[i] XOR RC[r][i].  The constants come from a
+   64-bit Galois linear feedback shift register.  Start LFSR at
+   0x6A09E667F3BCC908, the first 64 bits of the fractional part of the
+   square root of 2.
+
+   CLOCK(x) = ((x << 1) mod 2^64)
+              XOR (0x1B if bit 63 of x is set, else 0)
+
+   Generate constants afresh for the chosen instance: for r = 0 through
+   43, then i = 0 through C-1, clock the register 64 times and set
+   RC[r][i] to its low W bits.  Carry the 64-bit register state across
+   all rows and rounds; do not reset it between rows.  Each evaluation
+   of the permutation uses the same constants.
+
+5.6.  Parameters
+
+   Moves are written (a,b).  J, LEAK, LD, SPREAD, SD and the ordered
+   Hunt tuples are completely defined below.
+
+5.6.1.  PH-32
+
+   The leak offset is J = 6.
+
+    +===+================================+=======+===========+=======+
+    | i | LEAK[i] (into row (i+6) mod C) | LD[i] | SPREAD[i] | SD[i] |
+    +===+================================+=======+===========+=======+
+    | 0 | (-2,0) (1,0)                   | (0,0) | (1,1) (-  | (0,0) |
+    |   |                                |       | 2,-1)     |       |
+    +---+--------------------------------+-------+-----------+-------+
+    | 1 | (1,-1) (-1,1)                  | (0,0) | (-1,-2)   | (0,1) |
+    |   |                                |       | (1,-2)    |       |
+    +---+--------------------------------+-------+-----------+-------+
+    | 2 | (-2,-2) (1,-1)                 | (0,0) | (1,-2)    | (0,0) |
+    |   |                                |       | (0,-1)    |       |
+    +---+--------------------------------+-------+-----------+-------+
+    | 3 | (-2,1) (0,0)                   | (0,0) | (-2,-2)   | (0,0) |
+    |   |                                |       | (-1,1)    |       |
+    +---+--------------------------------+-------+-----------+-------+
+    | 4 | (0,0) (-2,1)                   | (0,0) | (-2,0)    | (0,0) |
+    |   |                                |       | (1,0)     |       |
+    +---+--------------------------------+-------+-----------+-------+
+    | 5 | (1,1) (-1,0)                   | (0,0) | (-2,1)    | (0,0) |
+    |   |                                |       | (-2,0)    |       |
+    +---+--------------------------------+-------+-----------+-------+
+    | 6 | (0,1) (-2,-1)                  | (0,0) | (1,1)     | (0,0) |
+    |   |                                |       | (0,-1)    |       |
+    +---+--------------------------------+-------+-----------+-------+
+    | 7 | (-1,-1) (0,-2)                 | (0,1) | (0,-2)    | (0,0) |
+    |   |                                |       | (-1,1)    |       |
+    +---+--------------------------------+-------+-----------+-------+
+
+                  Table 2: Leak, spread and drift moves
+
+           +========+============+========+=========+=========+
+           | prey p | predator q | move m | other o | move n  |
+           +========+============+========+=========+=========+
+           | 7      | 0          | (0,0)  | 1       | (-2,-1) |
+           +--------+------------+--------+---------+---------+
+           | 1      | 2          | (0,-1) | 3       | (-1,-1) |
+           +--------+------------+--------+---------+---------+
+           | 5      | 6          | (0,-1) | 7       | (-1,0)  |
+           +--------+------------+--------+---------+---------+
+           | 4      | 5          | (1,1)  | 6       | (0,-2)  |
+           +--------+------------+--------+---------+---------+
+
+                  Table 3: Hunts, applied in this order
+
+5.6.2.  PH-256
+
+   The leak offset is J = 15.
+
+   +====+=================================+=======+===========+=======+
+   | i  | LEAK[i] (into row (i+15) mod C) | LD[i] | SPREAD[i] | SD[i] |
+   +====+=================================+=======+===========+=======+
+   | 0  | (4,1) (3,2)                     | (0,0) | (4,-3)    | (0,0) |
+   |    |                                 |       | (-2,3)    |       |
+   +----+---------------------------------+-------+-----------+-------+
+   | 1  | (3,-3) (4,3)                    | (0,0) | (-3,2)    | (0,1) |
+   |    |                                 |       | (4,4)     |       |
+   +----+---------------------------------+-------+-----------+-------+
+   | 2  | (0,-1) (-3,1)                   | (0,0) | (-3,-3)   | (0,0) |
+   |    |                                 |       | (3,0)     |       |
+   +----+---------------------------------+-------+-----------+-------+
+   | 3  | (-2,3) (-2,1)                   | (0,0) | (3,0)     | (0,0) |
+   |    |                                 |       | (-3,1)    |       |
+   +----+---------------------------------+-------+-----------+-------+
+   | 4  | (-1,1) (4,-3)                   | (0,0) | (0,-2)    | (0,0) |
+   |    |                                 |       | (2,-3)    |       |
+   +----+---------------------------------+-------+-----------+-------+
+   | 5  | (-3,3) (1,-1)                   | (0,0) | (-1,-2)   | (0,0) |
+   |    |                                 |       | (1,1)     |       |
+   +----+---------------------------------+-------+-----------+-------+
+   | 6  | (3,0) (-3,0)                    | (0,0) | (1,-3)    | (0,0) |
+   |    |                                 |       | (0,1)     |       |
+   +----+---------------------------------+-------+-----------+-------+
+   | 7  | (-2,3) (1,-1)                   | (0,0) | (0,3) (-  | (0,0) |
+   |    |                                 |       | 3,-1)     |       |
+   +----+---------------------------------+-------+-----------+-------+
+   | 8  | (4,1) (4,-2)                    | (0,0) | (0,4)     | (0,0) |
+   |    |                                 |       | (0,3)     |       |
+   +----+---------------------------------+-------+-----------+-------+
+   | 9  | (-1,1) (1,3)                    | (0,0) | (2,3)     | (0,0) |
+   |    |                                 |       | (3,3)     |       |
+   +----+---------------------------------+-------+-----------+-------+
+   | 10 | (0,-2) (3,-3)                   | (0,0) | (-1,-2)   | (0,0) |
+   |    |                                 |       | (2,4)     |       |
+   +----+---------------------------------+-------+-----------+-------+
+   | 11 | (-2,2) (-1,-1)                  | (0,0) | (-1,3)    | (0,0) |
+   |    |                                 |       | (3,4)     |       |
+   +----+---------------------------------+-------+-----------+-------+
+   | 12 | (3,0) (-3,0)                    | (0,0) | (-2,3)    | (0,0) |
+   |    |                                 |       | (-2,4)    |       |
+   +----+---------------------------------+-------+-----------+-------+
+   | 13 | (0,0) (-1,-3)                   | (0,0) | (4,2)     | (0,0) |
+   |    |                                 |       | (-2,0)    |       |
+   +----+---------------------------------+-------+-----------+-------+
+   | 14 | (4,0) (2,3)                     | (0,0) | (-3,4)    | (0,0) |
+   |    |                                 |       | (1,-1)    |       |
+   +----+---------------------------------+-------+-----------+-------+
+   | 15 | (-3,4) (-2,0)                   | (0,1) | (3,0)     | (0,0) |
+   |    |                                 |       | (0,4)     |       |
+   +----+---------------------------------+-------+-----------+-------+
+
+               Table 4: PH-256 leak, spread and drift moves
+
+           +========+============+=========+=========+=========+
+           | prey p | predator q | move m  | other o | move n  |
+           +========+============+=========+=========+=========+
+           | 2      | 14         | (-3,4)  | 9       | (0,4)   |
+           +--------+------------+---------+---------+---------+
+           | 15     | 8          | (-2,1)  | 3       | (3,-2)  |
+           +--------+------------+---------+---------+---------+
+           | 12     | 10         | (-1,-3) | 15      | (4,2)   |
+           +--------+------------+---------+---------+---------+
+           | 12     | 5          | (-3,1)  | 14      | (-2,0)  |
+           +--------+------------+---------+---------+---------+
+           | 13     | 0          | (4,3)   | 3       | (4,4)   |
+           +--------+------------+---------+---------+---------+
+           | 3      | 4          | (-2,0)  | 1       | (0,0)   |
+           +--------+------------+---------+---------+---------+
+           | 11     | 5          | (3,-2)  | 0       | (1,1)   |
+           +--------+------------+---------+---------+---------+
+           | 9      | 7          | (0,-3)  | 10      | (-3,-3) |
+           +--------+------------+---------+---------+---------+
+
+                Table 5: PH-256 hunts, applied in this order
+
+5.7.  Invertibility
+
+   The two permutations are bijections in their respective Lean
+   reference models.  Kappa is invertible on rings of 8 and 16 bits
+   [KK25].  Each Hunt and Leak alters a row using other rows, permitting
+   inversion in reverse order.  For Spread, in the group algebra of the
+   torus over GF(2), a row is multiplied by one plus an even number of
+   move terms.  Its Nth power is the identity because N is a power of
+   two and moves have order dividing N.  Adding constants is self-
+   inverse.  These structural proofs are not hardness proofs.
+
+6.  Sponge Construction
+
+   Byte p of the rate, for 0 <= p < R, is the byte of S[floor(p/B)] at
+   bit offset 8*(p mod B), where B = W/8.  This is little-endian
+   serialization of the first C/2 rows.  Capacity rows are never
+   directly absorbed or squeezed.
+
+6.1.  Padding
+
+   Use the byte-oriented SHAKE domain suffix D = 0x1F [FIPS202].  For a
+   message M, q = R - (len(M) mod R), which is at least 1:
+
+   if q == 1:
+       padded = M || (D XOR 0x80)
+   else:
+       padded = M || D || 0x00 * (q-2) || 0x80
+
+   The padded message is always a positive multiple of R bytes.  Other
+   domain bytes are reserved and are not specified here.
+
+6.2.  Absorbing and Squeezing
+
+   XOF(M,L):
+       S = 0
+       for each R-byte block of padded(M):
+           XOR block bytes into the rate of S
+           S = P(S)
+       Z = empty
+       while len(Z) < L:
+           Z = Z || rate bytes of S
+           if len(Z) < L:
+               S = P(S)
+       return first L bytes of Z
+
+   L = 0 returns the empty byte string.  A shorter output is a prefix of
+   a longer output for the same message and instance.  The test vectors
+   in Appendix A cover padding and squeeze boundaries.
+
+7.  Security Claims
+
+7.1.  Generic conditional security
+
+   Let d = 8*L be the requested output size in bits, c the capacity in
+   bits, and Q the total number of permutation queries (including direct
+   forward and inverse queries where permitted).  The generic ideal-
+   permutation sponge analysis [SPONGE-INDIFF] applies when the
+   permutation is chosen uniformly at random; it bounds the departure
+   from an ideal random oracle on the order of Q^2/2^c.  The ideal
+   random-oracle birthday and target-guessing terms also depend on d.
+   Thus the conservative classical generic security targets, not lower
+   bounds for the actual construction, are:
+
+   +=================+=======================+===============+=========+
+   | Property        | Generic target (bits) | PH-32         | PH-256  |
+   |                 |                       | at L=64       | at L=64 |
+   +=================+=======================+===============+=========+
+   | Collision       | min(d/2,c/2)          | 32            | 256     |
+   | resistance      |                       |               |         |
+   +-----------------+-----------------------+---------------+---------+
+   | Preimage        | min(d,c/2)            | 32            | 256     |
+   | resistance      |                       |               |         |
+   +-----------------+-----------------------+---------------+---------+
+   | Second-preimage | min(d,c/2)            | 32            | 256     |
+   | resistance      |                       |               |         |
+   +-----------------+-----------------------+---------------+---------+
+
+                 Table 6: Conservative ideal-model targets
+
+   The target for a 32-byte output of PH-256 is at most 128 bits for
+   collisions.  Output length does not raise the capacity-derived
+   target.  The generic theorem alone does not justify a claim of 64-bit
+   preimage security for PH-32.
+
+   For PH-256 with a 64-byte output, the checked ideal forward/inverse
+   transcript model gives a conservative collision and covered second-
+   preimage success bound
+
+   Q*(Q+1)*2^512 / (2^1024-Q+1)
+
+   and the covered fixed-target preimage success bound is
+
+   (Q*(Q+1)+Q)*2^512 / (2^1024-Q+1)
+
+   At Q <= 2^254 these bounds are at most 1/8.  The real-to-ideal
+   transfer additionally requires an assumed upper bound on the actual
+   monitor distinguishing advantage; for advantage at most 1/8 the
+   covered success is at most 1/4.  That hypothesis has not been
+   established for PH-256.  These are query model statements, not
+   verified concrete work factors.
+
+7.2.  Machine-checked results and evidence
+
+    +================================+=============+==================+
+    | Property                       | PH-32       | PH-256           |
+    +================================+=============+==================+
+    | Permutation bijective, padding | Proven      | Proven           |
+    | injective, sponge structure    |             |                  |
+    +--------------------------------+-------------+------------------+
+    | Four-round differential /      | >=40 / >=38 | Separate checked |
+    | linear model weight            |             | window           |
+    |                                |             | certificates     |
+    +--------------------------------+-------------+------------------+
+    | 44-round differential model    | >=440       | >=220            |
+    | weight                         |             |                  |
+    +--------------------------------+-------------+------------------+
+    | 44-round linear model weight   | >=418       | Local signed     |
+    |                                |             | bounds and exact |
+    |                                |             | composition      |
+    +--------------------------------+-------------+------------------+
+    | Arbitrary-round actual         | Open        | Open             |
+    | aggregate hull bound           |             |                  |
+    | sufficient for target          |             |                  |
+    +--------------------------------+-------------+------------------+
+    | Scalar and optimized           | Tested      | Tested           |
+    | implementation conformance     |             |                  |
+    +--------------------------------+-------------+------------------+
+    | Actual cryptographic bit       | Not         | Not established  |
+    | security                       | established |                  |
+    +--------------------------------+-------------+------------------+
+
+                   Table 7: Scope of fixed-design results
+
+   The PH-32 and PH-256 proofs include exact local differential counts
+   and signed linear composition, not products of independent round
+   probabilities.  A realized PH-32 differential trace has probability
+   at least 2^-128 for a uniform base state, even when the model weight
+   exceeds 128.  Consequently summing model weights does not prove a
+   full-permutation probability or a bit-security claim.  PH-256's
+   structural word refinement is a Lean-to-Lean theorem; the independent
+   Rust and NEON implementations are tested, not formally compiler
+   verified.
+
+   The principal fixed-design proof audit checked 74 named theorems
+   using the standard Lean logical axiom allowlist.  Other proofs and
+   numerical experiments have their own stated scope and assumptions.
+   For precise theorem statements, certificates, reproducibility and
+   experimental limitations, see Appendix D and Appendix C.
+
+7.3.  Performance
+
+   On Apple M1 Max, one thread, 1 MiB input and 64-byte output, the
+   measured PH-32 throughput was 9.5 MB/s and PH-256 57.3 MB/s (ARM64
+   NEON) or 36.3 MB/s (scalar reference).  Portable Rust SHAKE256 and
+   OpenSSL SHAKE256 reached 607.9 and 893.1 MB/s respectively on the
+   same benchmark.  PH-256's internal state is 128 bytes, versus
+   SHAKE256's 200 bytes; that is not a proportional reduction in process
+   memory.  The repository [REPO] contains methodology and reproducible
+   measurements.  Performance is not security evidence.
+
+8.  Security Considerations
+
+   Neither PH-32 nor PH-256 has an established security strength.  They
+   MUST NOT be used to protect data, sign software, derive secrets or
+   replace standardized hash functions.  PH-32's small capacity is
+   intentional for educational analysis.
+
+   The capacity, output size and ideal-permutation model define generic
+   targets, not properties of the actual fixed permutations.  Model
+   trail bounds, structural correctness and the absence of a collision
+   in a tested subset do not establish resistance against arbitrary
+   feasible attackers.  The covered uniform-target candidate-range
+   result also does not cover arbitrary computation.  Independent
+   cryptanalysis, implementation review and justified concrete-security
+   assumptions remain necessary.  Quantum security is not claimed.
+
+9.  IANA Considerations
+
+   This document has no IANA actions.
+
+10.  References
+
+10.1.  Normative References
+
+   [RFC2119]  Bradner, S., "Key words for use in RFCs to Indicate
+              Requirement Levels", BCP 14, RFC 2119,
+              DOI 10.17487/RFC2119, March 1997,
+              <https://www.rfc-editor.org/rfc/rfc2119>.
+
+   [RFC8174]  Leiba, B., "Ambiguity of Uppercase vs Lowercase in RFC
+              2119 Key Words", BCP 14, RFC 8174, DOI 10.17487/RFC8174,
+              May 2017, <https://www.rfc-editor.org/rfc/rfc8174>.
+
+10.2.  Informative References
+
+   [DAEMEN95] Daemen, J., "Cipher and hash function design: strategies
+              based on linear and differential cryptanalysis", PhD
+              thesis KU Leuven, 1995.
+
+   [FIPS202]  National Institute of Standards and Technology, "SHA-3
+              Standard: Permutation-Based Hash and Extendable-Output
+              Functions", FIPS 202, August 2015,
+              <https://doi.org/10.6028/NIST.FIPS.202>.
+
+   [KK25]     Kriepke, B. and G. Kyureghyan, "There are siblings of chi
+              which are permutations for n even", arXiv 2509.24839,
+              2025, <https://arxiv.org/abs/2509.24839>.
+
+   [LEAN4]    de Moura, L. and S. Ullrich, "The Lean 4 Theorem Prover
+              and Programming Language", CADE 2021, LNCS 12699, 2021.
+
+   [LRAT]     Cruz-Filipe, L., Heule, M. J. H., Jr., W. A. H., Kaufmann,
+              M., and P. Schneider-Kamp, "Efficient Certified RAT
+              Verification", CADE 2017, LNCS 10395, 2017.
+
+   [MATSUI94] Matsui, M., "On Correlation Between the Order of S-boxes
+              and the Strength of DES", EUROCRYPT 1994, LNCS 950, 1994.
+
+   [MOUHA11]  Mouha, N., Wang, Q., Gu, D., and B. Preneel, "Differential
+              and Linear Cryptanalysis Using Mixed-Integer Linear
+              Programming", Inscrypt 2011, LNCS 7537, 2011.
+
+   [MS91]     Meier, W. and O. Staffelbach, "Analysis of pseudo random
+              sequences generated by cellular automata", EUROCRYPT 1991,
+              1991.
+
+   [REPO]     Steele, O., "PheroHash source repository", 2026,
+              <https://github.com/OR13/pherohash>.
+
+   [SINZ05]   Sinz, C., "Towards an Optimal CNF Encoding of Boolean
+              Cardinality Constraints", CP 2005, LNCS 3709, 2005.
+
+   [SPONGE]   Bertoni, G., Daemen, J., Peeters, M., and G. V. Assche,
+              "Cryptographic sponge functions", 2011,
+              <https://keccak.team/files/CSF-0.1.pdf>.
+
+   [SPONGE-INDIFF]
+              Bertoni, G., Daemen, J., Peeters, M., and G. V. Assche,
+              "On the Indifferentiability of the Sponge Construction",
+              EUROCRYPT 2008, LNCS 4965, 2008.
+
+Appendix A.  Test Vectors
+
+   Byte strings are written in hexadecimal, first byte first.  A message
+   of bytes 00..NN contains all consecutive byte values from 00 through
+   NN inclusive.  Quoted "abc" denotes the three ASCII bytes 61 62 63.
+   Output lengths are in bytes.
+
+A.1.  PH-32
+
+   Rows in the permutation vector are 16-bit words written as four
+   hexadecimal digits, in increasing row order.
+
+   The permutation applied to the all-zero state, rows S[0] to S[7]:
+
+   08ba b83c 4ca9 7596 566e e74a fe90 76e3
+
+   Hash outputs (message, output length in bytes, output):
+
+   empty message, 32:
+     9958e9dd247a918b0c62149c791936036d81aff07915586605a8d8c4c7e0a951
+   "abc", 16:
+     4442821a6c9efc809c8d5ef6dddf59d2
+   bytes 00..06, 16:
+     d4127b471d34e7c9a33e278bdfe522d0
+   bytes 00..07, 16:
+     57a198fd41ab2740183b1492f715c48e
+   bytes 00..3f, 16:
+     c2479ef3e6cb977feded1e412eca5674
+
+A.2.  PH-256
+
+   Hash outputs (message, output length in bytes, output):
+
+   empty message, 32:
+     0996c6410e5614584840efb06e8bb731f35a79d62833516e30f7ed210db112ca
+   "abc", 32:
+     57d52731058798f3b90973da25d7d69796e0cb86376245854aa8862f0c41d36c
+   bytes 00..3e, 32:
+     9a965e837d76553164a58175b2912aafc95a61d75da8471af87e94d251f99217
+   bytes 00..3f, 32:
+     f218174da01750dfae6bd2e5e0310e9bbf12861332f10c6757843f599b478013
+   bytes 00..40, 80:
+     bea558f349698f5a093cb96c3c08ea0b41046de229ac9d1fb7cffe11b8c7d90b
+     911782ec27bf7bb797363d4bba7413318b28a5b6a4b8bf9cb4ac22227f0d3308
+     2a79519b63a0ff8653ce7d1322a2d362
+
+   The Rust and Lean reference implementations reproduce the named
+   instance vectors.  ARM64 NEON is checked against PH-256's scalar
+   reference.  The independent draft checker parses the parameter tables
+   and validates the vector commitments against both designs.
+
+Appendix B.  The Design in Text Form
+
+   The following are the machine-readable versions of the same parameter
+   tables.  Rounds, drift phase and state dimensions are as in Section 3
+   and Section 5.
+
+B.1.  PH-32
+
+   The tools read a design as one line.  Moves are a.b; ; separates the
+   8 entries of a list and , the moves of one entry; a hunt is p/q/m/o/
+   n; jump is J.
+
+   geo=4x4
+   jump=6
+   leak=-2.0,1.0;1.-1,-1.1;-2.-2,1.-1;-2.1,0.0;0.0,-2.1;1.1,-1.0;
+        0.1,-2.-1;-1.-1,0.-2
+   ldrift=0.0;0.0;0.0;0.0;0.0;0.0;0.0;0.1
+   spread=1.1,-2.-1;-1.-2,1.-2;1.-2,0.-1;-2.-2,-1.1;-2.0,1.0;
+          -2.1,-2.0;1.1,0.-1;0.-2,-1.1
+   sdrift=0.0;0.1;0.0;0.0;0.0;0.0;0.0;0.0
+   hunt=7/0/0.0/1/-2.-1;1/2/0.-1/3/-1.-1;5/6/0.-1/7/-1.0;
+        4/5/1.1/6/0.-2
+
+   Join fields with a single space.  Concatenate indented continuations
+   to the preceding field without whitespace (the file designs/ph-32.txt
+   in [REPO]).
+
+B.2.  PH-256
+
+   The 16-entry lists use the same syntax; chem=16 identifies the number
+   of chemicals.  Join fields with a single space and concatenate
+   indented continuations without whitespace to obtain the file designs/
+   ph-256.txt.
+
+   geo=8x8
+   chem=16
+   jump=15
+   leak=4.1,3.2;3.-3,4.3;0.-1,-3.1;-2.3,-2.1;-1.1,4.-3;-3.3,1.-1;
+     3.0,-3.0;-2.3,1.-1;4.1,4.-2;-1.1,1.3;0.-2,3.-3;-2.2,-1.-1;
+     3.0,-3.0;0.0,-1.-3;4.0,2.3;-3.4,-2.0
+   ldrift=0.0;0.0;0.0;0.0;0.0;0.0;0.0;0.0;0.0;0.0;0.0;0.0;0.0;0.0;
+     0.0;0.1
+   spread=4.-3,-2.3;-3.2,4.4;-3.-3,3.0;3.0,-3.1;0.-2,2.-3;-1.-2,1.1;
+     1.-3,0.1;0.3,-3.-1;0.4,0.3;2.3,3.3;-1.-2,2.4;-1.3,3.4;-2.3,-2.4;
+     4.2,-2.0;-3.4,1.-1;3.0,0.4
+   sdrift=0.0;0.1;0.0;0.0;0.0;0.0;0.0;0.0;0.0;0.0;0.0;0.0;0.0;0.0;
+     0.0;0.0
+   hunt=2/14/-3.4/9/0.4;15/8/-2.1/3/3.-2;12/10/-1.-3/15/4.2;
+     12/5/-3.1/14/-2.0;13/0/4.3/3/4.4;3/4/-2.0/1/0.0;11/5/3.-2/0/1.1;
+     9/7/0.-3/10/-3.-3
+
+Appendix C.  Detailed PH-256 Results
+
+   The following proof record concerns PH-256 only.  Its statements
+   retain their specific assumptions and restricted domains; they do not
+   establish the actual security target.
 
    *Kernel-checked React injectivity and word refinement.* The
    16-chemical React rule now has a proof independent of native
@@ -1006,237 +1533,18 @@ Table of Contents
    probabilities, multi-round differential or linear hull bounds, the
    solver encoding, or the 256-bit security target.
 
-   The parameters specified by this document are:
+Appendix D.  Detailed PH-32 Results
 
-              +====================+========================+
-              | Parameter          | PH-32                  |
-              +====================+========================+
-              | Grid               | 4 by 4 torus, 16 cells |
-              +--------------------+------------------------+
-              | Chemicals per cell | 8                      |
-              +--------------------+------------------------+
-              | State              | 128 bits               |
-              +--------------------+------------------------+
-              | Rounds             | 44                     |
-              +--------------------+------------------------+
-              | Rate               | 64 bits (8 bytes)      |
-              +--------------------+------------------------+
-              | Capacity           | 64 bits                |
-              +--------------------+------------------------+
-              | Target strength    | 32 bits, not confirmed |
-              +--------------------+------------------------+
-              | Move tables        | Section 5.6            |
-              +--------------------+------------------------+
-
-               Table 1: The instance defined by this document
-
-   Two rules keep instances apart:
-
-   1.  Results in this document concern PH-32 unless explicitly marked
-       as results about PH-256.
-
-   2.  A result about one instance does not establish the corresponding
-       result for another.  Each has its own parameters and evidence.
-
-   In the rest of this document, "the permutation" and "the hash" mean
-   those of PH-32.
-
-4.  State
-
-   The state S is eight 16-bit words S[0] to S[7], 128 bits in total: 16
-   cells of 8 chemicals each.
-
-5.  The Permutation
-
-   The permutation P applies 44 rounds, numbered r = 0 to 43.  Round r
-   applies five steps in order: react, hunt, leak, spread and add
-   constant.
-
-5.1.  React
-
-   Inside every cell, the 8 chemicals form a ring, and kappa is applied
-   to it.  For a ring of bits x_0, ..., x_7 (indices modulo 8), kappa
-   produces:
-
-   y_j = x_j XOR ((NOT x_{j+1}) AND x_{j+2})
-             XOR ((NOT x_{j+1}) AND (NOT x_{j+3}) AND x_{j+4})
-
-   Because row i holds chemical i of every cell, all 16 cells are
-   processed at once.  The new rows S' are computed from the old rows S
-   (the update is not done in place):
-
-   for i = 0 to 7:
-       S'[i] = S[i] XOR (NOT S[i+1] AND S[i+2])
-                    XOR (NOT S[i+1] AND NOT S[i+3] AND S[i+4])
-
-   React is the only step that mixes the chemicals of a cell with degree
-   3.
-
-5.2.  Hunt
-
-   For each hunt (p, q, m, o, n) of Table 3, in order:
-
-   S[p] = S[p] XOR (MOVE(S[q], m) AND NOT MOVE(S[o], n))
-
-   A "predator" chemical q reaches the "prey" chemical p of another cell
-   unless a third chemical o is present.
-
-5.3.  Leak
-
-   For k = 0 to 7, in order, with src = S[k] read at the start of step
-   k:
-
-   S[(k + J) mod 8] = S[(k + J) mod 8]
-       XOR (XOR over m in LEAK[k] of MOVE(src, m + r * LD[k]))
-
-   Chemical k leaks into chemical k + J of other cells.
-
-5.4.  Spread
-
-   For i = 0 to 7, with x = S[i] read at the start of step i:
-
-   S[i] = S[i] XOR (XOR over m in SPREAD[i] of MOVE(x, m + r * SD[i]))
-
-   Every chemical spreads to other cells along its own trails.
-
-   The drifts LD and SD make the moves change from round to round.
-   Since moves are taken modulo 4, the leak and spread of round r depend
-   only on r mod 4.
-
-5.5.  Add Constant
-
-   For each row i, S[i] = S[i] XOR RC[r][i].
-
-   The constants come from a 64-bit Galois linear feedback shift
-   register with the primitive feedback polynomial z^64 + z^4 + z^3 + z
-   + 1.  Its state L starts at 0x6A09E667F3BCC908, the first 64 bits of
-   the fractional part of the square root of 2.  One clock is:
-
- CLOCK(L) = ((L << 1) mod 2^64) XOR (0x1B if bit 63 of L is set, else 0)
-
-   For r = 0 to 43 and then i = 0 to 7, clock the register 64 times and
-   set RC[r][i] to the low 16 bits of L.
-
-5.6.  Parameters
-
-   Moves are written (a, b).
-
-   The leak offset is J = 6.
-
-      +===+========================+=======+================+=======+
-      | k | LEAK[k] (into row k+6) | LD[k] | SPREAD[k]      | SD[k] |
-      +===+========================+=======+================+=======+
-      | 0 | (-2,0) (1,0)           | (0,0) | (1,1) (-2,-1)  | (0,0) |
-      +---+------------------------+-------+----------------+-------+
-      | 1 | (1,-1) (-1,1)          | (0,0) | (-1,-2) (1,-2) | (0,1) |
-      +---+------------------------+-------+----------------+-------+
-      | 2 | (-2,-2) (1,-1)         | (0,0) | (1,-2) (0,-1)  | (0,0) |
-      +---+------------------------+-------+----------------+-------+
-      | 3 | (-2,1) (0,0)           | (0,0) | (-2,-2) (-1,1) | (0,0) |
-      +---+------------------------+-------+----------------+-------+
-      | 4 | (0,0) (-2,1)           | (0,0) | (-2,0) (1,0)   | (0,0) |
-      +---+------------------------+-------+----------------+-------+
-      | 5 | (1,1) (-1,0)           | (0,0) | (-2,1) (-2,0)  | (0,0) |
-      +---+------------------------+-------+----------------+-------+
-      | 6 | (0,1) (-2,-1)          | (0,0) | (1,1) (0,-1)   | (0,0) |
-      +---+------------------------+-------+----------------+-------+
-      | 7 | (-1,-1) (0,-2)         | (0,1) | (0,-2) (-1,1)  | (0,0) |
-      +---+------------------------+-------+----------------+-------+
-
-                   Table 2: Leak, spread and drift moves
-
-           +========+============+========+=========+=========+
-           | prey p | predator q | move m | other o | move n  |
-           +========+============+========+=========+=========+
-           | 7      | 0          | (0,0)  | 1       | (-2,-1) |
-           +--------+------------+--------+---------+---------+
-           | 1      | 2          | (0,-1) | 3       | (-1,-1) |
-           +--------+------------+--------+---------+---------+
-           | 5      | 6          | (0,-1) | 7       | (-1,0)  |
-           +--------+------------+--------+---------+---------+
-           | 4      | 5          | (1,1)  | 6       | (0,-2)  |
-           +--------+------------+--------+---------+---------+
-
-                  Table 3: Hunts, applied in this order
-
-   Appendix B gives the same parameters in the one-line form that the
-   tools read.
-
-5.7.  Invertibility
-
-   Each step is invertible, so P is a permutation of the 128-bit state.
-   This is proven in Lean for the reference model, with an explicit
-   inverse permuteInv: permuteInv(P(S)) = S and P(permuteInv(S)) = S for
-   every state.  The reasons, step by step:
-
-   *  kappa is a bijection on a ring of 8 bits, because 8 is not a
-      multiple of 6 [KK25].
-
-   *  A hunt changes row p by a function of rows q and o, neither equal
-      to p.
-
-   *  A leak step changes one row by a function of a different row.
-
-   *  A spread multiplies a row, as an element of the group algebra of
-      the torus over GF(2), by u = 1 + (sum of the moves).  Every
-      SPREAD[i] has an even number of distinct nonzero moves in every
-      round, so u has an odd number of terms and u^4 = 1: applying the
-      spread three more times undoes it.
-
-6.  Sponge Construction
-
-   PheroHash uses the sponge construction [SPONGE] with:
-
-   *  rate R = 8 bytes, held in rows S[0] to S[3];
-
-   *  capacity 64 bits, held in rows S[4] to S[7].
-
-   Byte p of the rate, for 0 <= p < 8, is bits 8 (p mod 2) to 8 (p mod
-   2) + 7 of row S[floor(p / 2)], so bytes map onto rows in little-
-   endian order.
-
-6.1.  Padding
-
-   Given a message M of any length in bytes and a domain byte D with 0 <
-   D < 0x80, padding appends D, then zero bytes, then sets the most
-   significant bit of the last byte, so that the padded length is the
-   smallest positive multiple of R greater than len(M):
-
-   q = R - (len(M) mod R)
-   if q = 1:
-       pad(M) = M || (D XOR 0x80)
-   else:
-       pad(M) = M || D || 0x00 * (q - 2) || 0x80
-
-   This is the multi-rate padding with a domain-separation suffix used
-   by SHAKE [FIPS202].
-
-6.2.  Absorbing and Squeezing
-
-   PheroHash(M, L):
-       S = 0 (all rows zero)
-       for each 8-byte block B of pad(M), with D = 0x1F:
-           XOR B into the rate of S
-           S = P(S)
-       Z = empty
-       loop:
-           Z = Z || the 8 rate bytes of S
-           if len(Z) >= L: return the first L bytes of Z
-           S = P(S)
-
-   The output for a shorter L is a prefix of the output for a longer
-   one.  Other domain bytes are reserved.
-
-7.  Security Claims
+D.1.  Security Properties
 
    This section separates proven results, open obligations and
    experimental evidence.  The results concern PH-32 and do not
    establish security for another instance.
 
-7.1.  Proven
+D.1.1.  Proven
 
-   Each of these is a Lean theorem (Section 8.3), or a solver proof that
-   Lean checked (Section 8.2).
+   Each of these is a Lean theorem (Appendix D.2.3), or a solver proof
+   that Lean checked (Appendix D.2.2).
 
      +=====+========================================================+
      | #   | Statement                                              |
@@ -1331,9 +1639,9 @@ Table of Contents
      |     | uniformly chosen base state.                           |
      +-----+--------------------------------------------------------+
 
-                        Table 4: Proven for PH-32
+                        Table 8: Proven for PH-32
 
-7.2.  Open Obligations and Assumptions
+D.1.2.  Open Obligations and Assumptions
 
    The model bounds do not imply attack complexity.  The following
    obligations must be met before making such claims.
@@ -1366,13 +1674,13 @@ Table of Contents
     |    | intermediate trails.  | proven (P16).  Strong multi-round  |
     |    |                       | aggregate bounds remain open.      |
     +----+-----------------------+------------------------------------+
-    | A4 | The permutation       | The generic sponge bound           |
-    |    | behaves like one      | [SPONGE-INDIFF]: about 2^32 work   |
-    |    | chosen at random, as  | for a collision and 2^64 for a     |
-    |    | far as the sponge is  | preimage.  With P5, a collision of |
-    |    | concerned.            | states needs an inner collision;   |
-    |    |                       | that an inner collision costs 2^32 |
-    |    |                       | is this assumption.                |
+    | A4 | The permutation       | The generic ideal-permutation      |
+    |    | behaves like one      | sponge guarantee [SPONGE-INDIFF]   |
+    |    | chosen at random, as  | applies at the capacity/2 scale    |
+    |    | far as the sponge is  | (32 bits), subject to output       |
+    |    | concerned.            | length.  It does not establish a   |
+    |    |                       | 64-bit preimage work factor, or a  |
+    |    |                       | bound for this fixed permutation.  |
     +----+-----------------------+------------------------------------+
     | A5 | The Lean kernel,      | Every proven statement.            |
     |    | Lean's compiler (used |                                    |
@@ -1382,11 +1690,11 @@ Table of Contents
     |    | ran on are correct.   |                                    |
     +----+-----------------------+------------------------------------+
 
-                 Table 5: Open obligations and assumptions
+                 Table 9: Open obligations and assumptions
 
-7.3.  Only Tested
+D.1.3.  Only Tested
 
-   These rest on experiments (Section 9).  An experiment that finds
+   These rest on experiments (Appendix D.3).  An experiment that finds
    nothing shows only that it found nothing.
 
      +====+=========================================================+
@@ -1407,9 +1715,9 @@ Table of Contents
      |    | to 1/2 when one input bit flips.                        |
      +----+---------------------------------------------------------+
 
-                       Table 6: Tested, not proven
+                       Table 10: Tested, not proven
 
-7.4.  Not Claimed
+D.1.4.  Not Claimed
 
    *  That PH-32 achieves its collision or preimage resistance targets.
       The verified properties do not establish those targets.
@@ -1419,14 +1727,14 @@ Table of Contents
    *  Anything about attacks outside the lists above: algebraic attacks
       beyond P7 to P9 and T1 (P8 covers only what the division property
       finds), rebound and other attacks that start in the middle,
-      invariant subspaces, and attacks not yet known.  Section 10 lists
-      the most likely ones.
+      invariant subspaces, and attacks not yet known.  Appendix D.4
+      lists the most likely ones.
 
    *  Anything about another instance of PheroHash.
 
-8.  What Has Been Proven
+D.2.  What Has Been Proven
 
-8.1.  The Argument
+D.2.1.  The Argument
 
    The strongest statement proven about PH-32 is:
 
@@ -1459,7 +1767,7 @@ Table of Contents
    weights nor the round-count margin establish the 32-bit security
    target.
 
-8.2.  How It Is Proven
+D.2.2.  How It Is Proven
 
    1.  *A model.* The permutation is replaced by a simpler one in which
        every active part has a fixed cost:
@@ -1475,7 +1783,7 @@ Table of Contents
           bit is; each active AND costs 1 bit (differential) or 2 bits
           (linear).  Two gates of different hunts that read the same
           state bit can be tied, and a tied pair is charged as one gate
-          (Section 8.4).
+          (Appendix D.2.4).
 
        *  Leak, spread and constants are exact (they are linear, or do
           not affect differences).
@@ -1526,7 +1834,7 @@ Table of Contents
      | at least 12 bits            |              |                 |
      +-----------------------------+--------------+-----------------+
 
-                     Table 7: Certificates for PH-32
+                     Table 11: Certificates for PH-32
 
    The 4-round bounds carry the argument; the 2-round and 3-round bounds
    are separate results.  When searching for a bound, the tool adds
@@ -1537,9 +1845,9 @@ Table of Contents
 
    None of the six bounds rests on its certificate: each is also a Lean
    theorem stated directly about Lean's definition of a trail
-   (Section 8.3).
+   (Appendix D.2.3).
 
-8.3.  Other Lean Theorems
+D.2.3.  Other Lean Theorems
 
    Twenty-eight more statements about PH-32 are Lean theorems:
 
@@ -1708,12 +2016,12 @@ Table of Contents
     | 1/2 (2 bits)                     |                              |
     +----------------------------------+------------------------------+
 
-                     Table 8: Lean theorems about PH-32
+                    Table 12: Lean theorems about PH-32
 
    Most of these use a SAT solver (bv_decide) or compiled evaluation
    (native_decide) inside Lean; the round-count arithmetic does not.
 
-8.4.  What Is Not Proven
+D.2.4.  What Is Not Proven
 
    *  *Tied hunt gates.* Gates of one hunt read different state bits, so
       their costs add.  The third and fourth hunts both read row 6, and
@@ -1725,8 +2033,8 @@ Table of Contents
 
       The certified model allows for this.  A tied pair is charged as
       one gate: 1 bit for differences, 2 bits for masks.  All the bounds
-      of Section 8.2 are for this model, and the bounds are the same as
-      when every gate was charged separately.
+      of Appendix D.2.2 are for this model, and the bounds are the same
+      as when every gate was charged separately.
 
       For differences the rule is now a Lean theorem (follows_iff,
       fixed_count): a Hunt step the model allows is followed by exactly
@@ -1815,7 +2123,7 @@ Table of Contents
       proofs assume independent round keys, which a permutation without
       a key does not have.  A3 remains an open obligation.  The measured
       2-round and 3-round differentials matched their best trails
-      (Section 9).
+      (Appendix D.3).
 
    *  *Algebraic attacks.* Only an upper bound on the algebraic degree
       is proven: at most 12 after one round and 108 after two
@@ -1830,15 +2138,15 @@ Table of Contents
       lower bound on the degree, which is what would rule zero sums out,
       is not proven, and no direct way to prove one for a 128-bit
       permutation is known to the author.  Zero sums were observed on up
-      to 4 rounds (Section 9).  The division property, the usual way to
-      find zero sums, finds none on 7 or more rounds (Section 8.3:
+      to 4 rounds (Appendix D.3).  The division property, the usual way
+      to find zero sums, finds none on 7 or more rounds (Appendix D.2.3:
       integral_seven); that is a limit of the method, and other ways to
       find zero sums are not covered.
 
    *  *Symmetry.* Without constants, every step commutes with moving all
       cells by the same amount.  The round constants are what break
       this: no constant is left unchanged by any nonzero move
-      (Section 8.3).  No theorem excludes weaker invariants.
+      (Appendix D.2.3).  No theorem excludes weaker invariants.
 
    *  *The sponge.* Two facts are Lean theorems, whatever the
       permutation is: padding is one-to-one (pad_injective), and two
@@ -1851,9 +2159,9 @@ Table of Contents
       behaves like one.  The theorems cover absorbing, not collisions in
       the squeezed output alone.  Attacks that start in the middle of
       the permutation are covered only by the margin in the round count
-      (Section 10).
+      (Appendix D.4).
 
-9.  Evidence From Experiments
+D.3.  Evidence From Experiments
 
    Nothing in this section is proven.  These are experiments on PH-32
    with the rounds cut down to the first n of its 44, using the real
@@ -1898,9 +2206,9 @@ Table of Contents
    | messages          |                                               |
    +-------------------+-----------------------------------------------+
 
-                                  Table 9
+                                  Table 13
 
-   What this adds to Section 8:
+   What this adds to Appendix D.2:
 
    *  *The model held.* No real trail was lighter than the model says.
       The experiments start at round 0, where the lightest model trails
@@ -1920,19 +2228,19 @@ Table of Contents
       excluded.
 
    *  *Zero sums reach the furthest,* 4 of the 44 rounds, and all 4 are
-      proven from the middle (Section 8.3: inside_out, with sets of
+      proven from the middle (Appendix D.2.3: inside_out, with sets of
       2^42).  Measured, the outputs side vanishes much sooner: varying
       the bits of row 3 and then row 5, the outputs two rounds forward
       summed to zero for every set of 2^15 to 2^26 middle states tried,
       while the inputs two rounds back did not sum to zero for any set
       up to 2^26.  No lower bound on the algebraic degree is proven, so
       this is not a limit; the division property finds nothing on 7 or
-      more rounds (Section 8.3).
+      more rounds (Appendix D.2.3).
 
    *  *The generic attack is unchanged.* A collision costs about 2^32
       calls at any number of rounds, because the capacity is 64 bits.
 
-10.  Paths of Attack
+D.4.  Paths of Attack
 
    This section is for anyone trying to break PH-32, and attacks are
    welcome.  It is meant to provide a research target distinct from
@@ -1983,7 +2291,7 @@ Table of Contents
    |              | grid (P6).               |                         |
    +--------------+--------------------------+-------------------------+
 
-                    Table 10: Routes of attack on PH-32
+                    Table 14: Routes of attack on PH-32
 
    Features of the design an attacker may use:
 
@@ -2028,146 +2336,17 @@ Table of Contents
       and the Lean model lean/PheroHash/Spec.lean;
 
    *  rust/examples/attack.rs for the reduced-round experiments of
-      Section 9, and rust/src/eco.rs with rust/examples/eco.rs for the
-      trail model and its SAT encoding, which takes any number of rounds
-      and any start round;
+      Appendix D.3, and rust/src/eco.rs with rust/examples/eco.rs for
+      the trail model and its SAT encoding, which takes any number of
+      rounds and any start round;
 
    *  lean/PheroHash/Degree.lean and lean/PheroHash/InsideOut.lean for
       the degree rules, forwards and backwards.
 
-   Any result that beats a row of Table 10 is worth reporting to the
+   Any result that beats a row of Table 14 is worth reporting to the
    author, including results on reduced rounds.
 
-11.  Security Considerations
-
-   PH-32 is a research object.  It has had no outside cryptanalysis and
-   MUST NOT be used to protect data.  It was designed from scratch to
-   permit cryptanalysis research without targeting deployed algorithms.
-   An attack on this construction does not by itself establish a
-   weakness in a deployed algorithm; general cryptanalytic techniques
-   may nevertheless transfer.
-
-   The 64-bit capacity limits collision resistance to 32 bits and
-   preimage resistance to 64 bits even if the permutation were ideal; a
-   collision can be found by brute force on a laptop.  That is intended:
-   the function is small so that its permutation can be tested
-   exhaustively in places and proven thoroughly.  The proven statements
-   are those of Section 7 and Section 8 and nothing more; Section 9 is
-   evidence only.  They concern single trails, are not a proof of
-   security, and apply to this instance only.  Section 10 lists where an
-   attack is most likely to succeed.
-
-12.  IANA Considerations
-
-   This document has no IANA actions.
-
-13.  References
-
-13.1.  Normative References
-
-   [RFC2119]  Bradner, S., "Key words for use in RFCs to Indicate
-              Requirement Levels", BCP 14, RFC 2119,
-              DOI 10.17487/RFC2119, March 1997,
-              <https://www.rfc-editor.org/rfc/rfc2119>.
-
-   [RFC8174]  Leiba, B., "Ambiguity of Uppercase vs Lowercase in RFC
-              2119 Key Words", BCP 14, RFC 8174, DOI 10.17487/RFC8174,
-              May 2017, <https://www.rfc-editor.org/rfc/rfc8174>.
-
-13.2.  Informative References
-
-   [DAEMEN95] Daemen, J., "Cipher and hash function design: strategies
-              based on linear and differential cryptanalysis", PhD
-              thesis KU Leuven, 1995.
-
-   [FIPS202]  National Institute of Standards and Technology, "SHA-3
-              Standard: Permutation-Based Hash and Extendable-Output
-              Functions", FIPS 202, August 2015,
-              <https://doi.org/10.6028/NIST.FIPS.202>.
-
-   [KK25]     Kriepke, B. and G. Kyureghyan, "There are siblings of chi
-              which are permutations for n even", arXiv 2509.24839,
-              2025, <https://arxiv.org/abs/2509.24839>.
-
-   [LEAN4]    de Moura, L. and S. Ullrich, "The Lean 4 Theorem Prover
-              and Programming Language", CADE 2021, LNCS 12699, 2021.
-
-   [LRAT]     Cruz-Filipe, L., Heule, M. J. H., Jr., W. A. H., Kaufmann,
-              M., and P. Schneider-Kamp, "Efficient Certified RAT
-              Verification", CADE 2017, LNCS 10395, 2017.
-
-   [MATSUI94] Matsui, M., "On Correlation Between the Order of S-boxes
-              and the Strength of DES", EUROCRYPT 1994, LNCS 950, 1994.
-
-   [MOUHA11]  Mouha, N., Wang, Q., Gu, D., and B. Preneel, "Differential
-              and Linear Cryptanalysis Using Mixed-Integer Linear
-              Programming", Inscrypt 2011, LNCS 7537, 2011.
-
-   [MS91]     Meier, W. and O. Staffelbach, "Analysis of pseudo random
-              sequences generated by cellular automata", EUROCRYPT 1991,
-              1991.
-
-   [REPO]     Steele, O., "PheroHash source repository", 2026,
-              <https://github.com/OR13/pherohash>.
-
-   [SINZ05]   Sinz, C., "Towards an Optimal CNF Encoding of Boolean
-              Cardinality Constraints", CP 2005, LNCS 3709, 2005.
-
-   [SPONGE]   Bertoni, G., Daemen, J., Peeters, M., and G. V. Assche,
-              "Cryptographic sponge functions", 2011,
-              <https://keccak.team/files/CSF-0.1.pdf>.
-
-   [SPONGE-INDIFF]
-              Bertoni, G., Daemen, J., Peeters, M., and G. V. Assche,
-              "On the Indifferentiability of the Sponge Construction",
-              EUROCRYPT 2008, LNCS 4965, 2008.
-
-Appendix A.  Test Vectors
-
-   Rows are written as 4 hexadecimal digits; byte strings as
-   hexadecimal, first byte first.
-
-   The permutation applied to the all-zero state, rows S[0] to S[7]:
-
-   08ba b83c 4ca9 7596 566e e74a fe90 76e3
-
-   Hash outputs (message, output length in bytes, output):
-
-   empty message, 32:
-     9958e9dd247a918b0c62149c791936036d81aff07915586605a8d8c4c7e0a951
-   "abc", 16:
-     4442821a6c9efc809c8d5ef6dddf59d2
-   bytes 00..06, 16:
-     d4127b471d34e7c9a33e278bdfe522d0
-   bytes 00..07, 16:
-     57a198fd41ab2740183b1492f715c48e
-   bytes 00..3f, 16:
-     c2479ef3e6cb977feded1e412eca5674
-
-   The Rust implementation and the Lean model both reproduce these
-   vectors.
-
-Appendix B.  The Design in Text Form
-
-   The tools read a design as one line.  Moves are a.b; ; separates the
-   8 entries of a list and , the moves of one entry; a hunt is p/q/m/o/
-   n; jump is J.
-
-   geo=4x4
-   jump=6
-   leak=-2.0,1.0;1.-1,-1.1;-2.-2,1.-1;-2.1,0.0;0.0,-2.1;1.1,-1.0;
-        0.1,-2.-1;-1.-1,0.-2
-   ldrift=0.0;0.0;0.0;0.0;0.0;0.0;0.0;0.1
-   spread=1.1,-2.-1;-1.-2,1.-2;1.-2,0.-1;-2.-2,-1.1;-2.0,1.0;
-          -2.1,-2.0;1.1,0.-1;0.-2,-1.1
-   sdrift=0.0;0.1;0.0;0.0;0.0;0.0;0.0;0.0
-   hunt=7/0/0.0/1/-2.-1;1/2/0.-1/3/-1.-1;5/6/0.-1/7/-1.0;
-        4/5/1.1/6/0.-2
-
-   The tools take it as a single line, with the line breaks and leading
-   spaces removed (the file designs/ph-32.txt in [REPO]).
-
-Appendix C.  Reproducing the Results
+Appendix E.  Reproducing the Results
 
    From the repository [REPO]:
 
@@ -2185,10 +2364,24 @@ Appendix C.  Reproducing the Results
 
    CNF hashes and timings are recorded in designs/ph-32-certs.tsv.
 
-   The experiments of Section 9 are run from the rust directory with
+   The experiments of Appendix D.3 are run from the rust directory with
    cargo run --release --example attack -- NAME, where NAME is
    avalanche, trail 2, trail 3, zerosum, preimage or collision. trail 3
    takes about an hour; the others take minutes.
+
+   The shared conformance checks and fixed theorem audit for both
+   instances run as follows from the repository root:
+
+   python3 tools/gen.py --check
+   python3 tools/check_draft.py
+   (cd rust && cargo test --release)
+   (cd lean && lake build PheroHash.Security.TranscriptAudit)
+   (cd bench && cargo run --release --bin vectors256)
+   python3 tools/check_ph256_vectors.py
+
+   The hosted CI also checks the PH-256 encoded formulas, restricted
+   certificates and Rust/Lean conformance test suites.  See the
+   repository for toolchain versions, memory costs and commands.
 
 Acknowledgments
 
