@@ -391,9 +391,15 @@ a satisfying extension if and only if the number of true input
 literals is at most the requested bound. The proof handles zero
 and oversized bounds, signed literals and duplicate entries; it
 both constructs a prefix-count witness and proves that a satisfying
-assignment cannot exceed the bound. The complete ordered
-Hunt/leak/spread loops, activity equality clauses and window
-composition still need to be joined with the verified counter
+assignment cannot exceed the bound. The complete PH-256 linear
+tail also has a universal satisfying-extension theorem
+(`Security/PH256LinearWitness.lean`, `linearTail_witness`).
+Every row's XOR chains read the pre-update source and destination,
+then install all outputs together, covering the self-source
+Spread case. The ordered Leak and Spread program is proven equal
+to the structural linear map. The remaining ordered Hunt loop,
+activity equality clauses and window composition still need to
+be joined with the verified linear tail and counter
 into a full semantic-to-formula proof. The refactored builders
 preserve all 24 recorded PH-32 DIMACS hashes and all checked
 PH-256 DIMACS bytes, including the regenerated certificates.

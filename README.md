@@ -117,8 +117,10 @@ Those witnesses connect to the same CNF semantics as the LRAT checker.
 The full sequential cardinality counter now has an exact iff theorem:
 a satisfying extension exists precisely when the input count is at
 most the bound, including signed or repeated literals and boundary
-cases. The complete Hunt/leak/spread loop and model windows still need
-composition. The refactoring preserved all 24 PH-32 recorded
+cases. Every ordered PH-256 Leak and Spread row update now has a
+universal satisfying extension with the exact propagated difference,
+and these compose across the complete linear tail. The Hunt loop,
+React activity equality and model windows still need composition. The refactoring preserved all 24 PH-32 recorded
 CNFs and all checked PH-256 CNFs exactly.
 
 The earlier three-round result at start zero (weight at most 45) is

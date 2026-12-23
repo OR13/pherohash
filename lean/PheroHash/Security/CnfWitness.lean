@@ -666,4 +666,54 @@ noncomputable def tiedCharge_witness (f : Cnf) (v : Assignment)
     p5.bounds,p5.sat,p5.result_valid,v5⟩
 
 
+
+def chainValue (v : Assignment) (spec : Lit × List Lit) : Bool :=
+  xorValue v (litValue v spec.1) spec.2
+
+theorem xorValue_agree (n : Nat) (v w : Assignment) (xs : List Lit) (a : Bool)
+    (hx : ∀ x ∈ xs, validLit n x) (he : agreeThrough n v w) :
+    xorValue w a xs = xorValue v a xs := by
+  unfold xorValue
+  induction xs generalizing a with
+  | nil => rfl
+  | cons x xs ih =>
+    simp only [List.foldl_cons]
+    rw [lit_agreeThrough _ _ _ _ he (hx x (by simp))]
+    exact ih _ (fun y hy => hx y (by simp [hy]))
+
+noncomputable def xorMany_witness (f : Cnf) (v : Assignment) (xs : List (Lit × List Lit))
+    (hb : bounded f) (hs : satisfied f v)
+    (hx : ∀ spec ∈ xs, validLit f.vars spec.1 ∧ ∀ l ∈ spec.2, validLit f.vars l) :
+    ManyWitness f v ((xorMany xs).run f) (xs.map (chainValue v)) := by
+  induction xs generalizing f v with
+  | nil => exact ⟨v,Nat.le_refl _,agree_refl _ _,hb,hs,by intro y hy; exact False.elim (List.not_mem_nil hy),rfl⟩
+  | cons spec rest ih =>
+    let p := xorChain_witness f v spec.1 spec.2 hb hs (hx spec (by simp)).1 (hx spec (by simp)).2
+    let r := (xorChain spec.1 spec.2).run f
+    let q := ih r.2 p.w p.bounds p.sat (fun b h =>
+      ⟨valid_mono _ _ p.monotone _ (hx b (by simp [h])).1,
+       fun l hl => valid_mono _ _ p.monotone _ ((hx b (by simp [h])).2 l hl)⟩)
+    have hshape : (xorMany (spec::rest)).run f =
+        (r.1 :: ((xorMany rest).run r.2).1, ((xorMany rest).run r.2).2) := by
+      cases spec
+      rfl
+    rw [hshape]
+    refine ⟨q.w,Nat.le_trans p.monotone q.monotone,
+      agree_trans _ _ _ _ _ p.monotone p.agreement q.agreement,
+      q.bounds,q.sat,?_,?_⟩
+    · intro y hy
+      change y ∈ r.1 :: ((xorMany rest).run r.2).1 at hy
+      rcases List.mem_cons.mp hy with rfl | hy
+      · exact valid_mono _ _ q.monotone _ p.result_valid
+      · exact q.results_valid y hy
+    · simp only [List.map_cons]
+      rw [lit_agreeThrough _ _ _ _ q.agreement p.result_valid,p.value,q.values_agree]
+      congr 1
+      apply List.map_congr_left
+      intro b h
+      unfold chainValue
+      rw [lit_agreeThrough _ _ _ _ p.agreement (hx b (by simp [h])).1,
+        xorValue_agree f.vars v p.w b.2 _ (hx b (by simp [h])).2 p.agreement]
+
+
 end PheroHash.Security.CnfWitness

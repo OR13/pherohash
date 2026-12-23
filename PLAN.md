@@ -285,9 +285,15 @@ What is left is not trusted code but assumptions, harder to prove:
       satisfying assignment has an extension iff the count of true
       signed literals (with multiplicity) is at most k. Covers zero
       and oversized k. All PH-32 hashes and PH-256 certificates unchanged.
-- [ ] Compose the ordered Hunt/leak/spread loops, React activity
-      equality, verified counter and windows into a full
-      semantic-to-CNF satisfaction theorem. Universal Rust/Lean
+- [x] Whole PH-256 linear-tail witness
+      (`Security/PH256LinearWitness.lean`, `linearTail_witness`):
+      each row's XOR chains use the pre-update source, then all outputs
+      are installed together; arbitrary existing satisfying assignments
+      extend through the ordered Leak and Spread sequence to the exact
+      structural linear difference. Checked formulas retain identical bytes.
+- [ ] Compose the ordered Hunt loop, React activity equality, verified
+      linear tail/counter and windows into a full semantic-to-CNF
+      satisfaction theorem. Universal Rust/Lean
       equivalence remains open.
 - [ ] Find a tractable strong aggregate multi-round differential and
       linear hull bound; independently review the security assumptions.

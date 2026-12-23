@@ -21,6 +21,36 @@ def srcCell (c : Nat) (m : PheroHash.General.Cell 8) : Nat :=
 
 def rowOf (s : Sym) (i : Nat) : Array Lit := s.extract (i * 64) ((i+1) * 64)
 
+/-- All outputs of a row read the same pre-step state. This is the
+historical leak/spread snapshot rule. -/
+def rowSpecs (s : Sym) (dst src : Nat) (ms : List (PheroHash.General.Cell 8)) :
+    List (Lit × List Lit) :=
+  (List.range 64).map fun c => (s[dst*64+c]!,
+    ms.map fun m => s[src*64+srcCell c m]!)
+
+def replaceRow (s : Sym) (dst : Nat) (ys : Array Lit) : Sym :=
+  (Array.range s.size).map fun i => if i/64 = dst then ys[i%64]! else s[i]!
+
+def linearRow (s : Sym) (dst src : Nat) (ms : List (PheroHash.General.Cell 8)) : Build Sym :=
+  fun f => let r := (xorMany (rowSpecs s dst src ms)).run f
+           (replaceRow s dst r.1.toArray,r.2)
+
+def leakProgram (r : Nat) : List (Nat × Nat × List (PheroHash.General.Cell 8)) :=
+  ((List.range 16).filter fun k => !(D.leak r k).isEmpty).map fun k =>
+    ((k+D.jump)%16,k,D.leak r k)
+
+def spreadProgram (r : Nat) : List (Nat × Nat × List (PheroHash.General.Cell 8)) :=
+  (List.range 16).map fun i => (i,i,D.spread r i)
+
+def linearProgram (s : Sym) : List (Nat × Nat × List (PheroHash.General.Cell 8)) → Build Sym
+  | [] => pure s
+  | (dst,src,ms)::rest => fun f =>
+    let r := (linearRow s dst src ms).run f
+    (linearProgram r.1 rest).run r.2
+
+def linearTail (s : Sym) (r : Nat) : Build Sym :=
+  linearProgram s (leakProgram r ++ spreadProgram r)
+
 def symForward (s : Sym) (r : Nat) (cost : Array Lit) : Build (Sym × Array Lit) := do
   let mut s := s
   let mut cost := cost
@@ -51,21 +81,7 @@ def symForward (s : Sym) (r : Nat) (cost : Array Lit) : Build (Sym × Array Lit)
       cost := cost.push charge
       s := s.set! (h.prey * 64 + c) (← xorLit #[s[h.prey * 64 + c]!, z])
     written := written.set! h.prey true
-  for k in [0:16] do
-    let dst := (k + D.jump) % 16
-    let ms := (D.leak r k).toArray
-    if ms.isEmpty then
-      continue
-    let src := rowOf s k
-    for c in [0:64] do
-      let xs := #[s[dst * 64 + c]!] ++ ms.map fun m => src[srcCell c m]!
-      s := s.set! (dst * 64 + c) (← xorLit xs)
-  for i in [0:16] do
-    let ms := (D.spread r i).toArray
-    let old := rowOf s i
-    for c in [0:64] do
-      let xs := #[old[c]!] ++ ms.map fun m => old[srcCell c m]!
-      s := s.set! (i * 64 + c) (← xorLit xs)
+  s ← linearTail s r
   return (s, cost)
 
 def cellInputs (s : Sym) : List (Array Lit) :=

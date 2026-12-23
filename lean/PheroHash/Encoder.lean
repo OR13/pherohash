@@ -169,6 +169,14 @@ def xorChain (acc : Lit) : List Lit → Build Lit
 def xorLit (xs : Array Lit) : Build Lit :=
   xorChain xs[0]! (xs.extract 1 xs.size).toList
 
+/-- Allocate independent XOR chains in their original order. -/
+def xorMany : List (Lit × List Lit) → Build (List Lit)
+  | [] => pure []
+  | (a,xs)::rest => do
+    let z ← xorChain a xs
+    let zs ← xorMany rest
+    return z::zs
+
 /-- A new variable that may be true only if one of `xs` is (and may always
 be false): the relaxation used for a hunt's AND. -/
 def maybe (xs : Array Lit) : Build Lit := do
