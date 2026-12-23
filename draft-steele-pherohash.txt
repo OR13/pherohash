@@ -685,6 +685,69 @@ Table of Contents
    collisions among arbitrary reachable capacities, and therefore do not
    establish a classical security level.
 
+   *Arbitrary-pair restricted capacity separation.* The module
+   PH256CapacityPair removes the zero anchor by allocating two separate
+   input states, pinning each outside its declared rate slice, requiring
+   distinctness, evaluating the two exact prefixes, and equating their
+   512 output capacity bits.  The theorem pair_formula_sat gives
+   semantic-to-CNF coverage; pair_certificate and
+   actual_pair_certificate transfer checked UNSAT certificates to
+   equality of any two inputs with equal capacity in the stated
+   restricted domains.
+
+   At one round the full row-6-plane pair query yields a SAT model,
+   verified clause by clause and independently in Rust, with two
+   distinct nonzero first blocks and a padded hash collision.  At two
+   rounds an eight-bit row-6 slice has a checked arbitrary-pair UNSAT
+   certificate.  For the 44-round actual permutation both same-slice and
+   cross-slice one-bit pair queries have checked UNSAT certificates.
+   The two-round arbitrary-pair query for the entire 64-bit row-6 plane
+   hit a 128 MiB proof artifact cap; no result is claimed.
+
+   The verified batch method is extended in PH256CapacityFingerprint:
+   for each lane it reads a physical 64-bit capacity row and sorts the
+   resulting values.  The theorem strictCheck_nodup verifies that an
+   adjacent-distinct check on the sorted sequence implies the original
+   sequence has no duplicates.  Equal complete capacities necessarily
+   imply equal physical rows. actual_union_certificate extends this to
+   arbitrary pairs anywhere in the union of declared input slices, not
+   just zero-anchored or within-slice comparisons.
+
+   The compiled verified checker and scalar Rust independently found
+   that all 2,097,121 states in the union of the 32 disjoint 16-bit rate
+   slices at 44 rounds have distinct physical capacity row 8 values
+   (zero included once).  This separates all 2,198,957,195,760 unordered
+   distinct pairs in that restricted union, without quadratic pair
+   enumeration.  The verified compiled checker completed in about 137
+   seconds on the local machine; the independent scalar implementation
+   in about 4 seconds.  As above, the large numerical result is a
+   reproducible execution of the verified evaluator, not a closed
+   kernel-only evaluation.  A duplicate row would not by itself be a
+   full capacity collision.  No arbitrary-domain security level follows
+   from this finite result.
+
+   *Lossless last-round capacity cut.* The final round's constants
+   cancel from a capacity comparison, and each capacity row's spread is
+   independently invertible.  The ordered jump-15 leak mixes row 0 into
+   row 15 before row 15 is used as a source.  After eliminating the
+   remaining triangular capacity-row updates, equality of the final
+   capacities is equivalent to equality of the post-Hunt capacity with
+   only the row-0 leak into row 15 applied.
+   PH256CapacityTail.capacity_tail_iff proves both directions;
+   cutPrefix_witness, cut_formula_sat, and cut_certificate transfer this
+   equivalence to the actual exact SAT query.  The original pair
+   generator is preserved; the cut generator uses the same earlier round
+   circuits and one final linear-row update instead of the full last
+   tail.
+
+   For the two-round eight-bit pair query this removes 7936 variables
+   and 31744 clauses (44032 to 36096, and 156657 to 124913).  The one-
+   round SAT pair and two-round eight-bit and 44-round cross-slice one-
+   bit UNSAT regressions pass in both modes.  The two-round whole-row-6
+   arbitrary-pair cut query still hits the 128 MiB proof cap and remains
+   inconclusive.  The reduction avoids an unnecessary circuit, but does
+   not establish a bound for unexamined inputs.
+
    *Lossless projection-query reductions.* The five witness labels may
    be permuted without changing their shared nonzero difference,
    projection or endpoint.  For states with the same retained bits, the

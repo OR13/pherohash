@@ -1896,7 +1896,68 @@ theorems have only the standard Lean logical axioms.<a href="#section-3-34" clas
 exclude matches between two arbitrary nonzero first blocks, or
 collisions among arbitrary reachable capacities, and therefore
 do not establish a classical security level.<a href="#section-3-35" class="pilcrow">¶</a></p>
-<p id="section-3-36"><strong>Lossless projection-query reductions.</strong> The five witness labels
+<p id="section-3-36"><strong>Arbitrary-pair restricted capacity separation.</strong>
+The module <code>PH256CapacityPair</code> removes the zero anchor by
+allocating two separate input states, pinning each outside its
+declared rate slice, requiring distinctness, evaluating the
+two exact prefixes, and equating their 512 output capacity bits.
+The theorem <code>pair_formula_sat</code> gives semantic-to-CNF coverage;
+<code>pair_certificate</code> and <code>actual_pair_certificate</code> transfer checked
+UNSAT certificates to equality of any two inputs with equal
+capacity in the stated restricted domains.<a href="#section-3-36" class="pilcrow">¶</a></p>
+<p id="section-3-37">At one round the full row-6-plane pair query yields a SAT model,
+verified clause by clause and independently in Rust, with two
+distinct nonzero first blocks and a padded hash collision.
+At two rounds an eight-bit row-6 slice has a checked arbitrary-pair
+UNSAT certificate. For the 44-round actual permutation both
+same-slice and cross-slice one-bit pair queries have checked
+UNSAT certificates. The two-round arbitrary-pair query for the
+entire 64-bit row-6 plane hit a 128 MiB proof artifact cap;
+no result is claimed.<a href="#section-3-37" class="pilcrow">¶</a></p>
+<p id="section-3-38">The verified batch method is extended in
+<code>PH256CapacityFingerprint</code>: for each lane it reads a physical
+64-bit capacity row and sorts the resulting values.
+The theorem <code>strictCheck_nodup</code> verifies that an adjacent-distinct
+check on the sorted sequence implies the original sequence has
+no duplicates. Equal complete capacities necessarily imply equal
+physical rows. <code>actual_union_certificate</code> extends this to
+arbitrary pairs anywhere in the union of declared input slices,
+not just zero-anchored or within-slice comparisons.<a href="#section-3-38" class="pilcrow">¶</a></p>
+<p id="section-3-39">The compiled verified checker and scalar Rust independently found
+that all 2,097,121 states in the union of the 32 disjoint 16-bit
+rate slices at 44 rounds have distinct physical capacity row 8
+values (zero included once). This separates all
+2,198,957,195,760 unordered distinct pairs in that restricted
+union, without quadratic pair enumeration. The verified compiled
+checker completed in about 137 seconds on the local machine;
+the independent scalar implementation in about 4 seconds.
+As above, the large numerical result is a reproducible execution
+of the verified evaluator, not a closed kernel-only evaluation.
+A duplicate row would not by itself be a full capacity collision.
+No arbitrary-domain security level follows from this finite result.<a href="#section-3-39" class="pilcrow">¶</a></p>
+<p id="section-3-40"><strong>Lossless last-round capacity cut.</strong>
+The final round's constants cancel from a capacity comparison,
+and each capacity row's spread is independently invertible.
+The ordered jump-15 leak mixes row 0 into row 15 before row 15
+is used as a source. After eliminating the remaining triangular
+capacity-row updates, equality of the final capacities is
+equivalent to equality of the post-Hunt capacity with only the
+row-0 leak into row 15 applied.
+<code>PH256CapacityTail.capacity_tail_iff</code> proves both directions;
+<code>cutPrefix_witness</code>, <code>cut_formula_sat</code>, and <code>cut_certificate</code>
+transfer this equivalence to the actual exact SAT query.
+The original pair generator is preserved; the cut generator
+uses the same earlier round circuits and one final linear-row
+update instead of the full last tail.<a href="#section-3-40" class="pilcrow">¶</a></p>
+<p id="section-3-41">For the two-round eight-bit pair query this removes 7936 variables
+and 31744 clauses (44032 to 36096, and 156657 to 124913).
+The one-round SAT pair and two-round eight-bit and 44-round
+cross-slice one-bit UNSAT regressions pass in both modes.
+The two-round whole-row-6 arbitrary-pair cut query still
+hits the 128 MiB proof cap and remains inconclusive.
+The reduction avoids an unnecessary circuit, but does not
+establish a bound for unexamined inputs.<a href="#section-3-41" class="pilcrow">¶</a></p>
+<p id="section-3-42"><strong>Lossless projection-query reductions.</strong> The five witness labels
 may be permuted without changing their shared nonzero difference,
 projection or endpoint. For states with the same retained bits,
 the unsigned rank of the 258 omitted bits distinguishes every
@@ -1907,8 +1968,8 @@ ordered generator replaces ten full-state pairwise distinctness
 checks with four adjacent exact Boolean comparisons, proved
 using the rank recurrence. It retains all projection and
 endpoint constraints. <code>ordered_formula_sat</code> transports every
-actual witness to this reduced formula.<a href="#section-3-36" class="pilcrow">¶</a></p>
-<p id="section-3-37">The compact generator additionally allocates one copy of the
+actual witness to this reduced formula.<a href="#section-3-42" class="pilcrow">¶</a></p>
+<p id="section-3-43">The compact generator additionally allocates one copy of the
 common 766 retained bits, five copies of the 258 omitted bits,
 and the shared 1024-bit difference, for 3080 input variables
 instead of 6144. The proof <code>compactBlock_witness</code> verifies the
@@ -1919,8 +1980,8 @@ aliasing, including the boundary coordinates, and
 UNSAT certificate of either reduced formula to the same
 2^-256 actual endpoint differential bound; the premises at
 full rounds remain unproved. These theorems do not introduce
-an assumption about independence or round constants.<a href="#section-3-37" class="pilcrow">¶</a></p>
-<p id="section-3-38">For an unpinned one-round query the compact generator reduces
+an assumption about independence or round constants.<a href="#section-3-43" class="pilcrow">¶</a></p>
+<p id="section-3-44">For an unpinned one-round query the compact generator reduces
 the formula from 129024 to 119852 variables and from 470011
 to 442477 clauses. Both variants pass the original pinned SAT
 and checked two-round LRAT regressions. The ordered and compact
@@ -1931,8 +1992,8 @@ experiments on both variants remained inconclusive at the
 128 MiB proof-file limit. A separate 55-second non-certifying
 compact two-round search with the shared difference fixed to bit
 zero was also inconclusive. These reductions make the next
-certificate search smaller; they do not prove exclusion.<a href="#section-3-38" class="pilcrow">¶</a></p>
-<p id="section-3-39"><strong>PH-256 exact signed composition.</strong> Walsh orthogonality for the real
+certificate search smaller; they do not prove exclusion.<a href="#section-3-44" class="pilcrow">¶</a></p>
+<p id="section-3-45"><strong>PH-256 exact signed composition.</strong> Walsh orthogonality for the real
 1024-bit state and mask enumeration is verified in
 <code>Security/PH256Composition.lean</code>. The actual coefficient of a
 composition is the sum of products of signed component coefficients
@@ -1943,8 +2004,8 @@ coefficients after the bijective seen and aligned coordinate changes
 gate 1 through the input mask on row 15, and all other gate outputs
 through the output masks on their prey rows, including both writes to
 row 12. This is a whole-layer endpoint coefficient, not the product
-of eight gate correlations.<a href="#section-3-39" class="pilcrow">¶</a></p>
-<p id="section-3-40">The aligned Hunt input graph has a five-edge path (gates 0, 3, 6, 4,
+of eight gate correlations.<a href="#section-3-45" class="pilcrow">¶</a></p>
+<p id="section-3-46">The aligned Hunt input graph has a five-edge path (gates 0, 3, 6, 4,
 1), a two-edge path (2, 7), and a singleton (5). The signed cell
 coefficient factors into the eleven read bits and five unused bits.
 A certified packed Walsh-Hadamard transform checks all 256 edge
@@ -1961,11 +2022,11 @@ spectrum, and multi-round aggregate bounds, are separate questions.
 For one grouped React/Hunt term of the signed expansion, the
 absolute normalized contribution is at most <code>2^(-k-Q)</code>
 (<code>grouped_contribution_bound</code>). That is not the bound on the sum
-of all such terms.<a href="#section-3-40" class="pilcrow">¶</a></p>
-<p id="section-3-41">None of these PH-256 results establishes strong conditional round
+of all such terms.<a href="#section-3-46" class="pilcrow">¶</a></p>
+<p id="section-3-47">None of these PH-256 results establishes strong conditional round
 probabilities, multi-round differential or linear hull bounds, the
-solver encoding, or the 256-bit security target.<a href="#section-3-41" class="pilcrow">¶</a></p>
-<p id="section-3-42">The parameters specified by this document are:<a href="#section-3-42" class="pilcrow">¶</a></p>
+solver encoding, or the 256-bit security target.<a href="#section-3-47" class="pilcrow">¶</a></p>
+<p id="section-3-48">The parameters specified by this document are:<a href="#section-3-48" class="pilcrow">¶</a></p>
 <span id="name-the-instance-defined-by-thi"></span><div id="tab-instance">
 <table class="center" id="table-1">
         <caption>
@@ -2016,19 +2077,19 @@ solver encoding, or the 256-bit security target.<a href="#section-3-41" class="p
         </tbody>
       </table>
 </div>
-<p id="section-3-44">Two rules keep instances apart:<a href="#section-3-44" class="pilcrow">¶</a></p>
-<ol start="1" type="1" class="normal type-1" id="section-3-45">
-<li id="section-3-45.1">
-          <p id="section-3-45.1.1">Results in this document concern PH-32 unless explicitly marked
-as results about PH-256.<a href="#section-3-45.1.1" class="pilcrow">¶</a></p>
+<p id="section-3-50">Two rules keep instances apart:<a href="#section-3-50" class="pilcrow">¶</a></p>
+<ol start="1" type="1" class="normal type-1" id="section-3-51">
+<li id="section-3-51.1">
+          <p id="section-3-51.1.1">Results in this document concern PH-32 unless explicitly marked
+as results about PH-256.<a href="#section-3-51.1.1" class="pilcrow">¶</a></p>
 </li>
-        <li id="section-3-45.2">
-          <p id="section-3-45.2.1">A result about one instance does not establish the corresponding
-result for another. Each has its own parameters and evidence.<a href="#section-3-45.2.1" class="pilcrow">¶</a></p>
+        <li id="section-3-51.2">
+          <p id="section-3-51.2.1">A result about one instance does not establish the corresponding
+result for another. Each has its own parameters and evidence.<a href="#section-3-51.2.1" class="pilcrow">¶</a></p>
 </li>
       </ol>
-<p id="section-3-46">In the rest of this document, "the permutation" and "the hash" mean those
-of PH-32.<a href="#section-3-46" class="pilcrow">¶</a></p>
+<p id="section-3-52">In the rest of this document, "the permutation" and "the hash" mean those
+of PH-32.<a href="#section-3-52" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="state">
