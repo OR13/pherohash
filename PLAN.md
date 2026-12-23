@@ -601,46 +601,29 @@ What is left is not trusted code but assumptions, harder to prove:
 - Results on the small algorithm are evidence about a larger one, not
   proofs of it.
 
-## Separate parameterized provable-security exploration (selected 2026-12-23)
+## Separate parameterized provable-security exploration (2026-12-23)
 
-Keep deterministic PH-32/PH-256 untouched. See
-[parameterized SIS research](docs/parameterized-sis-research.md).
-- [x] Prove the same-key SIS reduction for binary compression including
-      optional injective PH-256 preprocessing; exact nonzero ternary relation
-      and squared Euclidean norm bound. Uniform matrices and seed counts
-      are machine-checked.
-- [x] Prove the arbitrary-length byte-message reduction via injective
-      framing, domain-separated tree encoding and a constructive
-      hypothetical-collision witness transformer.
-- [x] Prove separate same-matrix collision, uniform-message second-preimage
-      and random-message preimage success-count relations. Explicitly
-      exclude arbitrary uniform-target preimage claims absent a proof of
-      output distribution.
-- [x] Verify 8 toy independent Lean/Rust fixtures, including empty, leaf
-      padding and multichunk boundaries; prove cached word/digest/tree evaluator
-      refinement (uncached prototype timed out; cached fixtures passed).
-- [ ] Improve balanced/streaming framing and reduction resource accounting;
-      benchmark realistic dimensions separately.
-- [ ] Quantitatively assess dense SIS and structured alternatives, key/digest
-      size and runtime against a 256-bit classical target. No parameter
-      choice solely on output bit length; no truncation without new proof.
-- [ ] Decide whether retaining PH-256 as an injective preprocessor is worth
-      the extra cost (it preserves the reduction but does not strengthen it).
+The original deterministic PH-32/PH-256 remain unchanged. The
+[parameterized research note](docs/parameterized-sis-research.md)
+separates the historical binary-input dense and Ring-SIS candidates from
+the final literature-anchored Module-SIS research profile.
 
-### Structured alternative and balanced-tree progress
+- [x] Same-key dense SIS and structured Ring-SIS collision reductions;
+      domain-separated framing, preimage qualifications, independent toy
+      conformance and exact uniform public coefficient sampling.
+- [x] Concrete 256-bit classical work/success game and conditional
+      resource-aware reduction; checked extraction work bounds.
+- [x] Exact Module-SIS profile tied to the 2024 GCKSign Table 2 tuple;
+      arbitrary byte-message collision, second-preimage and random-message
+      preimage reductions; public key cardinality and cached extraction.
+- [x] Published heuristic estimate for the larger norm premise (291
+      classical Core-SVP bits); distinguish it from a proved work bound.
+- [ ] Independently reproduce and review exact structured hardness
+      estimates and validate the full concrete resource convention.
+- [ ] Decide whether a 6048-byte research digest and 102816-byte public
+      parameter are acceptable. No truncation, standardization or
+      replacement absent a new proof and approval.
 
-- [x] Prove negacyclic matrix expansion and its Ring-SIS relation
-      reduction for arbitrary-byte messages over uniform public polynomials.
-      Distinct assumption from dense SIS, with smaller parameter storage.
-- [x] Prove balanced canonical tree injection, exact node count, logarithmic
-      dependency height, cached evaluator and same-key balanced Ring-SIS
-      reduction, including uniform-message preimage and second-preimage.
-- [x] Conformance: eight synthetic balanced byte-message fixtures agree
-      across Lean expansion, Rust direct convolution and Rust NTT;
-      Fermat-form modular multiplication, radix-two value-level identity
-      and illustrative root conditions checked in Lean.
-- [ ] Complete the NTT inverse/orthogonality and stage-order refinement;
-      the optimized Rust transform is not yet machine-refined.
-- [ ] Pin independent Ring-SIS parameter estimates, no security claim from
-      modulus or digest width. Benchmark larger realistic dimensions from
-      such an assessment. Distinguish structured versus dense assumptions.
+Do not resume NTT optimization or performance work until that decision.
+The complete earlier proofs and experimental evidence remain in the
+repository and historical research sections.

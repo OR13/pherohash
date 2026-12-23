@@ -16,6 +16,7 @@ import PheroHash.Research.BalancedTree
 import PheroHash.Research.NTTFoundation
 import PheroHash.Research.PublicSampling
 import PheroHash.Research.ConcreteSecurity
+import PheroHash.Research.ModuleSIS
 
 /-! Fail the build if any principal transcript theorem depends on
 an axiom other than the standard Lean logical axioms. In particular,
@@ -148,7 +149,25 @@ run_cmd do
     `PheroHash.Research.ConcreteSecurity.ring_256_conditional,
     `PheroHash.Research.ConcreteSecurity.meter_result,
     `PheroHash.Research.ConcreteSecurity.metered_bound,
-    `PheroHash.Research.ConcreteSecurity.balanced_meter_bound]
+    `PheroHash.Research.ConcreteSecurity.balanced_meter_bound,
+    `PheroHash.Research.ModuleSIS.module_compression_collision,
+    `PheroHash.Research.ModuleSIS.moduleKeys_length,
+    `PheroHash.Research.ModuleSIS.moduleKeys_nd,
+    `PheroHash.Research.ModuleSIS.chain_extract_complete,
+    `PheroHash.Research.ModuleSIS.scan_trace_eq,
+    `PheroHash.Research.ModuleSIS.cached_reduction_calls,
+    `PheroHash.Research.ModuleSIS.profile_disjoint,
+    `PheroHash.Research.ModuleSIS.profile_step_inj,
+    `PheroHash.Research.ModuleSIS.profile_lift_tight,
+    `PheroHash.Research.ModuleSIS.profile_lift_complete,
+    `PheroHash.Research.ModuleSIS.profile_uniform_reduction,
+    `PheroHash.Research.ModuleSIS.profile_random_preimage,
+    `PheroHash.Research.ModuleSIS.profile_random_second,
+    `PheroHash.Research.ModuleSIS.profile_budget_transfer,
+    `PheroHash.Research.ModuleSIS.profile_256_conditional,
+    `PheroHash.Research.ModuleSIS.profile_291_margin_conditional,
+    `PheroHash.Research.ModuleSIS.profile_original_bound,
+    `PheroHash.Research.ModuleSIS.profile_sizes]
   for name in targets do
     unless (← getEnv).contains name do
       throwError "Missing transcript theorem {name}"

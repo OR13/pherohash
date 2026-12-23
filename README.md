@@ -312,5 +312,8 @@ A separate parameterized proof programme is documented in
 [parameterized SIS research](docs/parameterized-sis-research.md).
 It does not change the fixed designs. Lean proves a conditional same-key
 SIS reduction for arbitrary byte messages, with optional PH-256 bijective
-preprocessing, canonical framing, and full digest output. Parameter
-selection, computational security, and deployment remain open.
+preprocessing, canonical framing, and full digest output. The literature-anchored Module-SIS reference now has a checked conditional
+256-bit work/success theorem and a published 291-bit heuristic hardness
+estimate for its assumption. It has a 6048-byte digest and 102816-byte
+public parameter; independent concrete security assessment and practical
+deployment remain open.

@@ -295,9 +295,12 @@ collision of the candidate implies a short integer relation for
 the same matrix, with separate second-preimage and random-message
 preimage reductions. These proofs concern the separate research
 candidate, not a security theorem for PH-32 or PH-256.
-Concrete parameters, reduction cost, performance, and hardness
-estimates remain unresolved. No change to either specified fixed
-instance is made here.
+A separate literature-anchored Module-SIS reference has a
+kernel-checked conditional 256-bit work/success theorem, using a
+published heuristic parameter estimate. This is not a proof of
+the underlying hardness assumption or a usable compact hash.
+Independent concrete assessment remains open. No change to either
+specified fixed instance is made here.
 
 **PH-256 local differential results.** The separate Lean module
 `Security/PH256React.lean` proves that the actual 1024-bit React

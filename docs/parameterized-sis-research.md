@@ -4,7 +4,73 @@ Status: research candidate, not a replacement or usable security profile. The
 published fixed PH-32/PH-256 implementation, parameters, and vectors are
 unchanged. No 256-bit work-factor claim is made.
 
-## Recommended direction
+## Current result: literature-anchored conditional 256-bit profile
+
+The strongest result of the security-first research is a distinct
+Module-SIS profile. Lean proves an exact collision reduction for arbitrary
+byte messages and the conditional concrete 256-bit work/success theorem.
+The hardness premise now has an existing peer-reviewed **heuristic**
+estimate for the *same* polynomial module tuple and a larger permitted
+relation norm, rather than an estimate inferred from digest size.
+This is not an unconditional or independently reproduced work-factor
+proof; there is no production candidate.
+
+| Property | Research profile |
+|---|---|
+| Polynomial ring | Z_q[X]/(X^256+1), q = 134217649 |
+| Public module | 7 output rows, 17 input columns, uniform polynomial entries |
+| Collision difference | nonzero, absolute coefficient bound <= 262143 |
+| Assumed relation problem | same tuple, absolute coefficient bound <= 524138 |
+| Full digest | 6048 bytes (1792 residues, 27 bits each) |
+| Full public parameter | 102816 bytes packed, no seed-expansion assumption |
+| Compression input | 9792 bytes of 18-bit unsigned coefficients |
+| Reference mode | tagged chain, one byte per step, no performance claim |
+| Literature estimate | approximately 291 classical Core-SVP bits |
+| Proof | 256-bit work/success if exact Module-SIS premise is >=257 bits and E<=T |
+
+Source: Woo, Lee and Park, [GCKSign (PLOS ONE, 2024),
+Table 2 and section 3.5](https://doi.org/10.1371/journal.pone.0310708).
+The parameter row 3 estimates the specified Module-SIS problem using the
+Core-SVP model. That estimate is not a lower bound on all algorithms,
+does not by itself instantiate our concrete resource convention, and has
+not been reproduced here. Lean additionally checks that if the exact
+291-bit premise held and the complete reduction used T+E <= 2^35*T,
+a 256-bit work/success bound would follow. This nominal margin is not
+a certified concrete work budget. The paper discusses a larger norm bound for
+its **signature** reduction; our hash collision reduction independently
+proves a strictly smaller difference bound and does not rely on that
+signature argument or on a random oracle.
+
+The module is not an independently random dense matrix: its polynomial
+entries are uniform and its negacyclic coefficients are structured.
+`Research/ModuleSIS.lean` checks the compression and arbitrary-byte
+collision reductions against the original polynomial module, the exact
+public key cardinality, the cached witness transformer, and second-preimage
+and random-message preimage success counts. The cached transformer
+requires two chain evaluations and at most one comparison per common
+message-byte position plus the initial call. It is a constructive
+reduction on a hypothetical pair, not a search. The separate
+`PublicSampling` proof supplies unbiased independent coefficients
+conditional on successful capped sampling. The reference chain avoids
+the requirement to squeeze two full digests into one compression input.
+It retains the full residue vector; no truncation or fast-hash security
+claim follows.
+
+The random-message preimage loss is at most
+q^1792 / 256^L for an L-byte uniform original. For L>=6080, Lean proves
+that this term is at most 2^-256; for shorter or low-entropy originals
+this bound does not justify a claim about arbitrary-target preimages.
+
+**Decision:** this profile uses a published, substantial heuristic
+hardness margin but has a ~6 KiB digest and ~100 KiB public key, and its
+reference is deliberately slow. Without accepting those tradeoffs or
+finding a different independently assessed assumption, it is not a
+practical standalone replacement for PH-256. Preserve the fixed
+algorithms unchanged. Stop optimization and additional security-proof
+scaffolding until the user chooses whether to retain this as a research
+result or investigate a compact alternative.
+
+## Earlier candidate development and evidence
 
 Use the classical collision-resistant hash family of Goldreich, Goldwasser and
 Halevi, based on Ajtai's short integer solution (SIS) problem, as the first
